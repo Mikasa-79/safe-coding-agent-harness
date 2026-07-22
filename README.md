@@ -1,0 +1,64 @@
+# Safe Coding Agent Harness
+
+一个教学用途的 Coding Agent Harness。它自己实现 agent 主循环、工具分发、工作区围栏、危险命令治理、人工审批状态机，以及测试反馈闭环；真实 LLM 仅是可替换的决策提供者。
+
+## 快速开始
+
+```powershell
+python -m venv .venv
+.\.venv\bin\python.exe -m pip install -e ".[dev]"
+.\.venv\bin\python.exe -m pytest
+.\.venv\bin\python.exe demos\mechanism_demo.py
+```
+
+上述命令适用于本项目当前使用的 MSYS2 Python（虚拟环境使用 `.venv\\bin`）。如果你使用从 [python.org](https://www.python.org/) 安装的标准 Windows Python，可以改为先运行 `./.venv/Scripts/Activate.ps1`，再使用 `python -m pip`、`python -m pytest` 等命令。
+
+当前阶段的完整范围与实现决策见 [SPEC.md](SPEC.md) 和 [PLAN.md](PLAN.md)。
+
+## 本地模型配置
+
+复制 `.env.local.example` 为 `.env.local`，再仅在本机把 `OPENAI_API_KEY` 的占位符替换为新生成的密钥，并将 `LLM_MODEL` 填为服务商实际提供的模型名称。不要把密钥发送到聊天、写入源码或提交到 Git。`.env.local` 已被 Git 忽略。
+
+`OpenAICompatibleLLM` 使用 OpenAI 兼容的 `/v1/chat/completions` 接口，并强制模型返回经过校验的 JSON 动作；即使模型返回格式错误或危险动作，后续解析器与治理层也会拒绝或反馈，而不会直接执行。
+
+当前模型配置示例：
+
+```env
+LLM_MODEL=deepseek-v4-pro
+```
+
+## 运行真实模型
+
+完成本地配置后，在项目根目录运行：
+
+```powershell
+.\.venv\bin\python.exe -m safe_harness.cli "运行测试，并在允许范围内修复失败。" --workspace . --max-steps 5
+```
+
+若模型提出非白名单命令，CLI 会明确询问是否批准；输入 `y` 或 `yes` 才会执行，其他输入会拒绝该动作。
+
+## 跨会话记忆
+
+CLI 默认将筛选后的运行摘要保存到当前 workspace 的 `.safe-harness/memory.jsonl`。新任务只会检索最多三条与当前任务关键词相关的记录，并把它们作为 `relevant_memories` 注入模型上下文。记忆不会保存文件正文、stdout、stderr 或工具结果中的原始 `data`，常见 API Key、token、password、secret 和 Bearer 凭据会被脱敏。
+
+`.safe-harness/` 已被 Git 忽略。若某次运行不希望读取或保存跨会话记忆，可使用：
+
+```powershell
+.\.venv\bin\python.exe -m safe_harness.cli "任务内容" --workspace . --no-memory
+```
+
+## 治理策略
+
+[`config/policy.json`](config/policy.json) 是每次运行的声明式权限策略：它定义最大轮数、可写目录、命令白名单、秘密文件名，以及拒绝命令的正则规则。CLI 默认读取该文件；可用 `--policy <路径>` 选择另一份策略，或用 `--max-steps <数字>` 临时覆盖轮数。无论策略如何配置，workspace 路径围栏仍由代码强制执行。
+
+## 持续集成
+
+`.github/workflows/tests.yml` 会在每次 push、pull request 和手动触发时使用 Python 3.11：
+
+```text
+安装项目与开发依赖
+→ 运行全部离线 pytest
+→ 运行确定性机制演示
+```
+
+CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付费接口。

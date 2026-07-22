@@ -1,0 +1,16 @@
+{
+  "max_steps": 8,
+  "writable_dirs": ["src", "tests"],
+  "command_allowlist": ["python -m pytest"],
+  "secret_file_names": [".env", ".env.local"],
+  "deny_command_rules": [
+    {
+      "pattern": "\\brm\\s+-rf\\b|\\brmdir\\b|\\bdel\\s+/[fq]",
+      "reason": "destructive command"
+    },
+    {
+      "pattern": "\\b(curl|wget|invoke-webrequest|npm\\s+install|pip\\s+install)\\b",
+      "reason": "network or dependency installation command"
+    }
+  ]
+}

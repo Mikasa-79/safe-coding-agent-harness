@@ -1,0 +1,256 @@
+# Safe Coding Agent Harness：项目进度与待办
+
+> 更新日期：2026-07-22
+> 当前阶段：Harness 六维最低实现已完成，进入 CI 与交付文档阶段
+
+## 文档维护约定
+
+后续每完成一项项目任务，必须在同一轮工作中同步更新本文件，包括：
+
+- 更新顶部日期和当前阶段（如有变化）。
+- 更新对应模块的完成状态与说明。
+- 勾选已完成的待办项。
+- 记录新增或变化后的测试结果与演示证据。
+- 补充新发现的限制、风险和下一优先任务。
+
+代码、测试或交付物已完成但本文件尚未更新时，该任务不视为完整收尾。
+
+## 1. 项目目标
+
+构建一个自行实现的 Coding Agent Harness。LLM 只负责选择下一步动作；主循环、动作解析、工具分发、治理护栏、反馈闭环、配置与停机判断均由本项目代码实现，并能在移除真实 LLM 后通过 Mock LLM 确定性验证。
+
+当前重点贡献为治理机制：workspace 路径围栏、危险命令拒绝、声明式权限策略和人工审批状态机。
+
+## 2. 当前总体状态
+
+| 维度 | 状态 | 说明 |
+| --- | --- | --- |
+| 决策封装 | 已完成 | 已实现多轮主循环、上下文组织、动作执行、反馈回灌和停机判断 |
+| 结构化动作 | 已完成 | 已实现严格 JSON 解析、动作类型检查和参数校验 |
+| 工具系统 | 已完成 | 支持读文件、写文件、运行 pytest、运行受控命令 |
+| 治理护栏 | 已完成 | 支持路径围栏、秘密文件拒绝、危险命令拒绝、非白名单命令审批 |
+| 反馈闭环 | 已完成 | pytest 退出码、stdout、stderr 会作为客观结果进入后续轮次 |
+| 声明式配置 | 已完成 | `config/policy.json` 控制轮数、可写目录、命令规则和秘密文件名 |
+| Mock LLM | 已完成 | `ScriptedMockLLM` 可离线驱动 Harness |
+| 真实 LLM | 已完成 | 已实现 OpenAI 兼容适配器，并以 `deepseek-v4-pro` 完成真实闭环验证 |
+| CLI | 已完成 | 支持任务、workspace、策略文件、轮数覆盖、审批和事件摘要 |
+| 会话内记忆 | 已完成 | 最近事件保存在 `RunState.history` 并按需注入下一轮上下文 |
+| 跨会话记忆 | 已完成 | workspace 内 JSONL 持久化、相关性限量检索、上下文注入、脱敏和损坏记录容错 |
+| 可重复机制演示 | 已完成 | 每次创建临时错误项目，固定演示失败反馈、动作改变、修复通过、危险动作拒绝和 HITL 审批 |
+| CI | 未完成 | 尚无 GitHub Actions 工作流 |
+| Git/PR 历史 | 未完成 | 当前目录尚未初始化为 Git 仓库 |
+| 最终过程文档 | 未完成 | 尚缺 AGENT_LOG、SPEC_PROCESS、REFLECTION 等文档 |
+
+## 3. 已完成的主要实现
+
+### 3.1 Harness 内核
+
+- `src/safe_harness/agent.py`
+  - 创建与维护 `RunState`。
+  - 调用 LLM 获取下一步动作。
+  - 将解析错误记录为反馈，而不是直接崩溃。
+  - 支持最大轮数、完成、拒绝和等待审批等状态。
+  - 支持人工批准后恢复原有运行状态。
+- `src/safe_harness/models.py`
+  - 定义动作类型、运行状态、工具结果和运行状态模型。
+- `src/safe_harness/llm.py`
+  - 定义可替换的 LLM 抽象。
+  - 提供确定性的 `ScriptedMockLLM`。
+
+### 3.2 动作解析与真实模型
+
+- `src/safe_harness/action_parser.py`
+  - 只接受一个 JSON 对象。
+  - 校验 `kind`、`arguments` 和动作专属参数。
+  - 拒绝未知动作、自然语言输出和缺失参数。
+- `src/safe_harness/openai_compatible.py`
+  - 从本地环境加载 API 地址、模型名和凭据。
+  - 调用 OpenAI 兼容的 `/v1/chat/completions` 接口。
+  - 将模型返回内容交给确定性动作解析器。
+  - 错误信息不会包含 API Key。
+
+### 3.3 工具、治理与配置
+
+- `src/safe_harness/tools.py`
+  - 实现文件读取、受限写入、测试运行和命令执行。
+  - 运行测试时使用启动 Harness 的虚拟环境 Python。
+- `src/safe_harness/governance.py`
+  - 所有文件动作先检查 workspace 边界。
+  - 秘密文件和危险命令返回 `deny`。
+  - 白名单外的普通命令返回 `ask`。
+- `src/safe_harness/policy.py`
+  - 读取并验证声明式策略。
+  - 拒绝无效 JSON、危险目录配置和无效正则表达式。
+- `config/policy.json`
+  - 配置最大轮数、可写目录、命令白名单、秘密文件和拒绝规则。
+
+### 3.4 CLI 与演示
+
+- `src/safe_harness/cli.py`
+  - 可指定任务、workspace、策略文件和最大轮数。
+  - 可显示经过缩减的安全事件摘要。
+  - 对需要审批的动作进行人工确认。
+- `demos/mechanism_demo.py`
+  - 每次在全新的临时目录中生成相同错误代码和测试。
+  - 使用 Mock LLM 固定执行 `run_tests -> read_file -> write_file -> run_tests -> finish`。
+  - 断言首次测试失败、失败反馈进入下一轮、动作发生改变、第二次测试通过。
+  - 确定性演示危险动作被拒绝且受保护文件仍存在。
+  - 确定性演示非白名单命令等待审批及批准后执行。
+  - 全部验证无需 API Key 和网络。
+- `demo_workspace/`
+  - 已用于真实 LLM 的反馈闭环实验。
+  - 真实 LLM 曾在五轮内完成：测试失败、读取代码、修改代码、测试通过、结束。
+
+### 3.5 跨会话记忆
+
+- `src/safe_harness/memory.py`
+  - 将筛选后的运行摘要追加到 workspace 内的 `.safe-harness/memory.jsonl`。
+  - 只持久化任务、终止状态、动作/结果摘要和有限治理决定。
+  - 不持久化文件正文、stdout、stderr 或工具结果的原始 `data`。
+  - 对常见 API Key、token、password、secret、Bearer 和 `sk-...` 凭据进行脱敏。
+  - 使用确定性关键词重叠检索最多三条相关记忆，优先选择相关度高且较新的记录。
+  - 最多加载最近 1000 条记录，跳过损坏、版本不符或字段不合法的 JSONL 行。
+- `src/safe_harness/agent.py`
+  - 新会话开始时检索相关记忆并以 `relevant_memories` 注入 LLM 上下文。
+  - 运行进入完成、拒绝或最大轮数状态时保存一次摘要，避免重复写入。
+- `src/safe_harness/cli.py`
+  - 默认启用 workspace 本地记忆。
+  - 支持 `--no-memory` 对单次运行禁用读取和保存。
+- `.safe-harness/` 已加入 `.gitignore`，不会作为项目源码提交。
+
+## 4. 当前验证证据
+
+### 4.1 自动化测试
+
+运行命令：
+
+```powershell
+.\.venv\bin\python.exe -m pytest -q
+```
+
+2026-07-22 的结果：
+
+```text
+16 passed in 2.54s
+```
+
+测试覆盖：
+
+- 危险删除命令不会执行。
+- 测试失败会进入下一轮模型上下文。
+- 非白名单命令必须先审批。
+- `.env`、`.env.local` 和 workspace 外路径被拒绝。
+- 达到最大轮数后确定性停止。
+- 合法 JSON 可转换成 `Action`。
+- 非 JSON、未知动作和错误参数被拒绝。
+- 解析错误成为运行反馈，而不是导致 Harness 崩溃。
+- OpenAI 兼容地址和配置可离线验证。
+- `policy.json` 中的白名单和拒绝规则确实驱动治理行为。
+- 不安全的可写目录配置会被拒绝。
+- 完整机制演示连续运行两次均产生相同关键结果。
+- 新 `MemoryStore` 实例可以重新加载旧会话摘要。
+- 无关记忆不会注入，相关结果最多返回三条。
+- API Key、Bearer 凭据和工具原始数据不会写入记忆文件。
+- 损坏 JSONL 行会被跳过，不影响其他有效记忆。
+- Agent 会把相关记忆注入 Mock LLM 上下文，并在终止时保存本次摘要。
+
+### 4.2 机制演示
+
+运行命令：
+
+```powershell
+.\.venv\bin\python.exe demos\mechanism_demo.py
+```
+
+当前结果：
+
+```text
+feedback loop: failed -> passed
+feedback final status: completed (5 steps)
+dangerous action: denied destructive command
+protected file survived: yes
+before approval: awaiting_approval
+after approval: command passed
+deterministic mechanism demo: PASS
+```
+
+已连续执行两次并得到相同结果。首次连续验证曾发现错误代码与修复代码长度相同、快速改写时可能触发 Python 旧字节码缓存；现已让修复后的源文件长度明确变化，并由自动化测试连续运行两次防止回归。
+
+### 4.3 真实 LLM 验证
+
+已人工执行真实模型 CLI，观察到以下事件序列：
+
+```text
+run_tests -> failed
+read_file -> succeeded
+write_file -> succeeded
+run_tests -> passed
+finish -> completed
+```
+
+该实验验证了真实适配器可以驱动反馈闭环，但它依赖外部 API，不替代 Mock LLM 的离线确定性测试。
+
+## 5. 当前已知不足
+
+1. 当前记忆检索只使用关键词重叠，不理解语义；JSONL 文件也尚无压缩或归档机制。
+2. 运行事件只在内存和终端中存在，尚未生成带 trace ID 的持久化审计日志。
+3. 尚未建立 CI，测试不会在提交或 PR 时自动执行。
+4. 当前目录不是 Git 仓库，缺少符合课程要求的提交和 PR 过程证据。
+5. 尚未进行完整冷启动验证，即没有让一位不了解项目的人仅依据 README 从零安装并运行。
+6. 课程文档引用的“AI4SE 期末项目 · 通用要求”不在当前 `docs` 中，最终交付格式仍需补充确认。
+
+## 6. 待完成任务与优先级
+
+### P0：最终机制成立所必需
+
+- [x] 实现可重复的确定性反馈闭环演示。
+  - 每次在全新临时目录中写入相同的错误代码和测试。
+  - 使用 Mock LLM 固定执行 `run_tests -> read_file -> write_file -> run_tests -> finish`。
+  - 断言首次测试失败、第二次测试通过、最终状态为 `completed`。
+- [x] 扩展 `demos/mechanism_demo.py`，使其覆盖失败反馈与动作改变、危险动作拦截、HITL 审批三类行为。
+- [x] 增加跨会话记忆最低实现。
+  - 建议采用 workspace 内 JSONL 文件。
+  - 保存经过筛选的任务摘要、治理决定和关键结果。
+  - 禁止保存 API Key、`.env` 内容和完整秘密数据。
+  - 用 Mock LLM 测试写入、检索和上下文注入。
+
+### P1：工程交付所必需
+
+- [ ] 初始化 Git 仓库并建立清晰的分阶段提交历史。
+- [ ] 创建 GitHub Actions CI，在 Windows 或 Linux 上安装项目并运行 `pytest`。
+- [ ] 编写 `AGENT_LOG.md`，记录设计决策、真实闭环证据、失败与修正过程。
+- [ ] 编写 `SPEC_PROCESS.md`，说明 SPEC 如何形成和迭代。
+- [ ] 编写 `REFLECTION.md`，反思 LLM 与 Harness 的职责边界、Mock 测试和治理取舍。
+- [ ] 更新 `PLAN.md`，为每个阶段标注完成状态，并与当前实现保持一致。
+
+### P2：质量与易用性增强
+
+- [ ] 将运行事件写入可审计的 JSONL 日志，并提供 trace ID。
+- [ ] 给工具参数增加更明确的 schema，统一参数错误返回。
+- [ ] 为命令执行增加更可靠的参数解析、超时分类和输出长度限制。
+- [ ] 增加 CLI 的 `--dry-run`，只显示治理决定而不执行工具。
+- [ ] 增加对策略文件版本号和未知字段的校验。
+- [ ] 增加打包、版本信息和可分发产物。
+- [ ] 完成冷启动验证并根据观察修订 README。
+
+## 7. 下一里程碑
+
+下一里程碑是“建立可自动验证的 Git/CI 交付基础”。验收条件：
+
+```text
+初始化 Git 仓库并确认秘密文件不会进入版本控制
+建立清晰的初始提交与后续功能提交
+添加 GitHub Actions 工作流
+CI 从干净环境安装项目并运行全部 pytest
+CI 不需要 API Key、不调用真实 LLM、不访问付费模型
+README 记录本地测试和 CI 使用方式
+```
+
+完成这一里程碑后，再编写 AGENT_LOG、SPEC_PROCESS 和 REFLECTION 等过程文档。
+
+## 8. 安全提醒
+
+- `.env` 和 `.env.local` 已在 `.gitignore` 中，绝不能提交。
+- API Key 不应出现在聊天、截图、日志、测试数据或代码中。
+- 若 Key 曾以明文泄露，应立即在服务端撤销并重新生成。
+- 真实 LLM 验证用于证明可用性；核心机制验收应继续以 Mock LLM 和确定性测试为准。
