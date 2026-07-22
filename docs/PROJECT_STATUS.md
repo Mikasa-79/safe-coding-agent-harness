@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-07-22
-> 当前阶段：Harness 六维最低实现已完成，进入 CI 与交付文档阶段
+> 当前阶段：本地 Git 与 CI 配置已建立，等待连接 GitHub 远端并验证首次 Actions 运行
 
 ## 文档维护约定
 
@@ -37,8 +37,8 @@
 | 会话内记忆 | 已完成 | 最近事件保存在 `RunState.history` 并按需注入下一轮上下文 |
 | 跨会话记忆 | 已完成 | workspace 内 JSONL 持久化、相关性限量检索、上下文注入、脱敏和损坏记录容错 |
 | 可重复机制演示 | 已完成 | 每次创建临时错误项目，固定演示失败反馈、动作改变、修复通过、危险动作拒绝和 HITL 审批 |
-| CI | 未完成 | 尚无 GitHub Actions 工作流 |
-| Git/PR 历史 | 未完成 | 当前目录尚未初始化为 Git 仓库 |
+| CI | 已配置 | 已添加无密钥 GitHub Actions 工作流；本地等价验证通过，待推送后验证远端运行 |
+| Git/PR 历史 | 部分完成 | 已初始化 `main` 并创建基线提交；尚未连接远端或形成 PR 历史 |
 | 最终过程文档 | 未完成 | 尚缺 AGENT_LOG、SPEC_PROCESS、REFLECTION 等文档 |
 
 ## 3. 已完成的主要实现
@@ -190,12 +190,24 @@ finish -> completed
 
 该实验验证了真实适配器可以驱动反馈闭环，但它依赖外部 API，不替代 Mock LLM 的离线确定性测试。
 
+### 4.4 Git 与 CI
+
+- 已初始化本地 Git 仓库，默认分支为 `main`。
+- 已创建基线提交 `f5fb071`：`chore: establish tested harness baseline with CI`。
+- `.env.local`、`.venv/`、`.safe-harness/`、缓存和 `*.egg-info/` 均已确认不会进入提交。
+- 提交候选文件经过文件名级凭据扫描，未发现明文 Key 模式。
+- `.github/workflows/tests.yml` 使用官方 `actions/checkout@v6` 与 `actions/setup-python@v6`。
+- CI 使用 Python 3.11，安装 `.[dev]` 后运行全部 pytest 和确定性机制演示。
+- CI 不加载 `.env.local`，不需要 API Key，不调用真实 LLM 或付费接口。
+- 本地等价验证结果为 `16 passed`，确定性机制演示为 `PASS`。
+- 当前尚未配置 GitHub 远端，因此 Actions 还没有在 GitHub 托管 runner 上实际运行。
+
 ## 5. 当前已知不足
 
 1. 当前记忆检索只使用关键词重叠，不理解语义；JSONL 文件也尚无压缩或归档机制。
 2. 运行事件只在内存和终端中存在，尚未生成带 trace ID 的持久化审计日志。
-3. 尚未建立 CI，测试不会在提交或 PR 时自动执行。
-4. 当前目录不是 Git 仓库，缺少符合课程要求的提交和 PR 过程证据。
+3. CI 工作流尚未在 GitHub 远端实际运行，仍需推送并检查第一次 Actions 结果。
+4. 尚未连接 GitHub 远端，也没有 PR 历史；后续功能应通过分支和 PR 留下过程证据。
 5. 尚未进行完整冷启动验证，即没有让一位不了解项目的人仅依据 README 从零安装并运行。
 6. 课程文档引用的“AI4SE 期末项目 · 通用要求”不在当前 `docs` 中，最终交付格式仍需补充确认。
 
@@ -216,8 +228,8 @@ finish -> completed
 
 ### P1：工程交付所必需
 
-- [ ] 初始化 Git 仓库并建立清晰的分阶段提交历史。
-- [ ] 创建 GitHub Actions CI，在 Windows 或 Linux 上安装项目并运行 `pytest`。
+- [x] 初始化 Git 仓库并创建可运行的基线提交；后续任务继续保持清晰的分阶段历史。
+- [x] 创建 GitHub Actions CI，在 Linux/Python 3.11 上安装项目、运行 `pytest` 和确定性演示。
 - [ ] 编写 `AGENT_LOG.md`，记录设计决策、真实闭环证据、失败与修正过程。
 - [ ] 编写 `SPEC_PROCESS.md`，说明 SPEC 如何形成和迭代。
 - [ ] 编写 `REFLECTION.md`，反思 LLM 与 Harness 的职责边界、Mock 测试和治理取舍。
@@ -235,15 +247,16 @@ finish -> completed
 
 ## 7. 下一里程碑
 
-下一里程碑是“建立可自动验证的 Git/CI 交付基础”。验收条件：
+下一里程碑是“连接 GitHub 远端并验证首次 CI”。验收条件：
 
 ```text
-初始化 Git 仓库并确认秘密文件不会进入版本控制
-建立清晰的初始提交与后续功能提交
-添加 GitHub Actions 工作流
-CI 从干净环境安装项目并运行全部 pytest
-CI 不需要 API Key、不调用真实 LLM、不访问付费模型
-README 记录本地测试和 CI 使用方式
+创建或选择一个 GitHub 仓库
+将本地 main 推送到 origin
+GitHub Actions 自动触发 Tests 工作流
+托管 runner 从干净环境安装项目
+全部 pytest 与确定性机制演示通过
+保存首次 CI 运行链接或截图作为证据
+后续功能使用分支和 pull request 开发
 ```
 
 完成这一里程碑后，再编写 AGENT_LOG、SPEC_PROCESS 和 REFLECTION 等过程文档。
