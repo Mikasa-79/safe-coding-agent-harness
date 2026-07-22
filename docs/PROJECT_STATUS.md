@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-07-22
-> 当前阶段：本地 Git 与 CI 配置已建立，等待连接 GitHub 远端并验证首次 Actions 运行
+> 当前阶段：GitHub 远端与首次 CI 已验证，进入过程文档完善阶段
 
 ## 文档维护约定
 
@@ -37,8 +37,8 @@
 | 会话内记忆 | 已完成 | 最近事件保存在 `RunState.history` 并按需注入下一轮上下文 |
 | 跨会话记忆 | 已完成 | workspace 内 JSONL 持久化、相关性限量检索、上下文注入、脱敏和损坏记录容错 |
 | 可重复机制演示 | 已完成 | 每次创建临时错误项目，固定演示失败反馈、动作改变、修复通过、危险动作拒绝和 HITL 审批 |
-| CI | 已配置 | 已添加无密钥 GitHub Actions 工作流；本地等价验证通过，待推送后验证远端运行 |
-| Git/PR 历史 | 部分完成 | 已初始化 `main` 并创建基线提交；尚未连接远端或形成 PR 历史 |
+| CI | 已完成 | 无密钥 GitHub Actions 工作流已在 GitHub 托管 runner 上首次运行成功 |
+| Git/PR 历史 | 部分完成 | 已连接 GitHub 远端并推送 `main`；已有基线提交，尚未形成 PR 历史 |
 | 最终过程文档 | 未完成 | 尚缺 AGENT_LOG、SPEC_PROCESS、REFLECTION 等文档 |
 
 ## 3. 已完成的主要实现
@@ -200,16 +200,17 @@ finish -> completed
 - CI 使用 Python 3.11，安装 `.[dev]` 后运行全部 pytest 和确定性机制演示。
 - CI 不加载 `.env.local`，不需要 API Key，不调用真实 LLM 或付费接口。
 - 本地等价验证结果为 `16 passed`，确定性机制演示为 `PASS`。
-- 当前尚未配置 GitHub 远端，因此 Actions 还没有在 GitHub 托管 runner 上实际运行。
+- 已连接远端仓库 `https://github.com/Mikasa-79/safe-coding-agent-harness` 并推送 `main`。
+- 首次远端工作流 `Tests #1` 针对提交 `7381b84` 运行成功，总耗时约 19 秒。
+- 首次成功页面位于仓库的 GitHub Actions 运行记录中，可作为 CI 证据。
 
 ## 5. 当前已知不足
 
 1. 当前记忆检索只使用关键词重叠，不理解语义；JSONL 文件也尚无压缩或归档机制。
 2. 运行事件只在内存和终端中存在，尚未生成带 trace ID 的持久化审计日志。
-3. CI 工作流尚未在 GitHub 远端实际运行，仍需推送并检查第一次 Actions 结果。
-4. 尚未连接 GitHub 远端，也没有 PR 历史；后续功能应通过分支和 PR 留下过程证据。
-5. 尚未进行完整冷启动验证，即没有让一位不了解项目的人仅依据 README 从零安装并运行。
-6. 课程文档引用的“AI4SE 期末项目 · 通用要求”不在当前 `docs` 中，最终交付格式仍需补充确认。
+3. 尚无 PR 历史；后续功能应通过分支和 pull request 留下过程证据。
+4. 尚未进行完整冷启动验证，即没有让一位不了解项目的人仅依据 README 从零安装并运行。
+5. 课程文档引用的“AI4SE 期末项目 · 通用要求”不在当前 `docs` 中，最终交付格式仍需补充确认。
 
 ## 6. 待完成任务与优先级
 
@@ -247,19 +248,18 @@ finish -> completed
 
 ## 7. 下一里程碑
 
-下一里程碑是“连接 GitHub 远端并验证首次 CI”。验收条件：
+下一里程碑是“补齐核心过程文档”。验收条件：
 
 ```text
-创建或选择一个 GitHub 仓库
-将本地 main 推送到 origin
-GitHub Actions 自动触发 Tests 工作流
-托管 runner 从干净环境安装项目
-全部 pytest 与确定性机制演示通过
-保存首次 CI 运行链接或截图作为证据
-后续功能使用分支和 pull request 开发
+AGENT_LOG.md 记录关键阶段、命令、验证证据和失败修正
+SPEC_PROCESS.md 说明需求如何形成、收敛和迭代
+REFLECTION.md 反思 LLM/Harness 边界、治理、反馈和 Mock 测试
+PLAN.md 标注各阶段实际完成状态
+文档内容与当前 16 项测试、确定性演示和首次远端 CI 一致
+后续新增功能改用分支和 pull request 开发
 ```
 
-完成这一里程碑后，再编写 AGENT_LOG、SPEC_PROCESS 和 REFLECTION 等过程文档。
+完成这一里程碑后，再进行冷启动验证和最终分发整理。
 
 ## 8. 安全提醒
 
