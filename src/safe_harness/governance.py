@@ -29,7 +29,7 @@ class Guardrail:
         self.policy = policy
 
     def evaluate(self, action: Action) -> GuardResult:
-        if action.kind in {ActionKind.READ_FILE, ActionKind.WRITE_FILE}:
+        if action.kind in {ActionKind.LIST_FILES, ActionKind.READ_FILE, ActionKind.WRITE_FILE}:
             return self._check_path(str(action.arguments.get("path", "")))
         if action.kind == ActionKind.RUN_COMMAND:
             return self._check_command(str(action.arguments.get("command", "")))

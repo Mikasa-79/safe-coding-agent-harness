@@ -63,7 +63,7 @@ class MemoryStore:
 
     def retrieve(self, task: str, limit: int | None = None) -> list[MemoryRecord]:
         """Return recent relevant memories, highest keyword overlap first."""
-        query_tokens = _tokens(_redact(task))
+        query_tokens = _tokens(redact_sensitive_text(task))
         if not query_tokens:
             return []
         records = self._load_records()
@@ -107,7 +107,7 @@ class MemoryStore:
             if event_type == "governance" and isinstance(action, str):
                 decision = str(event.get("decision", "unknown"))
                 reason = str(event.get("reason", ""))
-                decisions.append(_redact(f"{action}: {decision}" + (f" ({reason})" if reason else "")))
+                decisions.append(redact_sensitive_text(f"{action}: {decision}" + (f" ({reason})" if reason else "")))
             elif event_type == "tool_result" and isinstance(action, str):
                 actions.append(action)
                 outcomes.append(f"{action}={'passed' if event.get('ok') is True else 'failed'}")
@@ -120,9 +120,9 @@ class MemoryStore:
 
         action_summary = ",".join(actions) if actions else "none"
         outcome_summary = ",".join(outcomes) if outcomes else "none"
-        summary = _redact(f"steps={state.step}; actions={action_summary}; outcomes={outcome_summary}")
+        summary = redact_sensitive_text(f"steps={state.step}; actions={action_summary}; outcomes={outcome_summary}")
         return MemoryRecord(
-            task=_redact(state.task),
+            task=redact_sensitive_text(state.task),
             status=state.status.value,
             summary=summary,
             decisions=tuple(decisions[-5:]),
@@ -142,7 +142,12 @@ def _record_from_payload(payload: Any) -> MemoryRecord | None:
         return None
     if not isinstance(decisions, list) or any(not isinstance(item, str) for item in decisions):
         return None
-    return MemoryRecord(_redact(task), _redact(status), _redact(summary), tuple(_redact(item) for item in decisions[:5]))
+    return MemoryRecord(
+        redact_sensitive_text(task),
+        redact_sensitive_text(status),
+        redact_sensitive_text(summary),
+        tuple(redact_sensitive_text(item) for item in decisions[:5]),
+    )
 
 
 def _tokens(text: str) -> set[str]:
@@ -157,7 +162,8 @@ _BEARER_SECRET = re.compile(r"(?i)\bbearer\s+[a-z0-9._-]+")
 _SK_SECRET = re.compile(r"\bsk-[a-zA-Z0-9_-]{8,}\b")
 
 
-def _redact(text: str) -> str:
+def redact_sensitive_text(text: str) -> str:
+    """Redact common credential shapes before persistence or display."""
     sanitized = _SECRET_ASSIGNMENT.sub(lambda match: f"{match.group(1)}=[REDACTED]", str(text))
     sanitized = _BEARER_SECRET.sub("Bearer [REDACTED]", sanitized)
     return _SK_SECRET.sub("[REDACTED]", sanitized)

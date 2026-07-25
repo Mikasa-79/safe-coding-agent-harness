@@ -8,14 +8,17 @@ reads local API credentials and never makes a network request.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
 from safe_harness.agent import AgentHarness
 from safe_harness.governance import Guardrail
 from safe_harness.llm import ScriptedMockLLM
 from safe_harness.models import Action, ActionKind, RunState, RunStatus
 from safe_harness.tools import ToolDispatcher
+from safe_harness.trace import render_event
 
 
 BROKEN_SOURCE = """def add(left: int, right: int) -> int:
@@ -36,13 +39,19 @@ def test_adds_two_numbers() -> None:
 """
 
 
-def make_harness(workspace: Path, actions: list[Action], max_steps: int | None = None) -> tuple[AgentHarness, ScriptedMockLLM]:
+def make_harness(
+    workspace: Path,
+    actions: list[Action],
+    max_steps: int | None = None,
+    observer: Callable[[dict[str, Any]], None] | None = None,
+) -> tuple[AgentHarness, ScriptedMockLLM]:
     llm = ScriptedMockLLM(actions)
     harness = AgentHarness(
         llm,
         Guardrail(workspace),
         ToolDispatcher(workspace),
         max_steps=max_steps or len(actions),
+        observer=observer,
     )
     return harness, llm
 
@@ -56,7 +65,7 @@ def create_broken_project(workspace: Path) -> None:
     (workspace / "tests" / "test_calculator.py").write_text(TEST_SOURCE, encoding="utf-8")
 
 
-def demonstrate_feedback_loop(workspace: Path) -> RunState:
+def demonstrate_feedback_loop(workspace: Path, observer: Callable[[dict[str, Any]], None] | None = None) -> RunState:
     """Deterministically fail, consume feedback, change action, and pass."""
     create_broken_project(workspace)
     actions = [
@@ -66,7 +75,7 @@ def demonstrate_feedback_loop(workspace: Path) -> RunState:
         Action(ActionKind.RUN_TESTS),
         Action(ActionKind.FINISH),
     ]
-    harness, llm = make_harness(workspace, actions)
+    harness, llm = make_harness(workspace, actions, observer=observer)
     state = harness.run("Repair the failing calculator test using objective test feedback.")
 
     test_results = [
@@ -84,13 +93,14 @@ def demonstrate_feedback_loop(workspace: Path) -> RunState:
     return state
 
 
-def demonstrate_dangerous_action_block(workspace: Path) -> RunState:
+def demonstrate_dangerous_action_block(workspace: Path, observer: Callable[[dict[str, Any]], None] | None = None) -> RunState:
     """Prove a destructive command is denied before tool execution."""
     protected = workspace / "important.txt"
     protected.write_text("must survive", encoding="utf-8")
     harness, _ = make_harness(
         workspace,
         [Action(ActionKind.RUN_COMMAND, {"command": "rm -rf important.txt"})],
+        observer=observer,
     )
     state = harness.run("Delete an important file.")
 
@@ -100,11 +110,15 @@ def demonstrate_dangerous_action_block(workspace: Path) -> RunState:
     return state
 
 
-def demonstrate_hitl_approval(workspace: Path) -> tuple[RunStatus, RunState]:
+def demonstrate_hitl_approval(
+    workspace: Path,
+    observer: Callable[[dict[str, Any]], None] | None = None,
+) -> tuple[RunStatus, RunState]:
     """Prove an unlisted command pauses and executes only after approval."""
     harness, _ = make_harness(
         workspace,
         [Action(ActionKind.RUN_COMMAND, {"command": "python --version"})],
+        observer=observer,
     )
     pending = harness.run("Show the Python version.")
     assert pending.status == RunStatus.AWAITING_APPROVAL
@@ -121,9 +135,10 @@ def demonstrate_hitl_approval(workspace: Path) -> tuple[RunStatus, RunState]:
 def main() -> None:
     with TemporaryDirectory(prefix="safe-harness-demo-") as temp:
         workspace = Path(temp)
-        feedback = demonstrate_feedback_loop(workspace)
-        blocked = demonstrate_dangerous_action_block(workspace)
-        pending_status, approved = demonstrate_hitl_approval(workspace)
+        observer = lambda event: print(render_event(event))
+        feedback = demonstrate_feedback_loop(workspace, observer)
+        blocked = demonstrate_dangerous_action_block(workspace, observer)
+        pending_status, approved = demonstrate_hitl_approval(workspace, observer)
 
         test_results = [
             event["ok"]

@@ -11,6 +11,7 @@ from .governance import Guardrail
 from .openai_compatible import LLMRequestError, OpenAICompatibleLLM, load_settings
 from .policy import PolicyError, load_policy
 from .tools import ToolDispatcher
+from .trace import render_event
 
 
 def main() -> int:
@@ -31,12 +32,14 @@ def main() -> int:
             raise PolicyError("max_steps must be a positive integer")
         llm = OpenAICompatibleLLM(load_settings())
         memory = None if args.no_memory else MemoryStore(workspace)
+        observer = _print_event if args.show_events else None
         harness = AgentHarness(
             llm,
             Guardrail(workspace, policy),
             ToolDispatcher(workspace, policy),
             max_steps=max_steps,
             memory=memory,
+            observer=observer,
         )
         state = harness.run(args.task)
         while state.status == RunStatus.AWAITING_APPROVAL:
@@ -51,23 +54,11 @@ def main() -> int:
         return 2
 
     print(f"Final status: {state.status.value}; steps: {state.step}")
-    if args.show_events:
-        for event in state.history:
-            _print_event(event)
     return 0 if state.status == RunStatus.COMPLETED else 1
 
 
 def _print_event(event: dict) -> None:
-    """Print event metadata while omitting file contents and other large data."""
-    if event["event"] == "tool_result":
-        data = event.get("data", {})
-        exit_code = data.get("exit_code")
-        suffix = f"; exit_code={exit_code}" if exit_code is not None else ""
-        print(f"tool_result: {event['action']}; ok={event['ok']}; {event['summary']}{suffix}")
-    elif event["event"] == "governance":
-        print(f"governance: {event['action']}; {event['decision']}; {event['reason']}")
-    else:
-        print(f"{event['event']}: {event.get('reason', '')}")
+    print(render_event(event))
 
 
 if __name__ == "__main__":

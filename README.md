@@ -37,6 +37,44 @@ LLM_MODEL=deepseek-v4-pro
 
 若模型提出非白名单命令，CLI 会明确询问是否批准；输入 `y` 或 `yes` 才会执行，其他输入会拒绝该动作。
 
+## 直观看见 Harness
+
+为 CLI 添加 `--show-events` 后，Harness 会在运行过程中实时展示每一层，而不是只显示最终结果：
+
+```powershell
+.\.venv\bin\python.exe -m safe_harness.cli "读取 README.md 后结束" --workspace . --show-events
+```
+
+输出格式示例：
+
+```text
+[TRACE abc123] Harness run started
+[MEMORY abc123] enabled=on; relevant=1
+[STEP 1 abc123] LLM -> run_tests
+[GUARD abc123] run_tests -> ALLOW
+[FEEDBACK abc123] run_tests -> FAIL; exit_code=1
+[STEP 2 abc123] LLM -> read_file; target=src/app.py
+[GUARD abc123] read_file -> ALLOW
+[FEEDBACK abc123] read_file -> PASS
+[STOP abc123] completed
+```
+
+无需 API Key 的完整可视化演示：
+
+```powershell
+.\.venv\bin\python.exe demos\mechanism_demo.py
+```
+
+Trace 只显示动作类型、目标、治理决定和结果摘要；写入内容、文件正文和原始工具 `data` 不会显示，常见凭据形态会被脱敏。
+
+Agent 查看目录时使用跨平台结构化动作：
+
+```json
+{"kind": "list_files", "arguments": {"path": "."}}
+```
+
+该工具由 Python `pathlib` 实现，不依赖 Windows/Linux 的 `dir`、`Get-ChildItem` 或 `ls`。返回值包含文件名与 `file`/`directory` 类型，最多 200 项，并隐藏策略中声明的秘密文件。如果模型仍请求不存在的命令或命令运行超时，Harness 会产生失败反馈供下一轮修正，不会因 `FileNotFoundError` 或超时而崩溃。
+
 ## 跨会话记忆
 
 CLI 默认将筛选后的运行摘要保存到当前 workspace 的 `.safe-harness/memory.jsonl`。新任务只会检索最多三条与当前任务关键词相关的记录，并把它们作为 `relevant_memories` 注入模型上下文。记忆不会保存文件正文、stdout、stderr 或工具结果中的原始 `data`，常见 API Key、token、password、secret 和 Bearer 凭据会被脱敏。
