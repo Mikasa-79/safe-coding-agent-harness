@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
-> 更新日期：2026-07-22
-> 当前阶段：GitHub 远端与首次 CI 已验证，进入过程文档完善阶段
+> 更新日期：2026-07-26
+> 当前阶段：实时 Harness trace 已在功能分支完成，等待 PR 验证与合并
 
 ## 文档维护约定
 
@@ -34,6 +34,7 @@
 | Mock LLM | 已完成 | `ScriptedMockLLM` 可离线驱动 Harness |
 | 真实 LLM | 已完成 | 已实现 OpenAI 兼容适配器，并以 `deepseek-v4-pro` 完成真实闭环验证 |
 | CLI | 已完成 | 支持任务、workspace、策略文件、轮数覆盖、审批和事件摘要 |
+| 实时可观察性 | 已完成 | 每次运行实时显示 trace ID、记忆、LLM 动作、治理、工具反馈、HITL 和停机 |
 | 会话内记忆 | 已完成 | 最近事件保存在 `RunState.history` 并按需注入下一轮上下文 |
 | 跨会话记忆 | 已完成 | workspace 内 JSONL 持久化、相关性限量检索、上下文注入、脱敏和损坏记录容错 |
 | 可重复机制演示 | 已完成 | 每次创建临时错误项目，固定演示失败反馈、动作改变、修复通过、危险动作拒绝和 HITL 审批 |
@@ -118,6 +119,17 @@
   - 支持 `--no-memory` 对单次运行禁用读取和保存。
 - `.safe-harness/` 已加入 `.gitignore`，不会作为项目源码提交。
 
+### 3.6 实时 Harness Trace
+
+- 每次运行生成独立的短 trace ID，所有事件使用同一 ID 关联。
+- `AgentHarness` 支持事件 observer，在动作实际发生时实时发出事件，而不是结束后回放。
+- 当前事件包括：运行开始、记忆加载、LLM 决策、治理决定、工具反馈、解析错误、HITL 批准/拒绝、记忆保存和停机。
+- `decision` 事件显示动作类型及安全目标，但写文件内容不会进入事件。
+- 命令目标中的常见 API Key、token、password、secret、Bearer 和 `sk-...` 会先脱敏。
+- `src/safe_harness/trace.py` 将事件渲染为 `[TRACE]`、`[MEMORY]`、`[STEP]`、`[GUARD]`、`[FEEDBACK]`、`[HITL]` 和 `[STOP]` 标签。
+- 真实 CLI 使用 `--show-events` 开启实时显示；离线 `demos/mechanism_demo.py` 默认显示完整 trace。
+- observer 自身异常不会中断 Harness，而会记录为 `observer_error`。
+
 ## 4. 当前验证证据
 
 ### 4.1 自动化测试
@@ -131,7 +143,7 @@
 2026-07-22 的结果：
 
 ```text
-16 passed in 2.54s
+19 passed
 ```
 
 测试覆盖：
@@ -153,6 +165,9 @@
 - API Key、Bearer 凭据和工具原始数据不会写入记忆文件。
 - 损坏 JSONL 行会被跳过，不影响其他有效记忆。
 - Agent 会把相关记忆注入 Mock LLM 上下文，并在终止时保存本次摘要。
+- observer 按真实执行顺序收到决策、治理、反馈和停机事件，且事件共享同一 trace ID。
+- 写文件内容和凭据不会出现在决策 trace 中。
+- Trace 渲染器不会输出文件正文或工具原始 `data`。
 
 ### 4.2 机制演示
 
@@ -199,7 +214,8 @@ finish -> completed
 - `.github/workflows/tests.yml` 使用官方 `actions/checkout@v6` 与 `actions/setup-python@v6`。
 - CI 使用 Python 3.11，安装 `.[dev]` 后运行全部 pytest 和确定性机制演示。
 - CI 不加载 `.env.local`，不需要 API Key，不调用真实 LLM 或付费接口。
-- 本地等价验证结果为 `16 passed`，确定性机制演示为 `PASS`。
+- `main` 首次远端 CI 的基线结果为 `16 passed`，确定性机制演示为 `PASS`。
+- `feature/live-harness-trace` 分支本地结果为 `19 passed`，可视化确定性机制演示为 `PASS`；待 PR 触发远端 CI。
 - 已连接远端仓库 `https://github.com/Mikasa-79/safe-coding-agent-harness` 并推送 `main`。
 - 首次远端工作流 `Tests #1` 针对提交 `7381b84` 运行成功，总耗时约 19 秒。
 - 首次成功页面位于仓库的 GitHub Actions 运行记录中，可作为 CI 证据。
@@ -207,7 +223,7 @@ finish -> completed
 ## 5. 当前已知不足
 
 1. 当前记忆检索只使用关键词重叠，不理解语义；JSONL 文件也尚无压缩或归档机制。
-2. 运行事件只在内存和终端中存在，尚未生成带 trace ID 的持久化审计日志。
+2. 运行事件已有统一 trace ID 和安全实时输出，但尚未写入持久化 JSONL 审计日志。
 3. 尚无 PR 历史；后续功能应通过分支和 pull request 留下过程证据。
 4. 尚未进行完整冷启动验证，即没有让一位不了解项目的人仅依据 README 从零安装并运行。
 5. 课程文档引用的“AI4SE 期末项目 · 通用要求”不在当前 `docs` 中，最终交付格式仍需补充确认。
@@ -238,7 +254,8 @@ finish -> completed
 
 ### P2：质量与易用性增强
 
-- [ ] 将运行事件写入可审计的 JSONL 日志，并提供 trace ID。
+- [x] 为运行事件提供实时安全输出和统一 trace ID。
+- [ ] 将筛选后的运行事件写入可审计的 JSONL 日志。
 - [ ] 给工具参数增加更明确的 schema，统一参数错误返回。
 - [ ] 为命令执行增加更可靠的参数解析、超时分类和输出长度限制。
 - [ ] 增加 CLI 的 `--dry-run`，只显示治理决定而不执行工具。
@@ -255,7 +272,7 @@ AGENT_LOG.md 记录关键阶段、命令、验证证据和失败修正
 SPEC_PROCESS.md 说明需求如何形成、收敛和迭代
 REFLECTION.md 反思 LLM/Harness 边界、治理、反馈和 Mock 测试
 PLAN.md 标注各阶段实际完成状态
-文档内容与当前 16 项测试、确定性演示和首次远端 CI 一致
+文档内容与当前 19 项测试、确定性演示、实时 trace 和远端 CI 证据一致
 后续新增功能改用分支和 pull request 开发
 ```
 

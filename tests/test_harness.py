@@ -93,4 +93,4 @@ def test_invalid_model_json_becomes_feedback_not_a_crash(tmp_path: Path) -> None
 
     assert state.status == RunStatus.MAX_STEPS
     assert state.step == 2
-    assert state.history[0]["event"] == "parse_error"
+    assert [event["event"] for event in state.history].count("parse_error") == 2

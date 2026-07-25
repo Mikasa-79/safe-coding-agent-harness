@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
+from uuid import uuid4
 
 
 class ActionKind(str, Enum):
@@ -38,6 +39,7 @@ class ToolResult:
 @dataclass
 class RunState:
     task: str
+    trace_id: str = field(default_factory=lambda: uuid4().hex[:12])
     status: RunStatus = RunStatus.RUNNING
     step: int = 0
     history: list[dict[str, Any]] = field(default_factory=list)

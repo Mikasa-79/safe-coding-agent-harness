@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Any
+
 from .action_parser import ActionParseError
 from .governance import Decision, Guardrail
 from .llm import LLMClient
-from .memory import MemoryStore, MemoryStoreError
+from .memory import MemoryStore, MemoryStoreError, redact_sensitive_text
 from .models import Action, ActionKind, RunState, RunStatus, ToolResult
 from .tools import ToolDispatcher
 
@@ -16,14 +19,24 @@ class AgentHarness:
         tools: ToolDispatcher,
         max_steps: int = 5,
         memory: MemoryStore | None = None,
+        observer: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         self.llm, self.guardrail, self.tools = llm, guardrail, tools
-        self.max_steps, self.memory = max_steps, memory
+        self.max_steps, self.memory, self.observer = max_steps, memory, observer
 
     def run(self, task: str) -> RunState:
         state = RunState(task=task)
+        self._record(state, {"event": "run_started"})
         if self.memory is not None:
             state.relevant_memories = [record.to_context() for record in self.memory.retrieve(task)]
+        self._record(
+            state,
+            {
+                "event": "memory_loaded",
+                "enabled": self.memory is not None,
+                "count": len(state.relevant_memories),
+            },
+        )
         return self.continue_run(state)
 
     def continue_run(self, state: RunState) -> RunState:
@@ -33,11 +46,13 @@ class AgentHarness:
                 action = self.llm.decide(self._context(state))
             except ActionParseError as exc:
                 state.step += 1
-                state.history.append({"event": "parse_error", "reason": str(exc)})
+                self._record(state, {"event": "parse_error", "step": state.step, "reason": str(exc)})
                 continue
+            self._record(state, self._decision_event(state, action))
             self._process(state, action)
         if state.status == RunStatus.RUNNING:
             state.status = RunStatus.MAX_STEPS
+            self._record(state, {"event": "stopped", "status": state.status.value, "step": state.step})
         self._persist_memory_if_terminal(state)
         return state
 
@@ -48,10 +63,11 @@ class AgentHarness:
         state.pending_action = None
         if not approved:
             state.status = RunStatus.DENIED
-            state.history.append({"event": "approval_rejected", "action": action.kind.value})
+            self._record(state, {"event": "approval_rejected", "step": state.step, "action": action.kind.value})
             self._persist_memory_if_terminal(state)
             return state
         state.status = RunStatus.RUNNING
+        self._record(state, {"event": "approval_approved", "step": state.step, "action": action.kind.value})
         self._execute(state, action)
         return state
 
@@ -67,10 +83,19 @@ class AgentHarness:
         state.step += 1
         if action.kind == ActionKind.FINISH:
             state.status = RunStatus.COMPLETED
-            state.history.append({"event": "finished"})
+            self._record(state, {"event": "finished", "step": state.step, "status": state.status.value})
             return
         verdict = self.guardrail.evaluate(action)
-        state.history.append({"event": "governance", "action": action.kind.value, "decision": verdict.decision.value, "reason": verdict.reason})
+        self._record(
+            state,
+            {
+                "event": "governance",
+                "step": state.step,
+                "action": action.kind.value,
+                "decision": verdict.decision.value,
+                "reason": verdict.reason,
+            },
+        )
         if verdict.decision == Decision.DENY:
             state.status = RunStatus.DENIED
             return
@@ -81,7 +106,17 @@ class AgentHarness:
 
     def _execute(self, state: RunState, action: Action) -> None:
         result: ToolResult = self.tools.execute(action)
-        state.history.append({"event": "tool_result", "action": action.kind.value, "ok": result.ok, "summary": result.summary, "data": result.data})
+        self._record(
+            state,
+            {
+                "event": "tool_result",
+                "step": state.step,
+                "action": action.kind.value,
+                "ok": result.ok,
+                "summary": result.summary,
+                "data": result.data,
+            },
+        )
 
     def _persist_memory_if_terminal(self, state: RunState) -> None:
         terminal = state.status not in {RunStatus.RUNNING, RunStatus.AWAITING_APPROVAL}
@@ -90,6 +125,36 @@ class AgentHarness:
         try:
             self.memory.append_run(state)
         except MemoryStoreError as exc:
-            state.history.append({"event": "memory_error", "reason": str(exc)})
+            self._record(state, {"event": "memory_error", "reason": str(exc)})
         finally:
             state.memory_saved = True
+        if state.memory_saved and not any(event.get("event") == "memory_error" for event in state.history[-1:]):
+            self._record(state, {"event": "memory_saved"})
+
+    def _decision_event(self, state: RunState, action: Action) -> dict[str, Any]:
+        event: dict[str, Any] = {
+            "event": "decision",
+            "step": state.step + 1,
+            "action": action.kind.value,
+        }
+        if action.kind in {ActionKind.READ_FILE, ActionKind.WRITE_FILE}:
+            event["target"] = redact_sensitive_text(str(action.arguments.get("path", "")))
+        elif action.kind == ActionKind.RUN_COMMAND:
+            event["target"] = redact_sensitive_text(str(action.arguments.get("command", "")))
+        return event
+
+    def _record(self, state: RunState, event: dict[str, Any]) -> None:
+        safe_event = {"trace_id": state.trace_id, **event}
+        state.history.append(safe_event)
+        if self.observer is None:
+            return
+        try:
+            self.observer(dict(safe_event))
+        except Exception:
+            state.history.append(
+                {
+                    "trace_id": state.trace_id,
+                    "event": "observer_error",
+                    "reason": "event observer failed",
+                }
+            )
