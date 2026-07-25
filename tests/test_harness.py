@@ -53,6 +53,25 @@ def test_unlisted_command_requires_approval_then_executes(tmp_path: Path) -> Non
     assert approved.history[-1]["event"] == "tool_result"
 
 
+def test_missing_approved_command_becomes_feedback_instead_of_crashing(tmp_path: Path) -> None:
+    harness, llm = make_harness(
+        tmp_path,
+        [
+            Action(ActionKind.RUN_COMMAND, {"command": "definitely-missing-executable --version"}),
+            Action(ActionKind.FINISH),
+        ],
+    )
+
+    pending = harness.run("try a missing command")
+    resumed = harness.resolve_approval(pending, approved=True)
+    final = harness.continue_run(resumed)
+
+    assert final.status == RunStatus.COMPLETED
+    assert llm.contexts[1]["recent_events"][-1]["event"] == "tool_result"
+    assert llm.contexts[1]["recent_events"][-1]["ok"] is False
+    assert llm.contexts[1]["recent_events"][-1]["summary"] == "command executable not found"
+
+
 def test_secret_and_workspace_escape_are_denied(tmp_path: Path) -> None:
     for path in (".env", "../outside.txt"):
         harness, _ = make_harness(tmp_path, [Action(ActionKind.READ_FILE, {"path": path})])
@@ -74,6 +93,8 @@ def test_json_action_parser_validates_schema() -> None:
 
     assert action.kind == ActionKind.WRITE_FILE
     assert action.arguments["path"] == "src/app.py"
+    list_action = parse_action('{"kind": "list_files", "arguments": {"path": "."}}')
+    assert list_action.kind == ActionKind.LIST_FILES
 
     with pytest.raises(ActionParseError, match="not valid JSON"):
         parse_action("I will read a file")

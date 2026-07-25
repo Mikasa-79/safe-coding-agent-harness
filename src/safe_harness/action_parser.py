@@ -37,7 +37,7 @@ def parse_action(response_text: str) -> Action:
 
 
 def _validate_arguments(kind: ActionKind, arguments: dict[str, Any]) -> None:
-    if kind == ActionKind.READ_FILE:
+    if kind in {ActionKind.LIST_FILES, ActionKind.READ_FILE}:
         _require_nonempty_string(arguments, "path")
     elif kind == ActionKind.WRITE_FILE:
         _require_nonempty_string(arguments, "path")

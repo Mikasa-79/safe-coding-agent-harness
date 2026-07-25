@@ -137,7 +137,7 @@ class AgentHarness:
             "step": state.step + 1,
             "action": action.kind.value,
         }
-        if action.kind in {ActionKind.READ_FILE, ActionKind.WRITE_FILE}:
+        if action.kind in {ActionKind.LIST_FILES, ActionKind.READ_FILE, ActionKind.WRITE_FILE}:
             event["target"] = redact_sensitive_text(str(action.arguments.get("path", "")))
         elif action.kind == ActionKind.RUN_COMMAND:
             event["target"] = redact_sensitive_text(str(action.arguments.get("command", "")))

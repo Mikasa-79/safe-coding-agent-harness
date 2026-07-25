@@ -15,7 +15,7 @@
 
 ### 本期功能
 
-- 结构化动作：读文件、写文件、运行测试、运行 shell 命令、完成。
+- 结构化动作：列目录、读文件、写文件、运行测试、运行 shell 命令、完成。
 - Agent 主循环：最大轮数、工具结果回灌、成功/失败/审批停机。
 - 工具分发：文件工具与命令工具的统一入口。
 - 工作区围栏：文件路径必须位于 workspace 内。
@@ -35,6 +35,7 @@
 
 ### 工具
 
+- `list_files(path)`：跨平台列出 workspace 内目录，返回结构化文件名和类型并隐藏秘密文件。
 - `read_file(path)`：读取 workspace 内的 UTF-8 文本文件。
 - `write_file(path, content)`：只写入配置允许目录中的文件。
 - `run_tests()`：在 workspace 内运行 `python -m pytest`。

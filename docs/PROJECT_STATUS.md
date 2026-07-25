@@ -26,8 +26,8 @@
 | 维度 | 状态 | 说明 |
 | --- | --- | --- |
 | 决策封装 | 已完成 | 已实现多轮主循环、上下文组织、动作执行、反馈回灌和停机判断 |
-| 结构化动作 | 已完成 | 已实现严格 JSON 解析、动作类型检查和参数校验 |
-| 工具系统 | 已完成 | 支持读文件、写文件、运行 pytest、运行受控命令 |
+| 结构化动作 | 已完成 | 已实现严格 JSON 解析以及 list/read/write/test/command/finish 动作校验 |
+| 工具系统 | 已完成 | 支持跨平台列目录、读写文件、运行 pytest 和受控命令；启动错误与超时返回结构化反馈 |
 | 治理护栏 | 已完成 | 支持路径围栏、秘密文件拒绝、危险命令拒绝、非白名单命令审批 |
 | 反馈闭环 | 已完成 | pytest 退出码、stdout、stderr 会作为客观结果进入后续轮次 |
 | 声明式配置 | 已完成 | `config/policy.json` 控制轮数、可写目录、命令规则和秘密文件名 |
@@ -73,7 +73,9 @@
 ### 3.3 工具、治理与配置
 
 - `src/safe_harness/tools.py`
-  - 实现文件读取、受限写入、测试运行和命令执行。
+  - 实现跨平台目录枚举、文件读取、受限写入、测试运行和命令执行。
+  - `list_files` 使用 `pathlib` 返回最多 200 个结构化条目，目录优先排序，并隐藏策略中的秘密文件。
+  - 命令不存在、超时或操作系统启动错误会返回失败 `ToolResult`，不会让 Harness 崩溃。
   - 运行测试时使用启动 Harness 的虚拟环境 Python。
 - `src/safe_harness/governance.py`
   - 所有文件动作先检查 workspace 边界。
@@ -143,7 +145,7 @@
 2026-07-22 的结果：
 
 ```text
-19 passed
+23 passed
 ```
 
 测试覆盖：
@@ -168,6 +170,10 @@
 - observer 按真实执行顺序收到决策、治理、反馈和停机事件，且事件共享同一 trace ID。
 - 写文件内容和凭据不会出现在决策 trace 中。
 - Trace 渲染器不会输出文件正文或工具原始 `data`。
+- `list_files` 在 Windows/Linux 无关的 Python 路径 API 上返回结构化目录结果，并隐藏 `.env.local`。
+- 不存在目录和非目录路径会产生可解释的失败结果。
+- 已批准但不存在的命令会成为下一轮反馈，而不是抛出 `FileNotFoundError`。
+- 命令超时会转换为包含 `error_type=timeout` 的结构化结果。
 
 ### 4.2 机制演示
 
@@ -215,7 +221,7 @@ finish -> completed
 - CI 使用 Python 3.11，安装 `.[dev]` 后运行全部 pytest 和确定性机制演示。
 - CI 不加载 `.env.local`，不需要 API Key，不调用真实 LLM 或付费接口。
 - `main` 首次远端 CI 的基线结果为 `16 passed`，确定性机制演示为 `PASS`。
-- `feature/live-harness-trace` 分支本地结果为 `19 passed`，可视化确定性机制演示为 `PASS`；待 PR 触发远端 CI。
+- `feature/live-harness-trace` 分支本地结果为 `23 passed`，可视化确定性机制演示为 `PASS`；待 PR 触发远端 CI。
 - 已连接远端仓库 `https://github.com/Mikasa-79/safe-coding-agent-harness` 并推送 `main`。
 - 首次远端工作流 `Tests #1` 针对提交 `7381b84` 运行成功，总耗时约 19 秒。
 - 首次成功页面位于仓库的 GitHub Actions 运行记录中，可作为 CI 证据。
@@ -257,7 +263,8 @@ finish -> completed
 - [x] 为运行事件提供实时安全输出和统一 trace ID。
 - [ ] 将筛选后的运行事件写入可审计的 JSONL 日志。
 - [ ] 给工具参数增加更明确的 schema，统一参数错误返回。
-- [ ] 为命令执行增加更可靠的参数解析、超时分类和输出长度限制。
+- [x] 将命令不存在、超时和操作系统启动错误转换为结构化工具反馈。
+- [ ] 为命令执行增加更可靠的引号参数解析和输出长度限制。
 - [ ] 增加 CLI 的 `--dry-run`，只显示治理决定而不执行工具。
 - [ ] 增加对策略文件版本号和未知字段的校验。
 - [ ] 增加打包、版本信息和可分发产物。
@@ -272,7 +279,7 @@ AGENT_LOG.md 记录关键阶段、命令、验证证据和失败修正
 SPEC_PROCESS.md 说明需求如何形成、收敛和迭代
 REFLECTION.md 反思 LLM/Harness 边界、治理、反馈和 Mock 测试
 PLAN.md 标注各阶段实际完成状态
-文档内容与当前 19 项测试、确定性演示、实时 trace 和远端 CI 证据一致
+文档内容与当前 23 项测试、确定性演示、实时 trace 和远端 CI 证据一致
 后续新增功能改用分支和 pull request 开发
 ```
 

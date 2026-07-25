@@ -109,9 +109,11 @@ _SYSTEM_INSTRUCTIONS = """You are the decision component of a Coding Agent Harne
 Return exactly one JSON object, without Markdown or explanatory text.
 The object must have a string `kind` and object `arguments`.
 Allowed actions:
+- {\"kind\": \"list_files\", \"arguments\": {\"path\": \"relative/directory\"}}
 - {\"kind\": \"read_file\", \"arguments\": {\"path\": \"relative/path\"}}
 - {\"kind\": \"write_file\", \"arguments\": {\"path\": \"relative/path\", \"content\": \"text\"}}
 - {\"kind\": \"run_tests\", \"arguments\": {}}
 - {\"kind\": \"run_command\", \"arguments\": {\"command\": \"command\"}}
 - {\"kind\": \"finish\", \"arguments\": {}}
+Use list_files, not shell commands such as ls or dir, to inspect directories.
 Never suggest actions outside this JSON schema."""

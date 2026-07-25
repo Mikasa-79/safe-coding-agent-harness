@@ -67,6 +67,14 @@ LLM_MODEL=deepseek-v4-pro
 
 Trace 只显示动作类型、目标、治理决定和结果摘要；写入内容、文件正文和原始工具 `data` 不会显示，常见凭据形态会被脱敏。
 
+Agent 查看目录时使用跨平台结构化动作：
+
+```json
+{"kind": "list_files", "arguments": {"path": "."}}
+```
+
+该工具由 Python `pathlib` 实现，不依赖 Windows/Linux 的 `dir`、`Get-ChildItem` 或 `ls`。返回值包含文件名与 `file`/`directory` 类型，最多 200 项，并隐藏策略中声明的秘密文件。如果模型仍请求不存在的命令或命令运行超时，Harness 会产生失败反馈供下一轮修正，不会因 `FileNotFoundError` 或超时而崩溃。
+
 ## 跨会话记忆
 
 CLI 默认将筛选后的运行摘要保存到当前 workspace 的 `.safe-harness/memory.jsonl`。新任务只会检索最多三条与当前任务关键词相关的记录，并把它们作为 `relevant_memories` 注入模型上下文。记忆不会保存文件正文、stdout、stderr 或工具结果中的原始 `data`，常见 API Key、token、password、secret 和 Bearer 凭据会被脱敏。

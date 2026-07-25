@@ -7,6 +7,7 @@ from uuid import uuid4
 
 
 class ActionKind(str, Enum):
+    LIST_FILES = "list_files"
     READ_FILE = "read_file"
     WRITE_FILE = "write_file"
     RUN_TESTS = "run_tests"
