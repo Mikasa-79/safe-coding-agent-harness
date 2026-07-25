@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-07-26
-> 当前阶段：实时 Harness trace 已在功能分支完成，等待 PR 验证与合并
+> 当前阶段：实时 Harness trace 与跨平台目录工具已通过 PR #1 合并到 `main`，进入核心过程文档补齐阶段
 
 ## 文档维护约定
 
@@ -39,7 +39,7 @@
 | 跨会话记忆 | 已完成 | workspace 内 JSONL 持久化、相关性限量检索、上下文注入、脱敏和损坏记录容错 |
 | 可重复机制演示 | 已完成 | 每次创建临时错误项目，固定演示失败反馈、动作改变、修复通过、危险动作拒绝和 HITL 审批 |
 | CI | 已完成 | 无密钥 GitHub Actions 工作流已在 GitHub 托管 runner 上首次运行成功 |
-| Git/PR 历史 | 部分完成 | 已连接 GitHub 远端并推送 `main`；已有基线提交，尚未形成 PR 历史 |
+| Git/PR 历史 | 已完成 | PR #1 已完成分支开发、PR CI 验证并合并到 `main` |
 | 最终过程文档 | 未完成 | 尚缺 AGENT_LOG、SPEC_PROCESS、REFLECTION 等文档 |
 
 ## 3. 已完成的主要实现
@@ -142,7 +142,7 @@
 .\.venv\bin\python.exe -m pytest -q
 ```
 
-2026-07-22 的结果：
+2026-07-26 在合并后的 `main` 上复验结果：
 
 ```text
 23 passed
@@ -221,18 +221,19 @@ finish -> completed
 - CI 使用 Python 3.11，安装 `.[dev]` 后运行全部 pytest 和确定性机制演示。
 - CI 不加载 `.env.local`，不需要 API Key，不调用真实 LLM 或付费接口。
 - `main` 首次远端 CI 的基线结果为 `16 passed`，确定性机制演示为 `PASS`。
-- `feature/live-harness-trace` 分支本地结果为 `23 passed`，可视化确定性机制演示为 `PASS`；待 PR 触发远端 CI。
+- `feature/live-harness-trace` 分支结果为 `23 passed`，可视化确定性机制演示为 `PASS`，分支 Push CI 与 PR CI 均已执行。
 - 已连接远端仓库 `https://github.com/Mikasa-79/safe-coding-agent-harness` 并推送 `main`。
 - 首次远端工作流 `Tests #1` 针对提交 `7381b84` 运行成功，总耗时约 19 秒。
 - 首次成功页面位于仓库的 GitHub Actions 运行记录中，可作为 CI 证据。
+- PR #1 将 `feature/live-harness-trace` 合并到 `main`，合并提交为 `edc258e`。
+- 本地 `main` 已快进同步到 `edc258e`；合并后复验结果为 `23 passed`，确定性机制演示为 `PASS`。
 
 ## 5. 当前已知不足
 
 1. 当前记忆检索只使用关键词重叠，不理解语义；JSONL 文件也尚无压缩或归档机制。
 2. 运行事件已有统一 trace ID 和安全实时输出，但尚未写入持久化 JSONL 审计日志。
-3. 尚无 PR 历史；后续功能应通过分支和 pull request 留下过程证据。
-4. 尚未进行完整冷启动验证，即没有让一位不了解项目的人仅依据 README 从零安装并运行。
-5. 课程文档引用的“AI4SE 期末项目 · 通用要求”不在当前 `docs` 中，最终交付格式仍需补充确认。
+3. 尚未进行完整冷启动验证，即没有让一位不了解项目的人仅依据 README 从零安装并运行。
+4. 课程文档引用的“AI4SE 期末项目 · 通用要求”不在当前 `docs` 中，最终交付格式仍需补充确认。
 
 ## 6. 待完成任务与优先级
 
