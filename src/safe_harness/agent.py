@@ -134,7 +134,7 @@ class AgentHarness:
 
     def _persist_memory_if_terminal(self, state: RunState) -> None:
         terminal = state.status not in {RunStatus.RUNNING, RunStatus.AWAITING_APPROVAL}
-        if not terminal or self.memory is None or state.memory_saved:
+        if not terminal or self.memory is None or state.memory_saved or self.dry_run:
             return
         try:
             self.memory.append_run(state)

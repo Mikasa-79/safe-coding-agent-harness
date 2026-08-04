@@ -6,6 +6,7 @@ from safe_harness.action_parser import ActionParseError, parse_action
 from safe_harness.agent import AgentHarness
 from safe_harness.governance import Guardrail
 from safe_harness.llm import ScriptedMockLLM
+from safe_harness.memory import MemoryStore
 from safe_harness.models import Action, ActionKind, RunStatus
 from safe_harness.tools import ToolDispatcher
 
@@ -130,11 +131,13 @@ def test_dry_run_evaluates_actions_without_side_effects_or_approval(tmp_path: Pa
         Action(ActionKind.RUN_COMMAND, {"command": "python --version"}),
         Action(ActionKind.FINISH),
     ]
+    memory = MemoryStore(tmp_path)
     harness = AgentHarness(
         ScriptedMockLLM(actions),
         Guardrail(tmp_path),
         ToolDispatcher(tmp_path),
         max_steps=3,
+        memory=memory,
         dry_run=True,
     )
 
@@ -145,3 +148,4 @@ def test_dry_run_evaluates_actions_without_side_effects_or_approval(tmp_path: Pa
     dry_run_events = [event for event in state.history if event["event"] == "dry_run"]
     assert [event["decision"] for event in dry_run_events] == ["allow", "ask"]
     assert not any(event["event"] == "tool_result" for event in state.history)
+    assert not memory.path.exists()
