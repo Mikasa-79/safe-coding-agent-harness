@@ -1,7 +1,7 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
-> 最近更新：2026-08-04
-> 当前状态：核心课程交付已完成；冷启动、PR #3 与合并后 `main` CI 均已通过，剩余工作为可选工程增强。
+> 最近更新：2026-08-05
+> 当前状态：首项 P2 增强“JSONL 审计日志”已实现并通过本地验证，等待功能 PR。
 
 ## 1. 总体目标
 
@@ -22,6 +22,7 @@
 | 7. Git、CI 与 PR | 已完成 | 无密钥 CI、功能分支、PR #1 | GitHub Actions 与合并提交 `edc258e` |
 | 8. 核心过程文档 | 已完成 | Agent 日志、SPEC 过程、反思、计划 | 四份文档与项目状态一致 |
 | 9. 冷启动与最终交付 | 已完成 | 干净克隆完成安装、测试、演示、产物检查和 PR 收尾 | Python 3.14.3；`23 passed`；PR #3/main CI 通过 |
+| 10. JSONL 审计日志 | 本地完成 | 安全事件白名单、脱敏、追加、路径围栏和失败隔离 | `tests/test_audit.py`；总计 `29 passed` |
 
 ## 3. 已完成阶段
 
@@ -140,11 +141,23 @@ README 命令与实际环境一致
 文档 PR 与 main CI 通过
 ```
 
-## 5. 后续可选增强
+## 5. 当前增强：JSONL 审计日志
+
+- [x] 在 SPEC 中先定义审计范围、隐私边界和验收标准。
+- [x] 实现 workspace 内 `.safe-harness/audit.jsonl` 追加写入。
+- [x] 为每条记录加入版本号、UTC 时间和 trace ID。
+- [x] 使用字段白名单，不持久化原始工具 `data`、文件正文或完整 stdout/stderr。
+- [x] 复用凭据脱敏，并将文本字段限制为最多 500 字符。
+- [x] 支持 `--audit-log` 与 `--show-events` 同时启用。
+- [x] 审计路径不能逃逸 workspace，写入失败不能中断主循环。
+- [x] 测试同一文件追加多次运行，并用不同 trace ID 区分。
+- [ ] 通过功能分支 PR 和远程 CI 合并到 `main`。
+
+## 6. 后续可选增强
 
 这些工作不阻塞当前课程核心交付，实施前应先更新 SPEC：
 
-- [ ] 将筛选后的事件写入可审计 JSONL 日志。
+- [x] 将筛选后的事件写入可审计 JSONL 日志。
 - [ ] 为工具参数建立统一、可导出的 Schema。
 - [ ] 改进 shell 引号解析并限制输出长度。
 - [ ] 增加 CLI `--dry-run`。
@@ -153,12 +166,12 @@ README 命令与实际环境一致
 - [ ] 改进记忆检索、压缩和归档机制。
 - [ ] 研究容器或操作系统级沙箱。
 
-## 6. 当前验证基线
+## 7. 当前验证基线
 
-截至 2026-08-04：
+截至 2026-08-05：
 
 ```text
-pytest: 23 passed
+pytest current: 29 passed
 deterministic mechanism demo: PASS
 真实 LLM 闭环: completed (5 steps)
 PR #1: merged
@@ -166,6 +179,7 @@ PR #2: merged (core process documentation)
 PR #3: merged (cold-start validation)
 main CI after PR #3: success
 cold start: Python 3.14.3, 23 passed, demo PASS
+audit branch: 29 passed, demo PASS
 ```
 
 后续实现不得降低该基线；新增行为必须配套确定性测试或可重复演示。

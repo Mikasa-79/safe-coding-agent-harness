@@ -73,6 +73,24 @@ LLM_MODEL=deepseek-v4-pro
 
 Trace 只显示动作类型、目标、治理决定和结果摘要；写入内容、文件正文和原始工具 `data` 不会显示，常见凭据形态会被脱敏。
 
+## JSONL 审计日志
+
+需要在运行结束后保留安全事件记录时，增加 `--audit-log`：
+
+```powershell
+.\.venv\bin\python.exe -m safe_harness.cli "运行测试并根据反馈修复问题" --workspace demo_workspace --show-events --audit-log
+```
+
+日志会追加到该 workspace 的 `.safe-harness/audit.jsonl`。每行都是一个独立 JSON 对象，例如：
+
+```json
+{"version": 1, "recorded_at": "2026-08-05T00:00:00Z", "trace_id": "abc123", "event": "governance", "step": 1, "action": "run_tests", "decision": "allow"}
+```
+
+审计记录只保留事件类型、步骤、动作、治理决定、结果摘要及有限状态字段。文件正文、原始工具 `data`、完整 stdout/stderr 不会落盘，常见凭据会脱敏，文本字段最多保存 500 个字符。多次运行会追加到同一文件，并可通过 trace ID 分组查看。审计写入失败会成为 `observer_error`，不会中断 Harness。
+
+`.safe-harness/` 已被 Git 忽略，因此审计日志和跨会话记忆都不会误提交。
+
 Agent 查看目录时使用跨平台结构化动作：
 
 ```json
