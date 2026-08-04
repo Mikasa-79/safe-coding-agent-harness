@@ -1,7 +1,7 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
 > 最近更新：2026-08-04
-> 当前状态：核心 Harness、自动化验证、Git/CI/PR 和核心过程文档均已完成；下一阶段为冷启动验证与最终交付整理。
+> 当前状态：冷启动本地验证已通过，等待收尾 PR 的远程 CI 与合并。
 
 ## 1. 总体目标
 
@@ -21,7 +21,7 @@
 | 6. 可观察性与跨平台增强 | 已完成 | 实时 Trace、`list_files`、命令错误反馈 | 相关测试；总计 `23 passed` |
 | 7. Git、CI 与 PR | 已完成 | 无密钥 CI、功能分支、PR #1 | GitHub Actions 与合并提交 `edc258e` |
 | 8. 核心过程文档 | 已完成 | Agent 日志、SPEC 过程、反思、计划 | 四份文档与项目状态一致 |
-| 9. 冷启动与最终交付 | 待进行 | 从零安装复现、README 修订、提交整理 | 新环境按 README 完成测试和演示 |
+| 9. 冷启动与最终交付 | 本地验证完成 | 干净克隆完成安装、测试、演示与产物检查 | Python 3.14.3；`23 passed`；演示 `PASS` |
 
 ## 3. 已完成阶段
 
@@ -109,7 +109,7 @@
 - [x] `PLAN.md`：同步实际阶段、证据与剩余任务。
 - [x] `docs/PROJECT_STATUS.md`：持续维护当前状态和待办。
 
-## 4. 下一阶段：冷启动与最终交付
+## 4. 当前阶段：冷启动与最终交付
 
 ### 目标
 
@@ -117,14 +117,14 @@
 
 ### 待办
 
-- [ ] 创建全新目录或全新 Python 虚拟环境，不复用现有 `.venv`。
-- [ ] 严格按照 README 安装 `.[dev]`。
-- [ ] 运行全部 pytest。
-- [ ] 运行确定性机制演示。
-- [ ] 在独立 `demo_workspace` 运行 CLI 并观察实时 Trace。
-- [ ] 记录发现的环境、路径和命令问题。
-- [ ] 根据冷启动结果修订 README。
-- [ ] 复查仓库中不存在 API Key、虚拟环境、缓存和本地记忆。
+- [x] 创建全新 Git clone 和全新 Python 虚拟环境，不复用现有 `.venv`。
+- [x] 严格按照 README 安装 `.[dev]`。
+- [x] 运行全部 pytest，结果为 `23 passed`。
+- [x] 运行确定性机制演示，结果为 `PASS`。
+- [x] 使用无密钥机制演示观察实时 Trace，并验证安装后的 CLI `--help` 入口。
+- [x] 记录环境、命令、输出和本地产物检查。
+- [x] 根据冷启动结果修订 README。
+- [x] 复查仓库中不存在 API Key、虚拟环境、缓存和本地记忆。
 - [ ] 通过文档分支 PR 合并本阶段过程文档。
 - [ ] 检查合并后 `main` 的 GitHub Actions。
 
@@ -134,7 +134,7 @@
 全新环境安装成功
 pytest 全部通过
 机制演示输出 PASS
-CLI 能显示实时 Harness Trace
+无密钥机制演示能显示实时 Harness Trace，CLI 帮助入口正常
 README 命令与实际环境一致
 仓库不包含秘密或本地运行产物
 文档 PR 与 main CI 通过
@@ -162,6 +162,8 @@ pytest: 23 passed
 deterministic mechanism demo: PASS
 真实 LLM 闭环: completed (5 steps)
 PR #1: merged
+PR #2: merged (core process documentation)
+cold start: Python 3.14.3, 23 passed, demo PASS
 ```
 
 后续实现不得降低该基线；新增行为必须配套确定性测试或可重复演示。

@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-04
-> 当前阶段：核心过程文档已全部完成，进入冷启动验证与最终交付整理阶段
+> 当前阶段：冷启动本地验证已通过，等待收尾 PR 的远程 CI 与合并
 
 ## 文档维护约定
 
@@ -39,8 +39,9 @@
 | 跨会话记忆 | 已完成 | workspace 内 JSONL 持久化、相关性限量检索、上下文注入、脱敏和损坏记录容错 |
 | 可重复机制演示 | 已完成 | 每次创建临时错误项目，固定演示失败反馈、动作改变、修复通过、危险动作拒绝和 HITL 审批 |
 | CI | 已完成 | 无密钥 GitHub Actions 工作流已在 GitHub 托管 runner 上首次运行成功 |
-| Git/PR 历史 | 已完成 | PR #1 已完成分支开发、PR CI 验证并合并到 `main` |
+| Git/PR 历史 | 已完成 | PR #1（Trace/跨平台工具）与 PR #2（核心过程文档）均通过 CI 并合并到 `main` |
 | 最终过程文档 | 已完成 | `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 均已完成并保持一致 |
+| 冷启动验证 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查 |
 
 ## 3. 已完成的主要实现
 
@@ -227,12 +228,26 @@ finish -> completed
 - 首次成功页面位于仓库的 GitHub Actions 运行记录中，可作为 CI 证据。
 - PR #1 将 `feature/live-harness-trace` 合并到 `main`，合并提交为 `edc258e`。
 - 本地 `main` 已快进同步到 `edc258e`；合并后复验结果为 `23 passed`，确定性机制演示为 `PASS`。
+- PR #2 将 `docs/core-process-docs` 合并到 `main`，合并提交为 `227a7a0`，两次 `Tests` 检查均成功。
+- 冷启动副本和本次收尾分支均基于 `227a7a0`。
+
+### 4.5 冷启动验证
+
+- 2026-08-04 从 GitHub `main` 的 `227a7a0` 创建独立副本，没有复用开发目录。
+- 使用 Windows PowerShell、MSYS2 Python 3.14.3 和全新 `.venv`。
+- 严格按照 README 安装 `.[dev]`，项目 editable location 指向冷启动副本。
+- 离线测试结果为 `23 passed in 3.26s`。
+- 确定性机制演示输出 `PASS`，并显示完整安全实时 Trace。
+- `python -m safe_harness.cli --help` 正常显示全部 CLI 参数。
+- 验证后 Git 工作区干净；`.venv`、缓存和 egg-info 均被忽略。
+- 副本不存在 `.env.local` 和 `.safe-harness`，验证无需 API Key。
+- 完整证据见 `docs/COLD_START_VALIDATION.md`。
 
 ## 5. 当前已知不足
 
 1. 当前记忆检索只使用关键词重叠，不理解语义；JSONL 文件也尚无压缩或归档机制。
 2. 运行事件已有统一 trace ID 和安全实时输出，但尚未写入持久化 JSONL 审计日志。
-3. 尚未进行完整冷启动验证，即没有让一位不了解项目的人仅依据 README 从零安装并运行。
+3. 冷启动已在 MSYS2 Python 3.14.3 上通过，但尚未人工覆盖标准 Windows Python；Linux/Python 3.11 由 CI 覆盖。
 4. 课程文档引用的“AI4SE 期末项目 · 通用要求”不在当前 `docs` 中，最终交付格式仍需补充确认。
 
 ## 6. 待完成任务与优先级
@@ -269,19 +284,16 @@ finish -> completed
 - [ ] 增加 CLI 的 `--dry-run`，只显示治理决定而不执行工具。
 - [ ] 增加对策略文件版本号和未知字段的校验。
 - [ ] 增加打包、版本信息和可分发产物。
-- [ ] 完成冷启动验证并根据观察修订 README。
+- [x] 完成冷启动验证并根据观察修订 README。
 
 ## 7. 下一里程碑
 
-下一里程碑是“冷启动验证与最终交付整理”。验收条件：
+下一里程碑是“合并冷启动收尾 PR”。验收条件：
 
 ```text
-在不复用现有虚拟环境的条件下按 README 完成安装
-pytest 全部通过，确定性机制演示输出 PASS
-CLI 能在独立 workspace 显示实时 Harness Trace
-根据实际操作修订 README 中的环境和命令说明
-仓库不包含 API Key、虚拟环境、缓存或本地记忆
 文档分支通过 PR CI 并合并，main CI 保持通过
+合并后的 main 包含冷启动记录和 README 验证说明
+本地同步 main 后工作区保持干净
 ```
 
 ## 8. 安全提醒

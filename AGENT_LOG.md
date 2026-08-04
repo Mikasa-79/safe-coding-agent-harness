@@ -127,6 +127,23 @@ CI 使用 Linux/Python 3.11，安装 `.[dev]` 后运行 pytest 和确定性演�
 
 该阶段最终验证为 `23 passed`，确定性机制演示为 `PASS`。
 
+### 阶段 8：冷启动验证
+
+2026-08-04 在 `C:\Users\37612\Desktop\safe-harness-cold-start` 创建全新 Git clone，并使用 MSYS2 Python 3.14.3 创建独立 `.venv`。没有复制开发目录中的虚拟环境、`.env.local` 或 `.safe-harness`。
+
+严格按照 README 安装 `.[dev]` 后，项目与 pytest 均位于冷启动副本的虚拟环境中。独立复验得到：
+
+```text
+23 passed in 3.26s
+deterministic mechanism demo: PASS
+CLI --help: PASS
+git worktree: clean
+.env.local: absent
+.safe-harness: absent
+```
+
+`.venv`、pytest 缓存、egg-info 和 Python 字节码缓存均被 `.gitignore` 正确排除。验证过程不需要 API Key 或网络模型调用。完整记录位于 `docs/COLD_START_VALIDATION.md`。
+
 ## 3. 失败、风险与修正记录
 
 | 现象 | 原因判断 | 修正 | 防回归证据 |
@@ -195,7 +212,6 @@ Git/CI 证据：
 - shell 参数引号处理与输出长度限制仍可增强；
 - 尚无 `--dry-run`；
 - 策略文件尚未校验版本号和未知字段；
-- 尚未完成从全新环境按 README 操作的冷启动验证；
 - 规格形成与迭代过程已记录在 `SPEC_PROCESS.md`，项目反思已记录在 `REFLECTION.md`，实际阶段与剩余任务已同步到 `PLAN.md`。
 
 ## 7. 阶段结论

@@ -215,4 +215,4 @@ deterministic mechanism demo: PASS
 PR #1：功能分支 -> Push CI -> PR CI -> 合并 main
 ```
 
-SPEC 尚未宣称项目达到生产级。项目反思已记录在 `REFLECTION.md`，实际阶段已同步到 `PLAN.md`；当前后续重点是进行冷启动验证，并在继续工程增强前先清理第 6.3 节记录的规格债务。
+SPEC 尚未宣称项目达到生产级。项目反思已记录在 `REFLECTION.md`，实际阶段已同步到 `PLAN.md`，冷启动证据已记录在 `docs/COLD_START_VALIDATION.md`；当前后续重点是完成收尾 PR 与远程 CI，并在继续工程增强前先清理第 6.3 节记录的规格债务。
