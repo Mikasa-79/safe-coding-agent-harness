@@ -1,7 +1,7 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
 > 最近更新：2026-08-04
-> 当前状态：冷启动本地验证已通过，等待收尾 PR 的远程 CI 与合并。
+> 当前状态：核心课程交付已完成；冷启动、PR #3 与合并后 `main` CI 均已通过，剩余工作为可选工程增强。
 
 ## 1. 总体目标
 
@@ -21,7 +21,7 @@
 | 6. 可观察性与跨平台增强 | 已完成 | 实时 Trace、`list_files`、命令错误反馈 | 相关测试；总计 `23 passed` |
 | 7. Git、CI 与 PR | 已完成 | 无密钥 CI、功能分支、PR #1 | GitHub Actions 与合并提交 `edc258e` |
 | 8. 核心过程文档 | 已完成 | Agent 日志、SPEC 过程、反思、计划 | 四份文档与项目状态一致 |
-| 9. 冷启动与最终交付 | 本地验证完成 | 干净克隆完成安装、测试、演示与产物检查 | Python 3.14.3；`23 passed`；演示 `PASS` |
+| 9. 冷启动与最终交付 | 已完成 | 干净克隆完成安装、测试、演示、产物检查和 PR 收尾 | Python 3.14.3；`23 passed`；PR #3/main CI 通过 |
 
 ## 3. 已完成阶段
 
@@ -109,7 +109,7 @@
 - [x] `PLAN.md`：同步实际阶段、证据与剩余任务。
 - [x] `docs/PROJECT_STATUS.md`：持续维护当前状态和待办。
 
-## 4. 当前阶段：冷启动与最终交付
+## 4. 已完成阶段：冷启动与最终交付
 
 ### 目标
 
@@ -125,8 +125,8 @@
 - [x] 记录环境、命令、输出和本地产物检查。
 - [x] 根据冷启动结果修订 README。
 - [x] 复查仓库中不存在 API Key、虚拟环境、缓存和本地记忆。
-- [ ] 通过文档分支 PR 合并本阶段过程文档。
-- [ ] 检查合并后 `main` 的 GitHub Actions。
+- [x] 通过 PR #3 合并本阶段过程文档，合并提交为 `ba8f60f`。
+- [x] 检查合并后 `main` 的 GitHub Actions，运行 `30920932217` 成功。
 
 ### 验收条件
 
@@ -163,6 +163,8 @@ deterministic mechanism demo: PASS
 真实 LLM 闭环: completed (5 steps)
 PR #1: merged
 PR #2: merged (core process documentation)
+PR #3: merged (cold-start validation)
+main CI after PR #3: success
 cold start: Python 3.14.3, 23 passed, demo PASS
 ```
 

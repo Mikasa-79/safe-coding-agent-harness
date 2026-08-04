@@ -144,6 +144,8 @@ git worktree: clean
 
 `.venv`、pytest 缓存、egg-info 和 Python 字节码缓存均被 `.gitignore` 正确排除。验证过程不需要 API Key 或网络模型调用。完整记录位于 `docs/COLD_START_VALIDATION.md`。
 
+冷启动记录通过 PR #3 合并到 `main`，合并提交为 `ba8f60f`。PR 的两次 `Tests` 检查均通过，合并后的 `main` 工作流运行 `30920932217` 也成功；功能分支随后删除。
+
 ## 3. 失败、风险与修正记录
 
 | 现象 | 原因判断 | 修正 | 防回归证据 |

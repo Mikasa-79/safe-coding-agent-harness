@@ -142,3 +142,5 @@ deterministic mechanism demo: PASS
 ## 8. 结论
 
 本次冷启动验证通过。当前 README 的 MSYS2 Python 快速开始命令可以从干净克隆完成安装、23 项测试和确定性演示；离线核心流程不需要 API Key。标准 Windows Python 的 `.venv\Scripts` 说明和 Linux/Python 3.11 路径由 README 与 GitHub Actions 分别覆盖，但本次人工冷启动的实际环境为 MSYS2 Python 3.14.3。
+
+本记录通过 PR #3 合并到 `main`，合并提交为 `ba8f60f`；PR CI 与合并后的 `main` Actions 运行 `30920932217` 均成功。
