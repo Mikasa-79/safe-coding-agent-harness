@@ -40,8 +40,9 @@ class MemoryStore:
         relative_path: Path = Path(".safe-harness/memory.jsonl"),
         max_results: int = 3,
         max_loaded_records: int = 1000,
+        max_persisted_records: int = 1000,
     ) -> None:
-        if max_results < 1 or max_loaded_records < 1:
+        if max_results < 1 or max_loaded_records < 1 or max_persisted_records < 1:
             raise ValueError("memory limits must be positive")
         self.workspace = workspace.resolve()
         self.path = (self.workspace / relative_path).resolve()
@@ -49,6 +50,7 @@ class MemoryStore:
             raise MemoryStoreError("memory path escapes workspace")
         self.max_results = max_results
         self.max_loaded_records = max_loaded_records
+        self.max_persisted_records = max_persisted_records
 
     def append_run(self, state: RunState) -> None:
         """Persist a deterministic summary; never persist raw tool data."""
@@ -58,8 +60,20 @@ class MemoryStore:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a", encoding="utf-8", newline="\n") as stream:
                 stream.write(json.dumps(payload, ensure_ascii=False) + "\n")
+            self._compact_if_needed()
         except OSError as exc:
             raise MemoryStoreError("could not persist cross-session memory") from exc
+
+    def _compact_if_needed(self) -> None:
+        with self.path.open("r", encoding="utf-8") as stream:
+            lines = deque(stream, maxlen=self.max_persisted_records + 1)
+        if len(lines) <= self.max_persisted_records:
+            return
+        retained = list(lines)[-self.max_persisted_records :]
+        temporary = self.path.with_name(f"{self.path.name}.tmp")
+        with temporary.open("w", encoding="utf-8", newline="\n") as stream:
+            stream.writelines(retained)
+        temporary.replace(self.path)
 
     def retrieve(self, task: str, limit: int | None = None) -> list[MemoryRecord]:
         """Return recent relevant memories, highest keyword overlap first."""

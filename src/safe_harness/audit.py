@@ -1,4 +1,4 @@
-"""Append-only, redacted JSONL audit records for Harness events."""
+"""Rotating, redacted JSONL audit records for Harness events."""
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -22,23 +22,40 @@ class AuditLogWriter:
         workspace: Path,
         relative_path: Path = Path(".safe-harness/audit.jsonl"),
         max_text_length: int = 500,
+        max_bytes: int = 2_000_000,
+        backup_count: int = 2,
     ) -> None:
-        if max_text_length < 1:
-            raise ValueError("audit text limit must be positive")
+        if max_text_length < 1 or max_bytes < 1 or backup_count < 1:
+            raise ValueError("audit limits must be positive")
         self.workspace = workspace.resolve()
         self.path = (self.workspace / relative_path).resolve()
         if self.path == self.workspace or self.workspace not in self.path.parents:
             raise AuditLogError("audit path escapes workspace")
         self.max_text_length = max_text_length
+        self.max_bytes = max_bytes
+        self.backup_count = backup_count
 
     def __call__(self, event: dict[str, Any]) -> None:
         payload = self._safe_payload(event)
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
+            encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False) + "\n"
+            self._rotate_if_needed(len(encoded.encode("utf-8")))
             with self.path.open("a", encoding="utf-8", newline="\n") as stream:
-                stream.write(json.dumps(payload, ensure_ascii=False, allow_nan=False) + "\n")
+                stream.write(encoded)
         except (OSError, TypeError, ValueError) as exc:
             raise AuditLogError("could not persist audit event") from exc
+
+    def _rotate_if_needed(self, incoming_bytes: int) -> None:
+        if not self.path.exists() or self.path.stat().st_size == 0:
+            return
+        if self.path.stat().st_size + incoming_bytes <= self.max_bytes:
+            return
+        for index in range(self.backup_count, 0, -1):
+            source = self.path if index == 1 else self.path.with_name(f"{self.path.name}.{index - 1}")
+            destination = self.path.with_name(f"{self.path.name}.{index}")
+            if source.exists():
+                source.replace(destination)
 
     def _safe_payload(self, event: Mapping[str, Any]) -> dict[str, Any]:
         trace_id = event.get("trace_id")

@@ -88,3 +88,16 @@ def test_agent_injects_relevant_memory_and_saves_terminal_run(tmp_path: Path) ->
     assert len(llm.contexts[0]["relevant_memories"]) == 1
     assert llm.contexts[0]["relevant_memories"][0]["task"] == "repair calculator tests"
     assert len(MemoryStore(tmp_path).retrieve("repair calculator")) == 2
+
+
+def test_memory_compacts_to_newest_persisted_records(tmp_path: Path) -> None:
+    store = MemoryStore(tmp_path, max_persisted_records=2)
+    for index in range(4):
+        store.append_run(completed_state(f"repair module {index}"))
+
+    lines = store.path.read_text(encoding="utf-8").splitlines()
+    records = MemoryStore(tmp_path).retrieve("repair module")
+
+    assert len(lines) == 2
+    assert {record.task for record in records} == {"repair module 2", "repair module 3"}
+    assert not store.path.with_name("memory.jsonl.tmp").exists()

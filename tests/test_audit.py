@@ -132,3 +132,17 @@ def test_cli_help_exposes_explicit_audit_log_switch() -> None:
     assert "--audit-log" in completed.stdout
     assert "Append safe events to workspace" in completed.stdout
     assert "--dry-run" in completed.stdout
+
+
+def test_audit_log_rotates_with_bounded_backups(tmp_path: Path) -> None:
+    writer = AuditLogWriter(tmp_path, max_bytes=180, backup_count=2)
+    for index in range(8):
+        writer({"trace_id": "trace", "event": "step", "step": index, "summary": "x" * 40})
+
+    backups = [writer.path.with_name(f"audit.jsonl.{index}") for index in (1, 2)]
+    assert writer.path.exists()
+    assert all(path.exists() for path in backups)
+    assert not writer.path.with_name("audit.jsonl.3").exists()
+    for path in [writer.path, *backups]:
+        records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        assert records and all(record["version"] == 1 for record in records)

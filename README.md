@@ -89,7 +89,7 @@ Trace 只显示动作类型、目标、治理决定和结果摘要；写入内�
 {"version": 1, "recorded_at": "2026-08-05T00:00:00Z", "trace_id": "abc123", "event": "governance", "step": 1, "action": "run_tests", "decision": "allow"}
 ```
 
-审计记录只保留事件类型、步骤、动作、治理决定、结果摘要及有限状态字段。文件正文、原始工具 `data`、完整 stdout/stderr 不会落盘，常见凭据会脱敏，文本字段最多保存 500 个字符。多次运行会追加到同一文件，并可通过 trace ID 分组查看。审计写入失败会成为 `observer_error`，不会中断 Harness。
+审计记录只保留事件类型、步骤、动作、治理决定、结果摘要及有限状态字段。文件正文、原始工具 `data`、完整 stdout/stderr 不会落盘，常见凭据会脱敏，文本字段最多保存 500 个字符。多次运行会追加到同一文件，并可通过 trace ID 分组查看；活跃文件达到 2 MB 前会轮转，最多保留两个备份。审计写入失败会成为 `observer_error`，不会中断 Harness。
 
 `.safe-harness/` 已被 Git 忽略，因此审计日志和跨会话记忆都不会误提交。
 
@@ -103,7 +103,7 @@ Agent 查看目录时使用跨平台结构化动作：
 
 ## 跨会话记忆
 
-CLI 默认将筛选后的运行摘要保存到当前 workspace 的 `.safe-harness/memory.jsonl`。新任务只会检索最多三条与当前任务关键词相关的记录，并把它们作为 `relevant_memories` 注入模型上下文。记忆不会保存文件正文、stdout、stderr 或工具结果中的原始 `data`，常见 API Key、token、password、secret 和 Bearer 凭据会被脱敏。
+CLI 默认将筛选后的运行摘要保存到当前 workspace 的 `.safe-harness/memory.jsonl`。新任务只会检索最多三条与当前任务关键词相关的记录，并把它们作为 `relevant_memories` 注入模型上下文；文件超过 1000 条时只原子保留最新记录。记忆不会保存文件正文、stdout、stderr 或工具结果中的原始 `data`，常见 API Key、token、password、secret 和 Bearer 凭据会被脱敏。
 
 `.safe-harness/` 已被 Git 忽略。若某次运行不希望读取或保存跨会话记忆，可使用：
 

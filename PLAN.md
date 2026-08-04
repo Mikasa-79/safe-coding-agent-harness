@@ -1,7 +1,7 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
 > 最近更新：2026-08-05
-> 当前状态：0.2.0 版本、控制台入口和 wheel 构建验证已完成，继续限制持久化文件增长。
+> 当前状态：记忆压缩与审计轮转已完成，进入全量验证和最终文档收口。
 
 ## 1. 总体目标
 
@@ -28,6 +28,7 @@
 | 13. Policy 严格契约 | 本地完成 | `version: 1`、必填字段及未知字段拒绝 | Policy 测试；总计 `38 passed` |
 | 14. 命令反馈边界 | 本地完成 | 引号分词、非法引号反馈、stdout/stderr 各 8000 字符上限 | Tool 测试；总计 `41 passed` |
 | 15. 打包与版本 | 本地完成 | 单一版本源、`safe-harness` 入口、CI wheel 构建 | CLI 测试与本地 wheel 构建；总计 `42 passed` |
+| 16. 有界持久化 | 本地完成 | 记忆最多 1000 条，审计 2 MB 轮转且保留两个备份 | Memory/Audit 测试；总计 `44 passed` |
 
 ## 3. 已完成阶段
 
@@ -168,7 +169,7 @@ README 命令与实际环境一致
 - [x] 增加 CLI `--dry-run`。
 - [x] 校验策略文件版本号和未知字段。
 - [x] 增加包版本、控制台入口、构建流程和可分发 wheel 验证。
-- [ ] 改进记忆检索、压缩和归档机制。
+- [x] 为记忆增加原子压缩，为审计日志增加有界轮转。
 - [ ] 研究容器或操作系统级沙箱。
 
 ## 7. 当前验证基线
@@ -176,7 +177,7 @@ README 命令与实际环境一致
 截至 2026-08-05：
 
 ```text
-pytest current: 41 passed
+pytest current: 44 passed
 deterministic mechanism demo: PASS
 真实 LLM 闭环: completed (5 steps)
 PR #1: merged
