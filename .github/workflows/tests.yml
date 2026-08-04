@@ -31,3 +31,6 @@ jobs:
 
       - name: Run deterministic mechanism demo
         run: python demos/mechanism_demo.py
+
+      - name: Build distributable wheel
+        run: python -m pip wheel . --no-deps --wheel-dir dist

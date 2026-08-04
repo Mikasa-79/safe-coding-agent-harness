@@ -1,3 +1,7 @@
+import subprocess
+import sys
+
+from safe_harness import __version__
 from safe_harness.action_schema import ACTION_SCHEMAS, action_examples
 from safe_harness.openai_compatible import OpenAICompatibleSettings, SYSTEM_INSTRUCTIONS, load_settings
 
@@ -30,3 +34,16 @@ def test_system_prompt_is_generated_from_every_action_schema() -> None:
     for example in examples:
         assert f'"kind": "{example["kind"]}"' in SYSTEM_INSTRUCTIONS
     assert "Do not add argument keys" in SYSTEM_INSTRUCTIONS
+
+
+def test_cli_reports_package_version_without_configuration() -> None:
+    completed = subprocess.run(
+        [sys.executable, "-m", "safe_harness.cli", "--version"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+    assert completed.returncode == 0
+    assert completed.stdout.strip().endswith(__version__)

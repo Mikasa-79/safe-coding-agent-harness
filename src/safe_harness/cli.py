@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .agent import AgentHarness
 from .audit import AuditLogWriter
 from .memory import MemoryStore, MemoryStoreError
@@ -19,6 +20,7 @@ from .trace import render_event
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run a controlled Coding Agent task in one workspace.")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("task", help="The coding task for the agent.")
     parser.add_argument("--workspace", type=Path, default=Path.cwd(), help="Workspace to expose to the agent (default: current directory).")
     parser.add_argument("--policy", type=Path, default=Path("config/policy.json"), help="Path to the governance policy JSON file.")

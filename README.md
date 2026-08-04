@@ -41,6 +41,8 @@ LLM_MODEL=deepseek-v4-pro
 .\.venv\bin\python.exe -m safe_harness.cli "运行测试，并在允许范围内修复失败。" --workspace . --max-steps 5
 ```
 
+安装完成后也会提供 `safe-harness` 命令入口；可运行 `safe-harness --version` 检查当前版本。当前版本为 `0.2.0`。如果虚拟环境未激活，仍可继续使用上面的 `python -m safe_harness.cli` 形式。
+
 若模型提出非白名单命令，CLI 会明确询问是否批准；输入 `y` 或 `yes` 才会执行，其他输入会拒绝该动作。
 
 ## 直观看见 Harness
