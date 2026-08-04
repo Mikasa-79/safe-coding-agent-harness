@@ -1,21 +1,167 @@
-# PLAN
+# PLAN：Safe Coding Agent Harness 实施计划
 
-## 阶段 1：核心模型与规格
+> 最近更新：2026-08-04
+> 当前状态：核心 Harness、自动化验证、Git/CI/PR 和核心过程文档均已完成；下一阶段为冷启动验证与最终交付整理。
 
-- 定义动作、运行状态、工具结果和 LLM 抽象。
-- 验证：Mock LLM 可提供预设动作。
+## 1. 总体目标
 
-## 阶段 2：治理与工具
+自行实现一个可运行、可治理、可观察、可离线测试的 Coding Agent Harness。真实 LLM 只负责选择下一步动作；主循环、动作解析、工具分发、治理、反馈、记忆、配置与停机均由本项目代码实现。
 
-- 实现 workspace 路径围栏、命令策略、文件工具、测试工具。
-- 验证：危险命令、`.env`、越界路径均被拒绝。
+核心验收原则：移除真实 LLM 后，所有核心机制仍能由 `ScriptedMockLLM`、pytest 和确定性演示验证。
 
-## 阶段 3：主循环与反馈
+## 2. 阶段总览
 
-- 实现上下文构建、动作分发、结果/反馈回灌、停机判断。
-- 验证：Mock LLM 先导致测试失败，再依据反馈执行下一动作。
+| 阶段 | 状态 | 主要结果 | 验证证据 |
+| --- | --- | --- | --- |
+| 1. 规格与核心模型 | 已完成 | SPEC、动作/状态模型、LLM 抽象 | Mock LLM 与动作解析测试 |
+| 2. 工具与治理 | 已完成 | 文件、测试、命令工具及三态治理 | 路径、秘密文件、危险命令测试 |
+| 3. 主循环与反馈 | 已完成 | 多轮执行、结果回灌、停机 | 测试失败后动作改变并修复 |
+| 4. HITL 与机制演示 | 已完成 | 审批状态机、确定性演示 | `mechanism_demo.py: PASS` |
+| 5. 配置、真实 LLM 与记忆 | 已完成 | Policy、兼容适配器、跨会话记忆 | 配置/适配器/记忆测试与真实闭环 |
+| 6. 可观察性与跨平台增强 | 已完成 | 实时 Trace、`list_files`、命令错误反馈 | 相关测试；总计 `23 passed` |
+| 7. Git、CI 与 PR | 已完成 | 无密钥 CI、功能分支、PR #1 | GitHub Actions 与合并提交 `edc258e` |
+| 8. 核心过程文档 | 已完成 | Agent 日志、SPEC 过程、反思、计划 | 四份文档与项目状态一致 |
+| 9. 冷启动与最终交付 | 待进行 | 从零安装复现、README 修订、提交整理 | 新环境按 README 完成测试和演示 |
 
-## 阶段 4：审批与演示
+## 3. 已完成阶段
 
-- 实现 `awaiting_approval -> approved/rejected` 状态转换。
-- 提供可重复运行的机制演示脚本和 CI。
+### 阶段 1：规格与核心模型
+
+- [x] 在 `SPEC.md` 中定义问题、用户、范围、非目标和验收标准。
+- [x] 明确工具、反馈、危险动作、记忆需求和治理重点。
+- [x] 定义 `Action`、`ToolResult`、治理决定和运行状态。
+- [x] 建立可替换的 LLM 接口和 `ScriptedMockLLM`。
+- [x] 实现严格 JSON 动作解析，拒绝未知动作和错误参数。
+
+完成证据：`tests/test_harness.py`、`tests/test_openai_compatible.py`。
+
+### 阶段 2：工具与治理
+
+- [x] 实现 workspace 路径解析和越界拒绝。
+- [x] 实现文件读取、受限写入、测试运行和受控命令执行。
+- [x] 拒绝 `.env` 类秘密文件和破坏性/联网命令。
+- [x] 允许安全动作，将白名单外普通命令转入人工审批。
+- [x] 使用 `config/policy.json` 声明轮数、写目录、命令和秘密文件规则。
+
+完成证据：`tests/test_harness.py`、`tests/test_policy.py`。
+
+### 阶段 3：主循环与反馈
+
+- [x] 实现上下文组织、模型调用、动作分发和停机判断。
+- [x] 将工具结果和解析错误回灌到后续轮次。
+- [x] 以 pytest 退出码、stdout 和 stderr 作为客观反馈。
+- [x] 支持完成、拒绝、等待审批和最大轮数停止。
+
+完成证据：Mock LLM 能稳定复现 `run_tests 失败 -> 修复 -> run_tests 通过 -> finish`。
+
+### 阶段 4：HITL 与确定性演示
+
+- [x] 实现 `awaiting_approval -> approved/rejected` 状态转换。
+- [x] 批准后恢复执行，拒绝后终止任务。
+- [x] 编写 `demos/mechanism_demo.py`。
+- [x] 演示失败反馈、危险动作拒绝和 HITL 审批。
+- [x] 连续运行两次，防止字节码缓存导致假通过。
+
+完成证据：`tests/test_mechanism_demo.py` 和 `deterministic mechanism demo: PASS`。
+
+### 阶段 5：配置、真实 LLM 与跨会话记忆
+
+- [x] 实现 OpenAI 兼容的单次补全适配器。
+- [x] 从本地环境加载 API 地址、模型和凭据，不提交 `.env.local`。
+- [x] 使用真实模型完成五轮反馈闭环。
+- [x] 将筛选后的会话摘要持久化到 workspace 内 JSONL。
+- [x] 实现最多三条相关记忆检索、上下文注入、脱敏和损坏行容错。
+
+完成证据：`tests/test_openai_compatible.py`、`tests/test_memory.py` 和人工真实 LLM 实验记录。
+
+### 阶段 6：实时可观察性与跨平台增强
+
+- [x] 为每次运行生成短 trace ID。
+- [x] 实时输出模型动作、治理结果、工具反馈、审批和停机事件。
+- [x] 避免 Trace 输出文件正文、原始工具数据和常见凭据。
+- [x] 使用 `pathlib` 实现跨平台 `list_files`。
+- [x] 将命令不存在、超时和操作系统启动错误转成结构化反馈。
+
+完成证据：`tests/test_live_trace.py`、`tests/test_tools.py`；完整测试为 `23 passed`。
+
+### 阶段 7：Git、CI 与 PR
+
+- [x] 初始化 Git 仓库并建立可运行基线。
+- [x] 配置 Linux/Python 3.11 GitHub Actions。
+- [x] CI 无需 API Key，不访问真实 LLM。
+- [x] 在 `feature/live-harness-trace` 分支开发可观察性和跨平台增强。
+- [x] 完成 Push CI、PR CI 和 PR #1 合并。
+- [x] 删除已合并功能分支并同步 `main`。
+
+关键提交：
+
+- `f5fb071`：可测试 Harness 与 CI 基线；
+- `b3616eb`：实时执行轨迹；
+- `0672a95`：跨平台目录工具；
+- `edc258e`：PR #1 合并；
+- `63d0b09`：记录合并结果。
+
+### 阶段 8：核心过程文档
+
+- [x] `AGENT_LOG.md`：记录开发阶段、设计决策、失败修正和验证证据。
+- [x] `SPEC_PROCESS.md`：说明需求来源、收敛过程、SPEC 迭代和后续变更规则。
+- [x] `REFLECTION.md`：反思 LLM/Harness 边界、Mock 测试、治理和工程取舍。
+- [x] `PLAN.md`：同步实际阶段、证据与剩余任务。
+- [x] `docs/PROJECT_STATUS.md`：持续维护当前状态和待办。
+
+## 4. 下一阶段：冷启动与最终交付
+
+### 目标
+
+证明一位不了解内部开发过程的使用者，可以只依据 README 在全新环境中安装、运行测试并观察 Harness。
+
+### 待办
+
+- [ ] 创建全新目录或全新 Python 虚拟环境，不复用现有 `.venv`。
+- [ ] 严格按照 README 安装 `.[dev]`。
+- [ ] 运行全部 pytest。
+- [ ] 运行确定性机制演示。
+- [ ] 在独立 `demo_workspace` 运行 CLI 并观察实时 Trace。
+- [ ] 记录发现的环境、路径和命令问题。
+- [ ] 根据冷启动结果修订 README。
+- [ ] 复查仓库中不存在 API Key、虚拟环境、缓存和本地记忆。
+- [ ] 通过文档分支 PR 合并本阶段过程文档。
+- [ ] 检查合并后 `main` 的 GitHub Actions。
+
+### 验收条件
+
+```text
+全新环境安装成功
+pytest 全部通过
+机制演示输出 PASS
+CLI 能显示实时 Harness Trace
+README 命令与实际环境一致
+仓库不包含秘密或本地运行产物
+文档 PR 与 main CI 通过
+```
+
+## 5. 后续可选增强
+
+这些工作不阻塞当前课程核心交付，实施前应先更新 SPEC：
+
+- [ ] 将筛选后的事件写入可审计 JSONL 日志。
+- [ ] 为工具参数建立统一、可导出的 Schema。
+- [ ] 改进 shell 引号解析并限制输出长度。
+- [ ] 增加 CLI `--dry-run`。
+- [ ] 校验策略文件版本号和未知字段。
+- [ ] 增加包版本、构建流程和可分发产物。
+- [ ] 改进记忆检索、压缩和归档机制。
+- [ ] 研究容器或操作系统级沙箱。
+
+## 6. 当前验证基线
+
+截至 2026-08-04：
+
+```text
+pytest: 23 passed
+deterministic mechanism demo: PASS
+真实 LLM 闭环: completed (5 steps)
+PR #1: merged
+```
+
+后续实现不得降低该基线；新增行为必须配套确定性测试或可重复演示。

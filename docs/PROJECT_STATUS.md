@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
-> 更新日期：2026-07-26
-> 当前阶段：实时 Harness trace 与跨平台目录工具已通过 PR #1 合并到 `main`，进入核心过程文档补齐阶段
+> 更新日期：2026-08-04
+> 当前阶段：核心过程文档已全部完成，进入冷启动验证与最终交付整理阶段
 
 ## 文档维护约定
 
@@ -40,7 +40,7 @@
 | 可重复机制演示 | 已完成 | 每次创建临时错误项目，固定演示失败反馈、动作改变、修复通过、危险动作拒绝和 HITL 审批 |
 | CI | 已完成 | 无密钥 GitHub Actions 工作流已在 GitHub 托管 runner 上首次运行成功 |
 | Git/PR 历史 | 已完成 | PR #1 已完成分支开发、PR CI 验证并合并到 `main` |
-| 最终过程文档 | 未完成 | 尚缺 AGENT_LOG、SPEC_PROCESS、REFLECTION 等文档 |
+| 最终过程文档 | 已完成 | `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 均已完成并保持一致 |
 
 ## 3. 已完成的主要实现
 
@@ -142,7 +142,7 @@
 .\.venv\bin\python.exe -m pytest -q
 ```
 
-2026-07-26 在合并后的 `main` 上复验结果：
+2026-08-04 的复验结果：
 
 ```text
 23 passed
@@ -254,10 +254,10 @@ finish -> completed
 
 - [x] 初始化 Git 仓库并创建可运行的基线提交；后续任务继续保持清晰的分阶段历史。
 - [x] 创建 GitHub Actions CI，在 Linux/Python 3.11 上安装项目、运行 `pytest` 和确定性演示。
-- [ ] 编写 `AGENT_LOG.md`，记录设计决策、真实闭环证据、失败与修正过程。
-- [ ] 编写 `SPEC_PROCESS.md`，说明 SPEC 如何形成和迭代。
-- [ ] 编写 `REFLECTION.md`，反思 LLM 与 Harness 的职责边界、Mock 测试和治理取舍。
-- [ ] 更新 `PLAN.md`，为每个阶段标注完成状态，并与当前实现保持一致。
+- [x] 编写 `AGENT_LOG.md`，记录设计决策、真实闭环证据、失败与修正过程。
+- [x] 编写 `SPEC_PROCESS.md`，说明 SPEC 如何形成和迭代。
+- [x] 编写 `REFLECTION.md`，反思 LLM 与 Harness 的职责边界、Mock 测试和治理取舍。
+- [x] 更新 `PLAN.md`，为每个阶段标注完成状态，并与当前实现保持一致。
 
 ### P2：质量与易用性增强
 
@@ -273,18 +273,16 @@ finish -> completed
 
 ## 7. 下一里程碑
 
-下一里程碑是“补齐核心过程文档”。验收条件：
+下一里程碑是“冷启动验证与最终交付整理”。验收条件：
 
 ```text
-AGENT_LOG.md 记录关键阶段、命令、验证证据和失败修正
-SPEC_PROCESS.md 说明需求如何形成、收敛和迭代
-REFLECTION.md 反思 LLM/Harness 边界、治理、反馈和 Mock 测试
-PLAN.md 标注各阶段实际完成状态
-文档内容与当前 23 项测试、确定性演示、实时 trace 和远端 CI 证据一致
-后续新增功能改用分支和 pull request 开发
+在不复用现有虚拟环境的条件下按 README 完成安装
+pytest 全部通过，确定性机制演示输出 PASS
+CLI 能在独立 workspace 显示实时 Harness Trace
+根据实际操作修订 README 中的环境和命令说明
+仓库不包含 API Key、虚拟环境、缓存或本地记忆
+文档分支通过 PR CI 并合并，main CI 保持通过
 ```
-
-完成这一里程碑后，再进行冷启动验证和最终分发整理。
 
 ## 8. 安全提醒
 

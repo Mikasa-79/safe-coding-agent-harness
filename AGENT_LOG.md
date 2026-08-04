@@ -1,0 +1,203 @@
+# AGENT_LOG：Safe Coding Agent Harness 开发记录
+
+> 记录范围：从项目规格形成到首个功能 PR 合并，以及核心交付文档补齐阶段。
+> 最近更新：2026-08-04
+> 安全约定：本文不记录 API Key、`.env.local` 内容、完整模型响应或其他秘密数据。
+
+## 1. 项目命题与开发边界
+
+本项目选择 AI4SE 期末项目 A 路线，自行实现一个 Coding Agent Harness。核心边界是：LLM 只负责选择下一步动作；agent 主循环、结构化动作解析、工具分发、治理、反馈、记忆、配置与停机判断都由本仓库中的 Python 代码完成。
+
+开发过程中使用编码智能体协助分析需求、解释代码、生成候选实现和执行验证，但交付产物没有调用现成 agent 框架的主循环。核心机制可以在移除真实 LLM 后，由 `ScriptedMockLLM` 和 pytest 离线验证。
+
+项目选择“治理”作为重点机制，主要包括：
+
+- workspace 路径围栏；
+- 秘密文件与危险命令的确定性拒绝；
+- 白名单外命令的人工审批状态机；
+- 工具结果的结构化反馈和可观察执行轨迹。
+
+## 2. 开发阶段记录
+
+### 阶段 1：规格、模型与最小主循环
+
+目标是把 A 路线要求转换成可运行的最小闭环：
+
+```text
+上下文 -> LLM 决策 -> JSON 动作解析 -> 治理 -> 工具执行
+       -> 结果回灌 -> 下一轮决策 -> 停机
+```
+
+主要产物：
+
+- `SPEC.md`：定义用户、范围、非目标、工具、反馈、危险动作、记忆和验收标准；
+- `src/safe_harness/models.py`：定义动作、工具结果、治理决定和运行状态；
+- `src/safe_harness/llm.py`：定义可替换的 LLM 接口与 `ScriptedMockLLM`；
+- `src/safe_harness/agent.py`：实现多轮主循环、反馈回灌、最大轮数和停机状态；
+- `src/safe_harness/action_parser.py`：把模型输出严格解析为受支持的 JSON 动作。
+
+关键决策：动作解析器只接受单个 JSON 对象，不接受自然语言指令。这样可以把“模型想做什么”转换成 Harness 能校验和治理的确定数据结构。
+
+### 阶段 2：工具、治理与声明式策略
+
+实现了 `read_file`、`write_file`、`run_tests`、`run_command`，随后加入跨平台的 `list_files`。所有动作先经过 `Guardrail`，再决定 `allow`、`ask` 或 `deny`。
+
+`config/policy.json` 将最大轮数、可写目录、命令白名单、秘密文件名和危险命令规则从代码中分离。`policy.py` 对配置进行确定性校验，避免无效 JSON、危险写目录或无效正则进入运行时。
+
+治理规则的设计原则：
+
+- workspace 外路径、`.env` 类秘密文件和破坏性命令直接 `deny`；
+- 测试及明确白名单中的命令 `allow`；
+- 其他普通命令进入 `awaiting_approval`，必须由人明确批准或拒绝。
+
+这部分规则全部由代码执行，不依赖提示词要求模型“自觉遵守”。
+
+### 阶段 3：客观反馈闭环与确定性演示
+
+`run_tests` 使用启动 Harness 的 Python 解释器运行 pytest，并把退出码、标准输出和标准错误封装成 `ToolResult`。结果会进入下一轮模型上下文，因此模型不能仅靠自然语言声称“测试通过”。
+
+`demos/mechanism_demo.py` 使用 Mock LLM 固定执行：
+
+```text
+run_tests -> read_file -> write_file -> run_tests -> finish
+```
+
+演示同时覆盖三个关键行为：
+
+1. 首次测试失败，失败结果回灌后下一步动作发生变化，最终测试通过；
+2. 危险删除命令被确定性拒绝，受保护文件仍然存在；
+3. 非白名单命令暂停等待审批，批准后才执行。
+
+### 阶段 4：真实 LLM 适配与动作解析验证
+
+`src/safe_harness/openai_compatible.py` 实现了 OpenAI 兼容的单次对话补全适配器。地址、模型名称和凭据只从本地环境读取，`.env.local` 被 `.gitignore` 排除。
+
+使用 `deepseek-v4-pro` 人工执行真实闭环，观察到：
+
+```text
+run_tests -> failed
+read_file -> succeeded
+write_file -> succeeded
+run_tests -> passed
+finish -> completed
+```
+
+真实模型实验用于证明适配层可用，但不作为核心机制的唯一证据。日常回归仍使用 Mock LLM，因为它不需要网络、没有调用成本，并且结果可重复。
+
+### 阶段 5：跨会话记忆
+
+`src/safe_harness/memory.py` 将筛选后的运行摘要写入 workspace 内的 `.safe-harness/memory.jsonl`。新会话根据关键词重叠检索最多三条相关记录，再注入模型上下文。
+
+为了控制风险和上下文体积，记忆只保存任务、终止状态、动作/结果摘要和有限治理决定，不保存文件正文、完整 stdout/stderr 或工具原始数据。常见 token、password、secret、Bearer 与 `sk-...` 形式的凭据会被脱敏；损坏或版本不兼容的 JSONL 行会被跳过。
+
+### 阶段 6：Git、CI 与可重复验证
+
+2026-07-22 建立 Git 与 GitHub Actions 基线：
+
+- `f5fb071`：创建可测试 Harness、规格、演示和无密钥 CI；
+- `7381b84`：记录 Git 与 CI 基线；
+- `2292e9e`：记录首次远程 CI 成功。
+
+CI 使用 Linux/Python 3.11，安装 `.[dev]` 后运行 pytest 和确定性演示。CI 不读取 `.env.local`，也不调用真实 LLM。首次远程基线为 `16 passed`，机制演示为 `PASS`。
+
+### 阶段 7：实时 Harness Trace 与跨平台目录工具
+
+最初 CLI 只在任务结束后给出结果，使用者无法直观看见 Harness 如何决策和治理。因此在 `feature/live-harness-trace` 分支增加事件 observer、短 trace ID 和实时渲染器。
+
+当前可见事件包括：
+
+```text
+[TRACE] [MEMORY] [STEP] [GUARD] [FEEDBACK] [HITL] [STOP]
+```
+
+事件在动作真实发生时发出，并对凭据和写入正文做缩减或脱敏。observer 自身出错不会中断 Harness。
+
+一次在 Windows/MSYS2 环境中执行类 Unix 命令 `ls -la` 时出现 `FileNotFoundError`。这暴露了两个问题：目录浏览不应依赖操作系统 shell 命令；已批准的命令启动失败也不应使主循环崩溃。修正包括：
+
+- 新增基于 `pathlib` 的跨平台 `list_files`；
+- 将命令不存在、超时和操作系统启动错误转换为结构化 `ToolResult`；
+- 增加 Windows/Linux 无关的目录工具测试。
+
+对应提交：
+
+- `b3616eb`：实时 Harness 执行轨迹；
+- `0672a95`：跨平台目录查看和命令错误处理；
+- `edc258e`：PR #1 合并到 `main`；
+- `63d0b09`：记录首个 PR 合并结果。
+
+该阶段最终验证为 `23 passed`，确定性机制演示为 `PASS`。
+
+## 3. 失败、风险与修正记录
+
+| 现象 | 原因判断 | 修正 | 防回归证据 |
+| --- | --- | --- | --- |
+| PowerShell 中找不到 `.venv\Scripts\Activate.ps1` | 当前 Python/MSYS2 创建的是 `.venv\bin` 布局 | README 改为直接调用 `.venv\bin\python.exe`，避免依赖激活脚本 | 安装、pytest 与 demo 均可直接运行 |
+| 确定性演示快速改写后偶尔受到旧字节码影响 | 错误代码与修复代码长度、时间戳过于接近，可能命中旧缓存 | 让修复后的源文件长度明确变化，并在测试中连续执行演示 | `tests/test_mechanism_demo.py` 连续验证两次 |
+| Windows 执行 `ls -la` 抛出 `FileNotFoundError` | 把 Unix 命令当成跨平台目录工具，同时未捕获进程启动错误 | 增加 `list_files`；捕获命令不存在、超时和 OS 启动错误 | `tests/test_tools.py` 与 `tests/test_harness.py` |
+| 仅在结束后打印事件，Harness 不够直观 | CLI 只汇总最终历史，没有实时观察接口 | 引入 observer、统一 trace ID 和安全事件渲染 | `tests/test_live_trace.py` 与机制演示输出 |
+| 真实 LLM 可能返回自然语言或错误参数 | 模型输出具有不确定性 | 严格 JSON 解析；解析错误作为反馈进入下一轮，不让主循环崩溃 | 动作解析与 Harness 测试 |
+| 本地凭据存在误提交或日志泄露风险 | 真实适配器需要 API Key | 仅从本地环境加载，忽略 `.env.local`，错误和 trace 不输出 Key | `.gitignore`、适配器测试、记忆与 trace 脱敏测试 |
+
+## 4. 关键设计决策
+
+### 4.1 为什么不用现成 Agent 框架
+
+A 路线要求证明 Harness 内核由项目自行实现。如果使用高层 AgentExecutor 或 agent runner，主循环、工具调度和治理会被框架隐藏，也无法清楚展示自己的工程贡献。因此本项目只使用 Python 标准库、HTTP 请求等底层能力，主循环与机制均保留在仓库代码中。
+
+### 4.2 为什么 Mock LLM 是核心测试入口
+
+真实 LLM 会受到模型版本、采样、网络和费用影响，不适合充当确定性验收条件。Mock LLM 可以精确安排动作序列，直接证明反馈是否回灌、危险动作是否拦截、审批状态是否正确、最大轮数是否生效。
+
+### 4.3 为什么治理优先于扩大工具数量
+
+工具越多，副作用面越大。项目先限制路径、秘密文件和命令，再扩展工具。`allow / ask / deny` 三态比简单的“能/不能执行”更适合编码场景：安全动作自动执行，危险动作禁止，边界动作交给人判断。
+
+### 4.4 为什么记忆只存摘要
+
+全量保存对话、文件内容和命令输出会扩大隐私风险，也会污染后续上下文。最低版本选择有限摘要、最多三条检索结果和本地 JSONL，使行为可解释、可测试，并为未来替换成更强检索方案保留接口。
+
+### 4.5 为什么实时事件与持久化记忆分开
+
+实时 trace 用于观察当次运行，记忆用于帮助后续任务。两者的保留目的不同，不能把包含大量工具输出的 trace 直接当作长期记忆。当前 trace 默认只输出到终端，未来可增加经过筛选的 JSONL 审计日志。
+
+## 5. 验证命令与结果
+
+在项目根目录运行：
+
+```powershell
+.\.venv\bin\python.exe -m pytest -q
+.\.venv\bin\python.exe demos\mechanism_demo.py
+```
+
+截至 2026-08-04：
+
+```text
+23 passed
+deterministic mechanism demo: PASS
+```
+
+验证覆盖：结构化动作解析、工具分发、路径与秘密文件治理、命令审批、反馈回灌、最大轮数、真实 LLM 配置的离线校验、策略加载、跨会话记忆、实时 trace、跨平台目录查看和命令启动错误处理。
+
+Git/CI 证据：
+
+- GitHub Actions 首次无密钥远程 CI 成功；
+- 功能分支 Push CI 与 PR CI 已执行；
+- PR #1 已通过完整分支流程合并；
+- 合并后本地 `main` 再次得到 `23 passed` 与机制演示 `PASS`。
+
+## 6. 当前限制与后续工作
+
+当前核心 Harness 已成立，但仍有以下边界：
+
+- 记忆检索仅使用关键词重叠，不具备语义检索能力；
+- 实时事件尚未持久化为可审计 JSONL；
+- 工具参数仍可进一步统一为显式 Schema；
+- shell 参数引号处理与输出长度限制仍可增强；
+- 尚无 `--dry-run`；
+- 策略文件尚未校验版本号和未知字段；
+- 尚未完成从全新环境按 README 操作的冷启动验证；
+- 规格形成与迭代过程已记录在 `SPEC_PROCESS.md`，项目反思已记录在 `REFLECTION.md`，实际阶段与剩余任务已同步到 `PLAN.md`。
+
+## 7. 阶段结论
+
+项目已经证明：即使移除真实 LLM，主循环、工具、治理、反馈、记忆、配置和停机仍可由 Mock LLM 与测试独立验证。真实 LLM 只是可替换的决策部件，安全边界和正确性证据来自 Harness 代码。这与 A 路线“Agent = LLM + Harness”的目标一致。
