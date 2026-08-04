@@ -25,6 +25,7 @@ def main() -> int:
     parser.add_argument("--max-steps", type=int, help="Override the policy's maximum LLM decision rounds.")
     parser.add_argument("--show-events", action="store_true", help="Print a safe summary of each governance and tool event.")
     parser.add_argument("--audit-log", action="store_true", help="Append safe events to workspace .safe-harness/audit.jsonl.")
+    parser.add_argument("--dry-run", action="store_true", help="Evaluate actions and show governance decisions without executing tools.")
     parser.add_argument("--no-memory", action="store_true", help="Disable workspace-local cross-session memory for this run.")
     args = parser.parse_args()
 
@@ -48,6 +49,7 @@ def main() -> int:
             max_steps=max_steps,
             memory=memory,
             observer=_combine_observers(observers),
+            dry_run=args.dry_run,
         )
         state = harness.run(args.task)
         while state.status == RunStatus.AWAITING_APPROVAL:

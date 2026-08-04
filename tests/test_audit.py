@@ -131,3 +131,4 @@ def test_cli_help_exposes_explicit_audit_log_switch() -> None:
     assert completed.returncode == 0
     assert "--audit-log" in completed.stdout
     assert "Append safe events to workspace" in completed.stdout
+    assert "--dry-run" in completed.stdout

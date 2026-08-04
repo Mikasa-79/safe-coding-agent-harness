@@ -77,3 +77,11 @@ def test_event_renderer_uses_visible_harness_labels_without_raw_data() -> None:
     assert decision == "[STEP 1 abc123] LLM -> read_file; target=src/app.py"
     assert "[FEEDBACK abc123] read_file -> PASS" in feedback
     assert "must stay hidden" not in feedback
+
+
+def test_event_renderer_makes_dry_run_skips_visible() -> None:
+    rendered = render_event(
+        {"trace_id": "abc123", "event": "dry_run", "action": "run_command", "decision": "ask"}
+    )
+
+    assert rendered == "[DRYRUN abc123] run_command -> SKIPPED; policy=ASK"

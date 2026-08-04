@@ -121,3 +121,27 @@ def test_invalid_model_json_becomes_feedback_not_a_crash(tmp_path: Path) -> None
     assert state.status == RunStatus.MAX_STEPS
     assert state.step == 2
     assert [event["event"] for event in state.history].count("parse_error") == 2
+
+
+def test_dry_run_evaluates_actions_without_side_effects_or_approval(tmp_path: Path) -> None:
+    target = tmp_path / "src" / "created.py"
+    actions = [
+        Action(ActionKind.WRITE_FILE, {"path": "src/created.py", "content": "changed"}),
+        Action(ActionKind.RUN_COMMAND, {"command": "python --version"}),
+        Action(ActionKind.FINISH),
+    ]
+    harness = AgentHarness(
+        ScriptedMockLLM(actions),
+        Guardrail(tmp_path),
+        ToolDispatcher(tmp_path),
+        max_steps=3,
+        dry_run=True,
+    )
+
+    state = harness.run("preview changes")
+
+    assert state.status == RunStatus.COMPLETED
+    assert not target.exists()
+    dry_run_events = [event for event in state.history if event["event"] == "dry_run"]
+    assert [event["decision"] for event in dry_run_events] == ["allow", "ask"]
+    assert not any(event["event"] == "tool_result" for event in state.history)
