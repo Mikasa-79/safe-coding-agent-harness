@@ -1,4 +1,5 @@
 {
+  "version": 1,
   "max_steps": 8,
   "writable_dirs": ["src", "tests"],
   "command_allowlist": ["python -m pytest"],

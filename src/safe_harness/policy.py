@@ -12,6 +12,17 @@ class PolicyError(ValueError):
     """The policy file is missing or unsafe to use."""
 
 
+POLICY_VERSION = 1
+_POLICY_FIELDS = {
+    "version",
+    "max_steps",
+    "writable_dirs",
+    "command_allowlist",
+    "secret_file_names",
+    "deny_command_rules",
+}
+
+
 @dataclass(frozen=True)
 class DenyCommandRule:
     pattern: str
@@ -20,6 +31,7 @@ class DenyCommandRule:
 
 @dataclass(frozen=True)
 class HarnessPolicy:
+    version: int
     max_steps: int
     writable_dirs: tuple[str, ...]
     command_allowlist: frozenset[str]
@@ -28,6 +40,7 @@ class HarnessPolicy:
 
 
 DEFAULT_POLICY = HarnessPolicy(
+    version=POLICY_VERSION,
     max_steps=5,
     writable_dirs=("src", "tests"),
     command_allowlist=frozenset({"python -m pytest"}),
@@ -48,6 +61,17 @@ def load_policy(path: Path) -> HarnessPolicy:
         raise PolicyError("policy file is not valid JSON") from exc
     if not isinstance(payload, dict):
         raise PolicyError("policy file must contain one JSON object")
+    unknown_fields = set(payload) - _POLICY_FIELDS
+    if unknown_fields:
+        names = ", ".join(sorted(unknown_fields))
+        raise PolicyError(f"unknown policy field(s): {names}")
+    missing_fields = _POLICY_FIELDS - set(payload)
+    if missing_fields:
+        names = ", ".join(sorted(missing_fields))
+        raise PolicyError(f"missing policy field(s): {names}")
+    version = payload["version"]
+    if not isinstance(version, int) or isinstance(version, bool) or version != POLICY_VERSION:
+        raise PolicyError(f"unsupported policy version; expected {POLICY_VERSION}")
 
     max_steps = payload.get("max_steps")
     if not isinstance(max_steps, int) or isinstance(max_steps, bool) or max_steps < 1:
@@ -58,7 +82,14 @@ def load_policy(path: Path) -> HarnessPolicy:
     command_allowlist = _string_list(payload, "command_allowlist")
     secret_file_names = _string_list(payload, "secret_file_names", allow_empty=False)
     rules = _deny_rules(payload)
-    return HarnessPolicy(max_steps, tuple(writable_dirs), frozenset(command_allowlist), frozenset(secret_file_names), tuple(rules))
+    return HarnessPolicy(
+        version=version,
+        max_steps=max_steps,
+        writable_dirs=tuple(writable_dirs),
+        command_allowlist=frozenset(command_allowlist),
+        secret_file_names=frozenset(secret_file_names),
+        deny_command_rules=tuple(rules),
+    )
 
 
 def _string_list(payload: dict[str, Any], key: str, allow_empty: bool = True) -> list[str]:
@@ -78,6 +109,10 @@ def _deny_rules(payload: dict[str, Any]) -> list[DenyCommandRule]:
     for raw_rule in raw_rules:
         if not isinstance(raw_rule, dict):
             raise PolicyError("each deny_command_rule must be an object")
+        unknown_fields = set(raw_rule) - {"pattern", "reason"}
+        if unknown_fields:
+            names = ", ".join(sorted(unknown_fields))
+            raise PolicyError(f"unknown deny_command_rule field(s): {names}")
         pattern, reason = raw_rule.get("pattern"), raw_rule.get("reason")
         if not isinstance(pattern, str) or not pattern or not isinstance(reason, str) or not reason:
             raise PolicyError("each deny_command_rule requires non-empty pattern and reason")
