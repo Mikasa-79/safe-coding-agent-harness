@@ -13,6 +13,12 @@ python -m venv .venv
 
 上述命令适用于本项目当前使用的 MSYS2 Python（虚拟环境使用 `.venv\\bin`）。如果你使用从 [python.org](https://www.python.org/) 安装的标准 Windows Python，可以改为先运行 `./.venv/Scripts/Activate.ps1`，再使用 `python -m pip`、`python -m pytest` 等命令。
 
+### 冷启动验证
+
+2026-08-04 已在全新 Git clone 和全新虚拟环境中验证上述 MSYS2 Python 流程。验证环境为 Windows PowerShell 与 Python 3.14.3；项目以 editable 模式安装后得到 `23 passed`，确定性机制演示输出 `PASS`，CLI `--help` 正常显示，并且全程不需要 `.env.local` 或 API Key。
+
+完整命令、输出和本地产物检查见 [`docs/COLD_START_VALIDATION.md`](docs/COLD_START_VALIDATION.md)。
+
 当前阶段的完整范围与实现决策见 [SPEC.md](SPEC.md) 和 [PLAN.md](PLAN.md)。
 
 ## 本地模型配置
