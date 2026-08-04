@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 
 from .models import Action, ActionKind, ToolResult
 from .policy import DEFAULT_POLICY, HarnessPolicy
+
+COMMAND_TIMEOUT_SECONDS = 30
+MAX_STREAM_CHARS = 8_000
 
 
 class ToolDispatcher:
@@ -25,7 +29,13 @@ class ToolDispatcher:
             # environment's pytest is also used inside the target workspace.
             return self._run([sys.executable, "-m", "pytest"])
         if action.kind == ActionKind.RUN_COMMAND:
-            return self._run(action.arguments["command"].split())
+            try:
+                command = shlex.split(str(action.arguments["command"]), posix=True)
+            except ValueError:
+                return ToolResult(False, "command has invalid quoting", {"error_type": "invalid_command"})
+            if not command:
+                return ToolResult(False, "command is empty", {"error_type": "invalid_command"})
+            return self._run(command)
         return ToolResult(False, f"unsupported tool action: {action.kind}")
 
     def _path(self, raw_path: str) -> Path:
@@ -70,13 +80,41 @@ class ToolDispatcher:
 
     def _run(self, command: list[str]) -> ToolResult:
         try:
-            completed = subprocess.run(command, cwd=self.workspace, capture_output=True, text=True, timeout=30, check=False)
+            completed = subprocess.run(
+                command,
+                cwd=self.workspace,
+                capture_output=True,
+                text=True,
+                timeout=COMMAND_TIMEOUT_SECONDS,
+                check=False,
+            )
         except FileNotFoundError:
             return ToolResult(False, "command executable not found", {"error_type": "not_found"})
         except subprocess.TimeoutExpired:
-            return ToolResult(False, "command timed out", {"error_type": "timeout", "timeout_seconds": 30})
+            return ToolResult(
+                False,
+                "command timed out",
+                {"error_type": "timeout", "timeout_seconds": COMMAND_TIMEOUT_SECONDS},
+            )
         except OSError:
             return ToolResult(False, "command could not start", {"error_type": "os_error"})
-        return ToolResult(completed.returncode == 0, "command passed" if completed.returncode == 0 else "command failed", {
-            "exit_code": completed.returncode, "stdout": completed.stdout, "stderr": completed.stderr,
-        })
+        stdout, stdout_truncated = _bounded_text(completed.stdout)
+        stderr, stderr_truncated = _bounded_text(completed.stderr)
+        return ToolResult(
+            completed.returncode == 0,
+            "command passed" if completed.returncode == 0 else "command failed",
+            {
+                "exit_code": completed.returncode,
+                "stdout": stdout,
+                "stderr": stderr,
+                "stdout_truncated": stdout_truncated,
+                "stderr_truncated": stderr_truncated,
+            },
+        )
+
+
+def _bounded_text(value: str | None, limit: int = MAX_STREAM_CHARS) -> tuple[str, bool]:
+    text = value or ""
+    if len(text) <= limit:
+        return text, False
+    return text[:limit], True

@@ -44,6 +44,7 @@
 - `write_file(path, content)`：只写入配置允许目录中的文件。
 - `run_tests()`：在 workspace 内运行 `python -m pytest`。
 - `run_command(command)`：仅用于演示白名单与审批治理。
+- 命令使用平台无关的引号分词约定并以 `shell=False` 执行；引号不完整会成为结构化失败。stdout 与 stderr 各最多反馈 8000 字符，并携带截断标记。
 
 ### 反馈信号
 

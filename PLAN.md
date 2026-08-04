@@ -1,7 +1,7 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
 > 最近更新：2026-08-05
-> 当前状态：Policy 版本化与严格字段校验已完成，继续强化命令执行边界。
+> 当前状态：命令引号解析与输出上限已完成，继续完善打包和版本入口。
 
 ## 1. 总体目标
 
@@ -26,6 +26,7 @@
 | 11. 统一动作 Schema | 本地完成 | 单一动作契约驱动模型提示与解析校验，拒绝多余字段 | Schema/解析器测试；总计 `30 passed` |
 | 12. Dry-run 预演 | 本地完成 | 运行模型与治理但跳过全部工具副作用和人工审批 | Harness/Trace/CLI 测试；总计 `32 passed` |
 | 13. Policy 严格契约 | 本地完成 | `version: 1`、必填字段及未知字段拒绝 | Policy 测试；总计 `38 passed` |
+| 14. 命令反馈边界 | 本地完成 | 引号分词、非法引号反馈、stdout/stderr 各 8000 字符上限 | Tool 测试；总计 `41 passed` |
 
 ## 3. 已完成阶段
 
@@ -162,7 +163,7 @@ README 命令与实际环境一致
 
 - [x] 将筛选后的事件写入可审计 JSONL 日志。
 - [x] 为工具参数建立统一、可导出的 Schema。
-- [ ] 改进 shell 引号解析并限制输出长度。
+- [x] 改进 shell 引号解析并限制输出长度。
 - [x] 增加 CLI `--dry-run`。
 - [x] 校验策略文件版本号和未知字段。
 - [ ] 增加包版本、构建流程和可分发产物。
@@ -174,7 +175,7 @@ README 命令与实际环境一致
 截至 2026-08-05：
 
 ```text
-pytest current: 38 passed
+pytest current: 41 passed
 deterministic mechanism demo: PASS
 真实 LLM 闭环: completed (5 steps)
 PR #1: merged

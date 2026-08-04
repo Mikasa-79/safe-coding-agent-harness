@@ -1,8 +1,9 @@
 from pathlib import Path
 import subprocess
+import sys
 
 from safe_harness.models import Action, ActionKind
-from safe_harness.tools import ToolDispatcher
+from safe_harness.tools import MAX_STREAM_CHARS, ToolDispatcher
 
 
 def test_list_files_is_cross_platform_structured_and_hides_secret_files(tmp_path: Path) -> None:
@@ -43,3 +44,34 @@ def test_command_timeout_becomes_structured_tool_feedback(tmp_path: Path, monkey
     assert result.ok is False
     assert result.summary == "command timed out"
     assert result.data == {"error_type": "timeout", "timeout_seconds": 30}
+
+
+def test_run_command_preserves_quoted_arguments(tmp_path: Path) -> None:
+    command = f'"{sys.executable}" -c "print(\'hello world\')"'
+
+    result = ToolDispatcher(tmp_path).execute(Action(ActionKind.RUN_COMMAND, {"command": command}))
+
+    assert result.ok is True
+    assert result.data["stdout"].strip() == "hello world"
+    assert result.data["stdout_truncated"] is False
+
+
+def test_run_command_rejects_invalid_quoting(tmp_path: Path) -> None:
+    result = ToolDispatcher(tmp_path).execute(
+        Action(ActionKind.RUN_COMMAND, {"command": 'python -c "unterminated'})
+    )
+
+    assert result.ok is False
+    assert result.data["error_type"] == "invalid_command"
+
+
+def test_command_output_is_bounded_and_reports_truncation(tmp_path: Path, monkeypatch) -> None:
+    completed = subprocess.CompletedProcess(["example"], 1, "x" * (MAX_STREAM_CHARS + 5), "y" * 4)
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: completed)
+
+    result = ToolDispatcher(tmp_path).execute(Action(ActionKind.RUN_COMMAND, {"command": "example"}))
+
+    assert len(result.data["stdout"]) == MAX_STREAM_CHARS
+    assert result.data["stdout_truncated"] is True
+    assert result.data["stderr"] == "yyyy"
+    assert result.data["stderr_truncated"] is False
