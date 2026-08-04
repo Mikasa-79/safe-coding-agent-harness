@@ -102,6 +102,12 @@ def test_json_action_parser_validates_schema() -> None:
         parse_action('{"kind": "delete_everything", "arguments": {}}')
     with pytest.raises(ActionParseError, match="must not be empty"):
         parse_action('{"kind": "read_file", "arguments": {"path": " "}}')
+    with pytest.raises(ActionParseError, match="unknown argument"):
+        parse_action('{"kind": "finish", "arguments": {"message": "done"}}')
+    with pytest.raises(ActionParseError, match="unknown top-level"):
+        parse_action('{"kind": "finish", "arguments": {}, "explanation": "done"}')
+    with pytest.raises(ActionParseError, match="missing required"):
+        parse_action('{"kind": "write_file", "arguments": {"path": "src/app.py"}}')
 
 
 def test_invalid_model_json_becomes_feedback_not_a_crash(tmp_path: Path) -> None:

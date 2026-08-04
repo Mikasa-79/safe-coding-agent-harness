@@ -1,7 +1,7 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
 > 最近更新：2026-08-05
-> 当前状态：首项 P2 增强“JSONL 审计日志”已实现并通过本地验证，等待功能 PR。
+> 当前状态：统一动作 Schema 已实现并通过本地验证，继续实施 `--dry-run`。
 
 ## 1. 总体目标
 
@@ -23,6 +23,7 @@
 | 8. 核心过程文档 | 已完成 | Agent 日志、SPEC 过程、反思、计划 | 四份文档与项目状态一致 |
 | 9. 冷启动与最终交付 | 已完成 | 干净克隆完成安装、测试、演示、产物检查和 PR 收尾 | Python 3.14.3；`23 passed`；PR #3/main CI 通过 |
 | 10. JSONL 审计日志 | 本地完成 | 安全事件白名单、脱敏、追加、路径围栏和失败隔离 | `tests/test_audit.py`；总计 `29 passed` |
+| 11. 统一动作 Schema | 本地完成 | 单一动作契约驱动模型提示与解析校验，拒绝多余字段 | Schema/解析器测试；总计 `30 passed` |
 
 ## 3. 已完成阶段
 
@@ -158,7 +159,7 @@ README 命令与实际环境一致
 这些工作不阻塞当前课程核心交付，实施前应先更新 SPEC：
 
 - [x] 将筛选后的事件写入可审计 JSONL 日志。
-- [ ] 为工具参数建立统一、可导出的 Schema。
+- [x] 为工具参数建立统一、可导出的 Schema。
 - [ ] 改进 shell 引号解析并限制输出长度。
 - [ ] 增加 CLI `--dry-run`。
 - [ ] 校验策略文件版本号和未知字段。
@@ -171,7 +172,7 @@ README 命令与实际环境一致
 截至 2026-08-05：
 
 ```text
-pytest current: 29 passed
+pytest current: 30 passed
 deterministic mechanism demo: PASS
 真实 LLM 闭环: completed (5 steps)
 PR #1: merged

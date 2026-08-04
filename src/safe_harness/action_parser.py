@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .action_schema import ACTION_SCHEMAS
 from .models import Action, ActionKind
 
 
@@ -20,6 +21,10 @@ def parse_action(response_text: str) -> Action:
 
     if not isinstance(payload, dict):
         raise ActionParseError("model response must be a JSON object")
+    unknown_top_level = set(payload) - {"kind", "arguments"}
+    if unknown_top_level:
+        names = ", ".join(sorted(unknown_top_level))
+        raise ActionParseError(f"unknown top-level field(s): {names}")
     kind_value = payload.get("kind")
     arguments = payload.get("arguments")
     if not isinstance(kind_value, str):
@@ -37,21 +42,19 @@ def parse_action(response_text: str) -> Action:
 
 
 def _validate_arguments(kind: ActionKind, arguments: dict[str, Any]) -> None:
-    if kind in {ActionKind.LIST_FILES, ActionKind.READ_FILE}:
-        _require_nonempty_string(arguments, "path")
-    elif kind == ActionKind.WRITE_FILE:
-        _require_nonempty_string(arguments, "path")
-        _require_string(arguments, "content")
-    elif kind == ActionKind.RUN_COMMAND:
-        _require_nonempty_string(arguments, "command")
+    specification = ACTION_SCHEMAS[kind]
+    unknown = set(arguments) - set(specification.arguments)
+    if unknown:
+        names = ", ".join(sorted(unknown))
+        raise ActionParseError(f"unknown argument(s) for {kind.value!r}: {names}")
 
-
-def _require_string(arguments: dict[str, Any], name: str) -> None:
-    if not isinstance(arguments.get(name), str):
-        raise ActionParseError(f"{name!r} must be a string")
-
-
-def _require_nonempty_string(arguments: dict[str, Any], name: str) -> None:
-    _require_string(arguments, name)
-    if not arguments[name].strip():
-        raise ActionParseError(f"{name!r} must not be empty")
+    for name, rule in specification.arguments.items():
+        if rule.required and name not in arguments:
+            raise ActionParseError(f"missing required argument {name!r}")
+        if name not in arguments:
+            continue
+        value = arguments[name]
+        if not isinstance(value, rule.value_type):
+            raise ActionParseError(f"{name!r} must be a {rule.value_type.__name__}")
+        if isinstance(value, str) and not rule.allow_empty and not value.strip():
+            raise ActionParseError(f"{name!r} must not be empty")

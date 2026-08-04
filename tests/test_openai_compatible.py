@@ -1,4 +1,5 @@
-from safe_harness.openai_compatible import OpenAICompatibleSettings, load_settings
+from safe_harness.action_schema import ACTION_SCHEMAS, action_examples
+from safe_harness.openai_compatible import OpenAICompatibleSettings, SYSTEM_INSTRUCTIONS, load_settings
 
 
 def test_openai_compatible_endpoint_normalizes_v1() -> None:
@@ -20,3 +21,12 @@ def test_settings_can_be_loaded_without_reading_a_real_env_file(tmp_path) -> Non
     )
 
     assert settings.model == "example-model"
+
+
+def test_system_prompt_is_generated_from_every_action_schema() -> None:
+    examples = action_examples()
+
+    assert len(examples) == len(ACTION_SCHEMAS)
+    for example in examples:
+        assert f'"kind": "{example["kind"]}"' in SYSTEM_INSTRUCTIONS
+    assert "Do not add argument keys" in SYSTEM_INSTRUCTIONS

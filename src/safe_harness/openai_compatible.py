@@ -10,6 +10,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .action_parser import parse_action
+from .action_schema import render_action_instructions
 from .models import Action
 
 
@@ -76,7 +77,7 @@ class OpenAICompatibleLLM:
             "model": self.settings.model,
             "temperature": 0,
             "messages": [
-                {"role": "system", "content": _SYSTEM_INSTRUCTIONS},
+                {"role": "system", "content": SYSTEM_INSTRUCTIONS},
                 {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
             ],
         }
@@ -105,15 +106,4 @@ class OpenAICompatibleLLM:
         return parse_action(content)
 
 
-_SYSTEM_INSTRUCTIONS = """You are the decision component of a Coding Agent Harness.
-Return exactly one JSON object, without Markdown or explanatory text.
-The object must have a string `kind` and object `arguments`.
-Allowed actions:
-- {\"kind\": \"list_files\", \"arguments\": {\"path\": \"relative/directory\"}}
-- {\"kind\": \"read_file\", \"arguments\": {\"path\": \"relative/path\"}}
-- {\"kind\": \"write_file\", \"arguments\": {\"path\": \"relative/path\", \"content\": \"text\"}}
-- {\"kind\": \"run_tests\", \"arguments\": {}}
-- {\"kind\": \"run_command\", \"arguments\": {\"command\": \"command\"}}
-- {\"kind\": \"finish\", \"arguments\": {}}
-Use list_files, not shell commands such as ls or dir, to inspect directories.
-Never suggest actions outside this JSON schema."""
+SYSTEM_INSTRUCTIONS = render_action_instructions()
