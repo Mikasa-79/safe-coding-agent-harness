@@ -264,6 +264,7 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 人工修正/质询：要求详细解释双模式、三种公网交互、subagent 和 Open Design 后再作决定；
 - 产物：docs/superpowers/specs/2026-08-05-webui-design.md、重构后的 docs/SPEC.md、SPEC_PROCESS 新增第 11 节；
 - 当前结果：五节设计均由用户逐节批准；尚未调用 writing-plans，未创建 WebUI 实现代码；
+- 规格自审：补足本地请求令牌的内存注入/非持久化协议，并限定 Scripted Mock 使用临时 fixture 工作区，避免误改用户项目；
 - 教训：过程合规不能通过补写历史解决；最可信的补强方式是公开旧缺口，并选一个新功能完整执行规格、冷启动、TDD、评审和 PR。
 
 ### 后续门禁

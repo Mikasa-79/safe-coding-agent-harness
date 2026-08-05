@@ -189,7 +189,11 @@ CLI 支持 task、workspace、policy、max_steps、show-events、audit-log、dry
 
 本地模式由 Python Web 适配层直接调用现有 Harness。默认只监听 127.0.0.1，固定启动工作区，同一工作区一个活动会话；使用短轮询获取事件；ASK 通过 API 恢复；取消在步骤边界生效。
 
+真实 LLM 使用启动时固定的用户工作区。Scripted Mock 只接受 scenario_id，并在进程专用的临时 fixture 工作区运行，不把任意任务伪装成已理解，也不修改用户工作区。
+
 页面与 API 共享安全事件投影，不返回 RunState 原始数据、Key 或绝对工作区路径。
+
+本地服务器在返回 index.html 时将进程级随机请求令牌注入空 bootstrap 槽位。令牌只存在于页面内存并通过自定义请求头发送，不进入 URL、cookie、localStorage、日志或公网静态资源。除安全 health 检查外，API 均校验该令牌。每个 ASK 生成一次性 approval_id，决定后立即失效。
 
 ### 4.10 包、CI 与部署
 
