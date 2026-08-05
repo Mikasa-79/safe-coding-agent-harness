@@ -289,7 +289,7 @@ finish -> completed
 - [x] 将批准设计写入 `docs/superpowers/specs/2026-08-05-webui-design.md` 并重构总 `SPEC.md`。
 - [x] 用户审阅并批准书面设计与总 SPEC。
 - [x] 调用 superpowers:writing-plans 生成细粒度、含失败测试与依赖的实施计划。
-- [ ] 用户选择 Subagent-Driven 或 Inline Execution 执行模式。
+- [x] 用户选择 Subagent-Driven 执行模式；已开始建立 `.worktrees/` 隔离工作区并启用任务级双阶段评审。
 - [ ] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代与人工修改证据。
 - [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。
 - [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。
