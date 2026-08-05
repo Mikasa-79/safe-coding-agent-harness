@@ -244,7 +244,7 @@ API 不提供任意文件读取、任意命令执行、Key 查询、工作区切
 
 ## 11. Open Design 工作流
 
-Open Design 是外部设计工具，不是本项目运行时依赖。实际使用前安装并接入 Codex，选择 Dashboard/Prototype 模板，以 DESIGN.md 定义颜色、排版、间距、状态、组件和可访问性规则。
+Open Design 是外部设计工具，不是本项目运行时依赖。实际使用前安装并接入 Codex，选择 Dashboard/Prototype 模板，依次使用官方 design-brief、frontend-design 和 design-review skills，以 DESIGN.md 定义颜色、排版、间距、状态、组件和可访问性规则。
 
 设计简报必须要求：单页 Harness 仪表盘、原生 HTML/CSS/JavaScript、无框架、示例事件、显著模式标识。原型在独立设计目录迭代，不直接成为生产代码。
 

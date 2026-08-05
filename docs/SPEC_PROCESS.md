@@ -321,3 +321,21 @@ AI 提出并被采纳：
 ### 11.7 当前门禁
 
 批准后的设计已写入 docs/superpowers/specs/2026-08-05-webui-design.md，并据此重构总 SPEC。下一步必须先由用户审阅书面规格，再调用 writing-plans。PLAN 和实现代码在此阶段均不修改。
+
+## 12. writing-plans 细化结果（2026-08-05）
+
+用户明确回复“书面规格批准”后，主 Agent 才触发 superpowers:writing-plans。范围检查确认总 SPEC 含多个后续子系统，因此本次只为已经独立批准的 WebUI 生成计划；安全凭据、包索引正式发布和最终反思继续保留为单独子项目，避免计划暗中扩张。
+
+计划先锁定文件职责，再按依赖拆为 11 个可独立评审任务：Open Design 证据、取消、事件投影、五个场景、会话、运行时、HTTP、前端、打包/CI、集成验证和文档/PR。Task 2 与 Task 3 无共享依赖，可并行；其余按显式接口推进。
+
+计划自审重点修正：
+
+- API 外部查询参数统一为 after，内部方法参数保留 after_sequence；
+- 公网场景删除 stdout/stderr 和计时文本，避免临时路径与运行耗时破坏确定性；
+- Mock 明确使用临时 fixture 工作区；
+- 本地 token 只注入 HTML 响应并保存在页面内存；
+- Host、错误码、CSP、请求体上限和审批 ID 采用可测试的具体合同；
+- Open Design 固定官方 0.17.0 Windows x64 安装包并验证 SHA-256；
+- GitHub Pages Actions 使用写计划时官方仓库的当前 major：configure-pages v6、upload-pages-artifact v5、deploy-pages v5。
+
+完整计划位于 docs/superpowers/plans/2026-08-05-webui-implementation.md。自审确认 11 个 Task 覆盖双模式、五场景、安全、HITL、取消、Open Design、分发和过程证据，未发现 TODO/TBD 类占位符，接口统一为外部 after 与内部 after_sequence。下一门禁是用户选择执行模式；正式代码执行前还必须完成 Task 1 和不同类型 Agent 冷启动。

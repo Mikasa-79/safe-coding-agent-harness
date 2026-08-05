@@ -332,7 +332,7 @@ Demo Scenario Player    |         |             +-- OpenAICompatibleLLM
 | 原生 HTML/CSS/JS | 无 Node 构建，适合 wheel 与 GitHub Pages 共用资源 |
 | Python 标准库 HTTP 优先 | 保持默认运行时零 Web 依赖；复杂度过高时重新评审 |
 | GitHub Pages | 安全托管无后端预设演示 |
-| Open Design | 真实生成和迭代 Dashboard 原型，以 DESIGN.md 固化视觉契约 |
+| Open Design | 使用 dashboard 模板及 design-brief、frontend-design、design-review skills 真实生成/评审原型，以 DESIGN.md 固化视觉契约 |
 | Python wheel | 已具备构建基线，适合作为正式分发方向 |
 
 Open Design 是开发期外部工具，不进入项目运行时依赖。实际使用的版本、模板、skill 和人工修改必须记录；未实际调用前不能声称已使用。

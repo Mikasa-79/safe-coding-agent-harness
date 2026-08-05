@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-05
-> 当前阶段：0.2.0 Harness 基线稳定；Superpowers 合规补强已完成 WebUI 设计批准，尚未进入 writing-plans 或实现
+> 当前阶段：0.2.0 Harness 基线稳定；WebUI 书面规格和细粒度计划已完成自审，等待执行选择、Open Design 和不同类型 Agent 冷启动
 
 ## 文档维护约定
 
@@ -45,6 +45,7 @@
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
 | WebUI | 设计完成 | 已批准 GitHub Pages DEMO + 本地 LIVE 双模式设计，尚无实现代码 |
+| WebUI 实施计划 | 已生成并自审 | 11 个 Task、120+ 个细步骤，含文件、接口、TDD、依赖、subagent、两阶段评审和验证命令；尚未执行 |
 | Open Design | 待执行 | 已决定实际安装并生成原生 Web 原型，当前尚未安装或调用，不能标记为已使用 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
 | 正式分发 | 部分完成 | wheel 可构建和冷启动，但尚未发布到正式包索引 |
@@ -286,8 +287,9 @@ finish -> completed
 - [x] 使用 superpowers:brainstorming 逐节澄清并批准双模式 WebUI 设计。
 - [x] 明确历史回溯映射与当前真实流程的边界，拒绝伪造早期 Superpowers 证据。
 - [x] 将批准设计写入 `docs/superpowers/specs/2026-08-05-webui-design.md` 并重构总 `SPEC.md`。
-- [ ] 用户审阅书面设计与总 SPEC。
-- [ ] 调用 superpowers:writing-plans 生成细粒度、含失败测试与依赖的实施计划。
+- [x] 用户审阅并批准书面设计与总 SPEC。
+- [x] 调用 superpowers:writing-plans 生成细粒度、含失败测试与依赖的实施计划。
+- [ ] 用户选择 Subagent-Driven 或 Inline Execution 执行模式。
 - [ ] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代与人工修改证据。
 - [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。
 - [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。

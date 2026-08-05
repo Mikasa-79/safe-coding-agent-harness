@@ -273,3 +273,14 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 2. 调用 superpowers:writing-plans 生成细粒度 PLAN；
 3. 使用不同类型陌生 Agent 仅凭 SPEC + PLAN 进行实现前冷启动；
 4. 冷启动反馈修订完成后，才能建立 worktree 并开始实现。
+
+### Task SP-02：WebUI writing-plans（2026-08-05）
+
+- 触发技能：superpowers:writing-plans；
+- 输入：已批准的 docs/SPEC.md 与 WebUI design、现有源码/测试模式、Open Design 官方 0.17.0 Release/Quickstart、GitHub Pages 官方 Action tags；
+- 范围决策：只规划 WebUI 子项目；凭据安全存储、正式包索引发布和学生最终反思保留为独立后续规格；
+- 产物：docs/superpowers/plans/2026-08-05-webui-implementation.md，并将 docs/PLAN.md 重组为当前执行入口；
+- 任务拆分：11 个实现/交付 Task，包含精确文件、接口、RED/GREEN 命令、依赖、commit 和统一两阶段评审门禁；
+- 自审修正：统一 after/after_sequence 边界、移除公网非确定性输出、明确 token/CSP/Host/错误码、补充 Mock 临时工作区，并从 Open Design 官方目录确认 dashboard 模板及 design-brief/frontend-design/design-review skills；
+- 自审证据：11 个 Task、120+ 个 checkbox 步骤；双模式、五场景、本地安全、HITL、取消、Open Design、分发和 Superpowers 过程覆盖检查均通过；占位符扫描无结果，git diff --check 无错误；
+- 当前结果：计划已写入并完成自审，尚未创建 worktree、派发实现 subagent 或修改生产代码。
