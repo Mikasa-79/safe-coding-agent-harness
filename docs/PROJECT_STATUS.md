@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-05
-> 当前阶段：0.2.0 工程增强与本地交付验证完成，等待 PR 远程 CI 验收
+> 当前阶段：0.2.0 工程增强 PR #4 已创建，Push CI 与 PR CI 均通过，等待审阅/合并
 
 ## 文档维护约定
 
@@ -307,7 +307,7 @@ finish -> completed
 
 ## 7. 下一里程碑
 
-下一里程碑是“通过工程增强 PR 的远程 CI 验收”。验收条件：
+工程增强 PR 的远程 CI 验收已经完成：
 
 ```text
 44 项离线测试和确定性机制演示在远程 CI 中通过
@@ -317,6 +317,8 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 ```
 
 本地交付证据与剩余生产级边界见 `docs/HARDENING_SUMMARY.md`。
+
+远程证据：PR #4 为 `agent/harness-hardening -> main`；Push CI 运行 `30965337422` 与 PR CI 运行 `30965379870` 均在约 18 秒内成功。当前只剩人工审阅、将草稿标记为 ready 以及合并决策。
 
 ## 8. 安全提醒
 
