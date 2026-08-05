@@ -1,7 +1,7 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
-> 最近更新：2026-08-04
-> 当前状态：核心课程交付已完成；冷启动、PR #3 与合并后 `main` CI 均已通过，剩余工作为可选工程增强。
+> 最近更新：2026-08-05
+> 当前状态：0.2.0 全量本地验证、PR #4 Push CI 与 PR CI 均已通过，等待审阅/合并。
 
 ## 1. 总体目标
 
@@ -22,6 +22,16 @@
 | 7. Git、CI 与 PR | 已完成 | 无密钥 CI、功能分支、PR #1 | GitHub Actions 与合并提交 `edc258e` |
 | 8. 核心过程文档 | 已完成 | Agent 日志、SPEC 过程、反思、计划 | 四份文档与项目状态一致 |
 | 9. 冷启动与最终交付 | 已完成 | 干净克隆完成安装、测试、演示、产物检查和 PR 收尾 | Python 3.14.3；`23 passed`；PR #3/main CI 通过 |
+| 10. JSONL 审计日志 | 本地完成 | 安全事件白名单、脱敏、追加、路径围栏和失败隔离 | `tests/test_audit.py`；总计 `29 passed` |
+| 11. 统一动作 Schema | 本地完成 | 单一动作契约驱动模型提示与解析校验，拒绝多余字段 | Schema/解析器测试；总计 `30 passed` |
+| 12. Dry-run 预演 | 本地完成 | 运行模型与治理但跳过全部工具副作用和人工审批 | Harness/Trace/CLI 测试；总计 `32 passed` |
+| 13. Policy 严格契约 | 本地完成 | `version: 1`、必填字段及未知字段拒绝 | Policy 测试；总计 `38 passed` |
+| 14. 命令反馈边界 | 本地完成 | 引号分词、非法引号反馈、stdout/stderr 各 8000 字符上限 | Tool 测试；总计 `41 passed` |
+| 15. 打包与版本 | 本地完成 | 单一版本源、`safe-harness` 入口、CI wheel 构建 | CLI 测试与本地 wheel 构建；总计 `42 passed` |
+| 16. 有界持久化 | 本地完成 | 记忆最多 1000 条，审计 2 MB 轮转且保留两个备份 | Memory/Audit 测试；总计 `44 passed` |
+| 17. 0.2.0 交付验证 | 本地完成 | 全量测试、机制演示、compileall、wheel 与干净安装 | `HARDENING_SUMMARY.md` |
+| 18. 工程增强 PR | CI 已通过 | PR #4：`agent/harness-hardening -> main` | Push/PR Actions 均成功 |
+| 19. 交付文档整合 | 本地完成 | 根目录保留 README，其余正式交付文档集中到 `docs/` | `DELIVERABLES.md` 与链接检查 |
 
 ## 3. 已完成阶段
 
@@ -107,7 +117,7 @@
 - [x] `SPEC_PROCESS.md`：说明需求来源、收敛过程、SPEC 迭代和后续变更规则。
 - [x] `REFLECTION.md`：反思 LLM/Harness 边界、Mock 测试、治理和工程取舍。
 - [x] `PLAN.md`：同步实际阶段、证据与剩余任务。
-- [x] `docs/PROJECT_STATUS.md`：持续维护当前状态和待办。
+- [x] `PROJECT_STATUS.md`：持续维护当前状态和待办。
 
 ## 4. 已完成阶段：冷启动与最终交付
 
@@ -140,25 +150,37 @@ README 命令与实际环境一致
 文档 PR 与 main CI 通过
 ```
 
-## 5. 后续可选增强
+## 5. 当前增强：JSONL 审计日志
+
+- [x] 在 SPEC 中先定义审计范围、隐私边界和验收标准。
+- [x] 实现 workspace 内 `.safe-harness/audit.jsonl` 追加写入。
+- [x] 为每条记录加入版本号、UTC 时间和 trace ID。
+- [x] 使用字段白名单，不持久化原始工具 `data`、文件正文或完整 stdout/stderr。
+- [x] 复用凭据脱敏，并将文本字段限制为最多 500 字符。
+- [x] 支持 `--audit-log` 与 `--show-events` 同时启用。
+- [x] 审计路径不能逃逸 workspace，写入失败不能中断主循环。
+- [x] 测试同一文件追加多次运行，并用不同 trace ID 区分。
+- [ ] 通过功能分支 PR 和远程 CI 合并到 `main`。
+
+## 6. 后续可选增强
 
 这些工作不阻塞当前课程核心交付，实施前应先更新 SPEC：
 
-- [ ] 将筛选后的事件写入可审计 JSONL 日志。
-- [ ] 为工具参数建立统一、可导出的 Schema。
-- [ ] 改进 shell 引号解析并限制输出长度。
-- [ ] 增加 CLI `--dry-run`。
-- [ ] 校验策略文件版本号和未知字段。
-- [ ] 增加包版本、构建流程和可分发产物。
-- [ ] 改进记忆检索、压缩和归档机制。
+- [x] 将筛选后的事件写入可审计 JSONL 日志。
+- [x] 为工具参数建立统一、可导出的 Schema。
+- [x] 改进 shell 引号解析并限制输出长度。
+- [x] 增加 CLI `--dry-run`。
+- [x] 校验策略文件版本号和未知字段。
+- [x] 增加包版本、控制台入口、构建流程和可分发 wheel 验证。
+- [x] 为记忆增加原子压缩，为审计日志增加有界轮转。
 - [ ] 研究容器或操作系统级沙箱。
 
-## 6. 当前验证基线
+## 7. 当前验证基线
 
-截至 2026-08-04：
+截至 2026-08-05：
 
 ```text
-pytest: 23 passed
+pytest current: 44 passed
 deterministic mechanism demo: PASS
 真实 LLM 闭环: completed (5 steps)
 PR #1: merged
@@ -166,6 +188,7 @@ PR #2: merged (core process documentation)
 PR #3: merged (cold-start validation)
 main CI after PR #3: success
 cold start: Python 3.14.3, 23 passed, demo PASS
+audit branch: 29 passed, demo PASS
 ```
 
 后续实现不得降低该基线；新增行为必须配套确定性测试或可重复演示。

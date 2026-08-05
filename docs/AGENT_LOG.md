@@ -1,7 +1,7 @@
 # AGENT_LOG：Safe Coding Agent Harness 开发记录
 
 > 记录范围：从项目规格形成到首个功能 PR 合并，以及核心交付文档补齐阶段。
-> 最近更新：2026-08-04
+> 最近更新：2026-08-05
 > 安全约定：本文不记录 API Key、`.env.local` 内容、完整模型响应或其他秘密数据。
 
 ## 1. 项目命题与开发边界
@@ -142,9 +142,24 @@ git worktree: clean
 .safe-harness: absent
 ```
 
-`.venv`、pytest 缓存、egg-info 和 Python 字节码缓存均被 `.gitignore` 正确排除。验证过程不需要 API Key 或网络模型调用。完整记录位于 `docs/COLD_START_VALIDATION.md`。
+`.venv`、pytest 缓存、egg-info 和 Python 字节码缓存均被 `.gitignore` 正确排除。验证过程不需要 API Key 或网络模型调用。完整记录位于 `COLD_START_VALIDATION.md`。
 
 冷启动记录通过 PR #3 合并到 `main`，合并提交为 `ba8f60f`。PR 的两次 `Tests` 检查均通过，合并后的 `main` 工作流运行 `30920932217` 也成功；功能分支随后删除。
+
+### 阶段 9：JSONL 审计日志
+
+2026-08-05 按照 SPEC 先行原则，在 `agent/jsonl-audit-log` 分支增加可选持久化审计。CLI 使用 `--audit-log` 时，将经过字段白名单和脱敏的事件追加到 workspace 内 `.safe-harness/audit.jsonl`。
+
+实现选择显式开关而非默认落盘，避免用户未授权时产生新的长期记录。每条 JSON 记录包含 schema 版本、UTC 时间、trace ID 和有限事件字段；工具原始 `data`、文件正文以及完整 stdout/stderr 不会写入。文本字段最长 500 字符，多次运行使用不同 trace ID 区分。
+
+审计 writer 复用现有 observer 边界。路径逃逸会在构造时拒绝；文件系统写入失败会被 Harness 转换成 `observer_error`，任务本身继续运行。新增六项测试覆盖脱敏与数据排除、追加多次运行、写入失败隔离、路径围栏、有限工具元数据和 CLI 开关。CLI 帮助测试最初依赖完整路径不换行，首次全量测试因 argparse 自动换行而失败；随后改为验证开关和帮助语义，不再依赖终端宽度。
+
+本地结果：
+
+```text
+29 passed
+deterministic mechanism demo: PASS
+```
 
 ## 3. 失败、风险与修正记录
 
@@ -177,7 +192,7 @@ A 路线要求证明 Harness 内核由项目自行实现。如果使用高层 Ag
 
 ### 4.5 为什么实时事件与持久化记忆分开
 
-实时 trace 用于观察当次运行，记忆用于帮助后续任务。两者的保留目的不同，不能把包含大量工具输出的 trace 直接当作长期记忆。当前 trace 默认只输出到终端，未来可增加经过筛选的 JSONL 审计日志。
+实时 trace 用于观察当次运行，记忆用于帮助后续任务，审计日志用于保留经过筛选的运行证据。三者目的不同，不能把包含大量工具输出的 trace 直接当作长期记忆。当前审计必须由 `--audit-log` 显式启用，并只保存白名单字段。
 
 ## 5. 验证命令与结果
 
@@ -188,32 +203,49 @@ A 路线要求证明 Harness 内核由项目自行实现。如果使用高层 Ag
 .\.venv\bin\python.exe demos\mechanism_demo.py
 ```
 
-截至 2026-08-04：
+截至 2026-08-05：
 
 ```text
-23 passed
+29 passed
 deterministic mechanism demo: PASS
 ```
 
-验证覆盖：结构化动作解析、工具分发、路径与秘密文件治理、命令审批、反馈回灌、最大轮数、真实 LLM 配置的离线校验、策略加载、跨会话记忆、实时 trace、跨平台目录查看和命令启动错误处理。
+验证覆盖：结构化动作解析、工具分发、路径与秘密文件治理、命令审批、反馈回灌、最大轮数、真实 LLM 配置的离线校验、策略加载、跨会话记忆、实时 trace、JSONL 审计、跨平台目录查看和命令启动错误处理。
 
 Git/CI 证据：
 
 - GitHub Actions 首次无密钥远程 CI 成功；
 - 功能分支 Push CI 与 PR CI 已执行；
 - PR #1 已通过完整分支流程合并；
-- 合并后本地 `main` 再次得到 `23 passed` 与机制演示 `PASS`。
+- 历史合并后本地 `main` 得到 `23 passed`；当前审计分支扩展为 `29 passed`，机制演示保持 `PASS`。
+
+## 5. 0.2.0 工程强化阶段（2026-08-05）
+
+本阶段遵循“先规格、后测试与实现、再同步状态”的顺序连续完成：安全 JSONL 审计、统一动作 Schema、无副作用 dry-run、Policy v1 严格校验、命令引号与输出边界、版本化打包入口，以及记忆压缩与审计轮转。每一项均形成独立提交，便于审查和回退。
+
+验证过程中发现 dry-run 虽未执行工具，但默认记忆仍可能写入摘要。该行为与“无副作用预演”的直觉不一致，因此补充了记忆开启条件下的测试，并禁止 dry-run 持久化跨会话记忆。
+
+最终本地证据：
+
+```text
+44 passed
+deterministic mechanism demo: PASS
+compileall: PASS
+wheel: safe_coding_agent_harness-0.2.0-py3-none-any.whl
+clean wheel install: safe_harness.cli --version -> 0.2.0
+```
+
+完整变更、使用方法和保留边界记录在 `HARDENING_SUMMARY.md`。
 
 ## 6. 当前限制与后续工作
 
 当前核心 Harness 已成立，但仍有以下边界：
 
-- 记忆检索仅使用关键词重叠，不具备语义检索能力；
-- 实时事件尚未持久化为可审计 JSONL；
-- 工具参数仍可进一步统一为显式 Schema；
-- shell 参数引号处理与输出长度限制仍可增强；
-- 尚无 `--dry-run`；
-- 策略文件尚未校验版本号和未知字段；
+- 记忆检索仅使用关键词重叠，不具备语义检索或长期归档能力；
+- JSONL 审计当前为显式启用并已轮转，但尚无并发写锁或查询命令；
+- 工具参数已统一为显式 Schema，但尚未导出为独立 JSON Schema 文件；
+- 命令已支持引号分词和输出上限，但仍不是操作系统级沙箱；
+- dry-run、Policy v1 和 wheel 已完成，尚未覆盖所有 Python/操作系统组合；
 - 规格形成与迭代过程已记录在 `SPEC_PROCESS.md`，项目反思已记录在 `REFLECTION.md`，实际阶段与剩余任务已同步到 `PLAN.md`。
 
 ## 7. 阶段结论

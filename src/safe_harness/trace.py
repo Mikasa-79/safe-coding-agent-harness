@@ -23,6 +23,8 @@ def render_event(event: dict) -> str:
     if event_type == "governance":
         reason = f"; {event['reason']}" if event.get("reason") else ""
         return f"[GUARD {trace}] {event['action']} -> {event['decision'].upper()}{reason}"
+    if event_type == "dry_run":
+        return f"[DRYRUN {trace}] {event['action']} -> SKIPPED; policy={event['decision'].upper()}"
     if event_type == "approval_approved":
         return f"[HITL {trace}] {event['action']} -> APPROVED"
     if event_type == "approval_rejected":

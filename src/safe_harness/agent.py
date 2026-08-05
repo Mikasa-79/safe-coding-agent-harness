@@ -20,9 +20,11 @@ class AgentHarness:
         max_steps: int = 5,
         memory: MemoryStore | None = None,
         observer: Callable[[dict[str, Any]], None] | None = None,
+        dry_run: bool = False,
     ) -> None:
         self.llm, self.guardrail, self.tools = llm, guardrail, tools
         self.max_steps, self.memory, self.observer = max_steps, memory, observer
+        self.dry_run = dry_run
 
     def run(self, task: str) -> RunState:
         state = RunState(task=task)
@@ -96,6 +98,18 @@ class AgentHarness:
                 "reason": verdict.reason,
             },
         )
+        if self.dry_run:
+            self._record(
+                state,
+                {
+                    "event": "dry_run",
+                    "step": state.step,
+                    "action": action.kind.value,
+                    "decision": verdict.decision.value,
+                    "reason": "tool execution skipped",
+                },
+            )
+            return
         if verdict.decision == Decision.DENY:
             state.status = RunStatus.DENIED
             return
@@ -120,7 +134,7 @@ class AgentHarness:
 
     def _persist_memory_if_terminal(self, state: RunState) -> None:
         terminal = state.status not in {RunStatus.RUNNING, RunStatus.AWAITING_APPROVAL}
-        if not terminal or self.memory is None or state.memory_saved:
+        if not terminal or self.memory is None or state.memory_saved or self.dry_run:
             return
         try:
             self.memory.append_run(state)

@@ -6,6 +6,7 @@ from safe_harness.action_parser import ActionParseError, parse_action
 from safe_harness.agent import AgentHarness
 from safe_harness.governance import Guardrail
 from safe_harness.llm import ScriptedMockLLM
+from safe_harness.memory import MemoryStore
 from safe_harness.models import Action, ActionKind, RunStatus
 from safe_harness.tools import ToolDispatcher
 
@@ -102,6 +103,12 @@ def test_json_action_parser_validates_schema() -> None:
         parse_action('{"kind": "delete_everything", "arguments": {}}')
     with pytest.raises(ActionParseError, match="must not be empty"):
         parse_action('{"kind": "read_file", "arguments": {"path": " "}}')
+    with pytest.raises(ActionParseError, match="unknown argument"):
+        parse_action('{"kind": "finish", "arguments": {"message": "done"}}')
+    with pytest.raises(ActionParseError, match="unknown top-level"):
+        parse_action('{"kind": "finish", "arguments": {}, "explanation": "done"}')
+    with pytest.raises(ActionParseError, match="missing required"):
+        parse_action('{"kind": "write_file", "arguments": {"path": "src/app.py"}}')
 
 
 def test_invalid_model_json_becomes_feedback_not_a_crash(tmp_path: Path) -> None:
@@ -115,3 +122,30 @@ def test_invalid_model_json_becomes_feedback_not_a_crash(tmp_path: Path) -> None
     assert state.status == RunStatus.MAX_STEPS
     assert state.step == 2
     assert [event["event"] for event in state.history].count("parse_error") == 2
+
+
+def test_dry_run_evaluates_actions_without_side_effects_or_approval(tmp_path: Path) -> None:
+    target = tmp_path / "src" / "created.py"
+    actions = [
+        Action(ActionKind.WRITE_FILE, {"path": "src/created.py", "content": "changed"}),
+        Action(ActionKind.RUN_COMMAND, {"command": "python --version"}),
+        Action(ActionKind.FINISH),
+    ]
+    memory = MemoryStore(tmp_path)
+    harness = AgentHarness(
+        ScriptedMockLLM(actions),
+        Guardrail(tmp_path),
+        ToolDispatcher(tmp_path),
+        max_steps=3,
+        memory=memory,
+        dry_run=True,
+    )
+
+    state = harness.run("preview changes")
+
+    assert state.status == RunStatus.COMPLETED
+    assert not target.exists()
+    dry_run_events = [event for event in state.history if event["event"] == "dry_run"]
+    assert [event["decision"] for event in dry_run_events] == ["allow", "ask"]
+    assert not any(event["event"] == "tool_result" for event in state.history)
+    assert not memory.path.exists()

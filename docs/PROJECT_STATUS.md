@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
-> 更新日期：2026-08-04
-> 当前阶段：核心课程交付已完成；冷启动、PR #3 与合并后 `main` CI 均已通过
+> 更新日期：2026-08-05
+> 当前阶段：0.2.0 工程增强完成，交付文档已统一整理到 `docs/`，等待 PR #4 审阅/合并
 
 ## 文档维护约定
 
@@ -30,13 +30,14 @@
 | 工具系统 | 已完成 | 支持跨平台列目录、读写文件、运行 pytest 和受控命令；启动错误与超时返回结构化反馈 |
 | 治理护栏 | 已完成 | 支持路径围栏、秘密文件拒绝、危险命令拒绝、非白名单命令审批 |
 | 反馈闭环 | 已完成 | pytest 退出码、stdout、stderr 会作为客观结果进入后续轮次 |
-| 声明式配置 | 已完成 | `config/policy.json` 控制轮数、可写目录、命令规则和秘密文件名 |
+| 声明式配置 | 已完成 | Policy v1 严格控制轮数、可写目录、命令规则和秘密文件名，并拒绝未知或缺失字段 |
 | Mock LLM | 已完成 | `ScriptedMockLLM` 可离线驱动 Harness |
 | 真实 LLM | 已完成 | 已实现 OpenAI 兼容适配器，并以 `deepseek-v4-pro` 完成真实闭环验证 |
-| CLI | 已完成 | 支持任务、workspace、策略文件、轮数覆盖、审批和事件摘要 |
+| CLI | 已完成 | 支持任务、workspace、策略、审批、Trace、审计、`--dry-run` 和 `--version` |
 | 实时可观察性 | 已完成 | 每次运行实时显示 trace ID、记忆、LLM 动作、治理、工具反馈、HITL 和停机 |
+| JSONL 审计 | 已完成 | 显式启用后追加版本化、脱敏、字段白名单化事件，并进行 2 MB/两个备份轮转 |
 | 会话内记忆 | 已完成 | 最近事件保存在 `RunState.history` 并按需注入下一轮上下文 |
-| 跨会话记忆 | 已完成 | workspace 内 JSONL 持久化、相关性限量检索、上下文注入、脱敏和损坏记录容错 |
+| 跨会话记忆 | 已完成 | JSONL 持久化、限量检索、上下文注入、脱敏、损坏容错和最近 1000 条原子压缩 |
 | 可重复机制演示 | 已完成 | 每次创建临时错误项目，固定演示失败反馈、动作改变、修复通过、危险动作拒绝和 HITL 审批 |
 | CI | 已完成 | 无密钥 GitHub Actions 工作流已在 GitHub 托管 runner 上首次运行成功 |
 | Git/PR 历史 | 已完成 | PR #1（Trace/跨平台工具）、PR #2（过程文档）、PR #3（冷启动）均通过 CI 并合并 |
@@ -133,6 +134,17 @@
 - 真实 CLI 使用 `--show-events` 开启实时显示；离线 `demos/mechanism_demo.py` 默认显示完整 trace。
 - observer 自身异常不会中断 Harness，而会记录为 `observer_error`。
 
+### 3.7 JSONL 审计日志
+
+- `src/safe_harness/audit.py` 将安全事件追加到 `.safe-harness/audit.jsonl`。
+- 每行包含版本号、UTC 时间、trace ID、事件类型和有限事件字段。
+- 只允许步骤、动作、治理决定、状态、摘要、退出码和错误类型等白名单字段。
+- 文件正文、原始工具 `data`、完整 stdout/stderr 不会写入。
+- 常见凭据会脱敏，文本字段最长 500 字符。
+- 多次运行追加到同一文件，并使用不同 trace ID 区分。
+- 路径被限制在 workspace 内；写入失败成为 `observer_error`，不改变任务终止状态。
+- CLI 使用 `--audit-log` 显式启用，并可与 `--show-events` 同时使用。
+
 ## 4. 当前验证证据
 
 ### 4.1 自动化测试
@@ -143,10 +155,10 @@
 .\.venv\bin\python.exe -m pytest -q
 ```
 
-2026-08-04 的复验结果：
+2026-08-05 的复验结果：
 
 ```text
-23 passed
+44 passed
 ```
 
 测试覆盖：
@@ -175,6 +187,10 @@
 - 不存在目录和非目录路径会产生可解释的失败结果。
 - 已批准但不存在的命令会成为下一轮反馈，而不是抛出 `FileNotFoundError`。
 - 命令超时会转换为包含 `error_type=timeout` 的结构化结果。
+- 审计 JSONL 每行均可解析并带版本号、UTC 时间与 trace ID。
+- 审计日志会脱敏凭据，并排除文件正文、原始工具数据和完整 stdout/stderr。
+- 多次运行会追加到同一文件并使用不同 trace ID。
+- 审计路径不能逃逸 workspace，写入失败不会中断 Harness。
 
 ### 4.2 机制演示
 
@@ -243,12 +259,12 @@ finish -> completed
 - `python -m safe_harness.cli --help` 正常显示全部 CLI 参数。
 - 验证后 Git 工作区干净；`.venv`、缓存和 egg-info 均被忽略。
 - 副本不存在 `.env.local` 和 `.safe-harness`，验证无需 API Key。
-- 完整证据见 `docs/COLD_START_VALIDATION.md`。
+- 完整证据见 `COLD_START_VALIDATION.md`。
 
 ## 5. 当前已知不足
 
-1. 当前记忆检索只使用关键词重叠，不理解语义；JSONL 文件也尚无压缩或归档机制。
-2. 运行事件已有统一 trace ID 和安全实时输出，但尚未写入持久化 JSONL 审计日志。
+1. 当前记忆检索只使用关键词重叠，不理解语义；文件已限制为最近 1000 条，但尚无长期归档。
+2. JSONL 审计需要显式启用，已具备 2 MB 有界轮转，但尚无并发写锁或按 trace ID 查询的 CLI。
 3. 冷启动已在 MSYS2 Python 3.14.3 上通过，但尚未人工覆盖标准 Windows Python；Linux/Python 3.11 由 CI 覆盖。
 4. 课程文档引用的“AI4SE 期末项目 · 通用要求”不在当前 `docs` 中，最终交付格式仍需补充确认。
 
@@ -275,30 +291,35 @@ finish -> completed
 - [x] 编写 `SPEC_PROCESS.md`，说明 SPEC 如何形成和迭代。
 - [x] 编写 `REFLECTION.md`，反思 LLM 与 Harness 的职责边界、Mock 测试和治理取舍。
 - [x] 更新 `PLAN.md`，为每个阶段标注完成状态，并与当前实现保持一致。
+- [x] 将 SPEC、计划、日志、过程和反思文档集中到 `docs/`，并建立 `DELIVERABLES.md` 统一索引。
 
 ### P2：质量与易用性增强
 
 - [x] 为运行事件提供实时安全输出和统一 trace ID。
-- [ ] 将筛选后的运行事件写入可审计的 JSONL 日志。
-- [ ] 给工具参数增加更明确的 schema，统一参数错误返回。
+- [x] 将筛选后的运行事件写入可审计的 JSONL 日志。
+- [x] 给工具参数增加统一 Schema，由同一来源生成模型提示并执行严格参数校验。
 - [x] 将命令不存在、超时和操作系统启动错误转换为结构化工具反馈。
-- [ ] 为命令执行增加更可靠的引号参数解析和输出长度限制。
-- [ ] 增加 CLI 的 `--dry-run`，只显示治理决定而不执行工具。
-- [ ] 增加对策略文件版本号和未知字段的校验。
-- [ ] 增加打包、版本信息和可分发产物。
+- [x] 为命令执行增加平台无关的引号参数解析和 stdout/stderr 长度限制。
+- [x] 增加 CLI 的 `--dry-run`，只显示治理决定而不执行工具。
+- [x] 增加对策略文件版本号、缺失字段和未知字段的校验。
+- [x] 增加单一包版本源、`safe-harness` 入口和可分发 wheel 构建验证。
+- [x] 为记忆增加最近 1000 条原子压缩，为审计日志增加 2 MB/两个备份轮转。
 - [x] 完成冷启动验证并根据观察修订 README。
 
 ## 7. 下一里程碑
 
-核心课程交付里程碑已完成：
+工程增强 PR 的远程 CI 验收已经完成：
 
 ```text
-冷启动记录和 README 验证说明已进入 main
-PR #3 与合并后的 main CI 均通过
-本地 main 已同步，远程功能分支已删除
+44 项离线测试和确定性机制演示在远程 CI 中通过
+safe-coding-agent-harness 0.2.0 wheel 构建成功
+统一 Schema、dry-run、严格 Policy、命令边界和有界持久化保持通过
+审计文件不包含凭据、文件正文或原始工具 data
 ```
 
-后续工作均属于 P2 可选增强；新增外部行为前应先更新 SPEC，并继续使用分支、PR 和确定性测试。
+本地交付证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，全部交付文件见 `DELIVERABLES.md`。
+
+远程证据：PR #4 为 `agent/harness-hardening -> main`；Push CI 运行 `30965337422` 与 PR CI 运行 `30965379870` 均在约 18 秒内成功。当前只剩人工审阅、将草稿标记为 ready 以及合并决策。
 
 ## 8. 安全提醒
 
