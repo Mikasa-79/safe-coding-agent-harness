@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-05
-> 当前阶段：0.2.0 已通过 PR #4 合并到 `main`，合并后 CI 通过，项目处于最终可提交状态
+> 当前阶段：0.2.0 Harness 基线稳定；Superpowers 合规补强已完成 WebUI 设计批准，尚未进入 writing-plans 或实现
 
 ## 文档维护约定
 
@@ -41,8 +41,14 @@
 | 可重复机制演示 | 已完成 | 每次创建临时错误项目，固定演示失败反馈、动作改变、修复通过、危险动作拒绝和 HITL 审批 |
 | CI | 已完成 | 无密钥 GitHub Actions 工作流已在 GitHub 托管 runner 上首次运行成功 |
 | Git/PR 历史 | 已完成 | PR #1（Trace/跨平台工具）、PR #2（过程文档）、PR #3（冷启动）均通过 CI 并合并 |
-| 最终过程文档 | 已完成 | `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 均已完成并保持一致 |
-| 冷启动验证 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查 |
+| 0.2.0 过程文档 | 已完成 | 旧阶段的 `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 已形成基线；新合规阶段需继续追加或重构 |
+| 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
+| Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
+| WebUI | 设计完成 | 已批准 GitHub Pages DEMO + 本地 LIVE 双模式设计，尚无实现代码 |
+| Open Design | 待执行 | 已决定实际安装并生成原生 Web 原型，当前尚未安装或调用，不能标记为已使用 |
+| 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
+| 正式分发 | 部分完成 | wheel 可构建和冷启动，但尚未发布到正式包索引 |
+| 课程 CI 补充 | 未完成 | GitHub Actions 已有；仍需 `.gitlab-ci.yml` 中名为 `unit-test` 的 job |
 
 ## 3. 已完成的主要实现
 
@@ -266,9 +272,33 @@ finish -> completed
 1. 当前记忆检索只使用关键词重叠，不理解语义；文件已限制为最近 1000 条，但尚无长期归档。
 2. JSONL 审计需要显式启用，已具备 2 MB 有界轮转，但尚无并发写锁或按 trace ID 查询的 CLI。
 3. 冷启动已在 MSYS2 Python 3.14.3 上通过，但尚未人工覆盖标准 Windows Python；Linux/Python 3.11 由 CI 覆盖。
-4. 课程文档引用的“AI4SE 期末项目 · 通用要求”不在当前 `docs` 中，最终交付格式仍需补充确认。
+4. 课程通用要求现以未跟踪文件 `通用要求.md` 提供，尚未决定是否归档进仓库 `docs`；不得擅自提交或丢弃。
+5. 当前 `.env.local` 是明文文件，不满足课程要求的操作系统安全凭据存储、隐藏录入、状态、更新与清除流程。
+6. wheel 已能构建和干净安装，但尚未发布到正式包索引；README 也尚未覆盖目标机器上的安全 Key 配置。
+7. GitHub Actions 已通过，但课程清单还要求 `.gitlab-ci.yml` 的 `unit-test` job。
+8. WebUI、GitHub Pages URL、Open Design 过程证据和不同类型 Agent 的新版规格冷启动均尚未完成。
+9. 最终 REFLECTION 必须由学生本人撰写；现有文档需要按课程字数和学术规范重新处理。
 
 ## 6. 待完成任务与优先级
+
+### P0：Superpowers 合规与 WebUI 实施门禁
+
+- [x] 使用 superpowers:brainstorming 逐节澄清并批准双模式 WebUI 设计。
+- [x] 明确历史回溯映射与当前真实流程的边界，拒绝伪造早期 Superpowers 证据。
+- [x] 将批准设计写入 `docs/superpowers/specs/2026-08-05-webui-design.md` 并重构总 `SPEC.md`。
+- [ ] 用户审阅书面设计与总 SPEC。
+- [ ] 调用 superpowers:writing-plans 生成细粒度、含失败测试与依赖的实施计划。
+- [ ] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代与人工修改证据。
+- [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。
+- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。
+- [ ] 发布 GitHub Pages，提供无需 Key 的公开 DEMO URL。
+
+### P0：课程通用强制缺口
+
+- [ ] 单独设计并实现操作系统安全凭据存储、隐藏录入、状态、更新和清除。
+- [ ] 选择并完成正式包分发，验证从发布产物冷启动。
+- [ ] 增加 `.gitlab-ci.yml`，包含名为 `unit-test` 的 job，并保留通过记录。
+- [ ] 由学生本人完成 1500–2500 字 `REFLECTION.md`，AI 辅助范围须如实标注。
 
 ### P0：最终机制成立所必需
 
@@ -289,7 +319,7 @@ finish -> completed
 - [x] 创建 GitHub Actions CI，在 Linux/Python 3.11 上安装项目、运行 `pytest` 和确定性演示。
 - [x] 编写 `AGENT_LOG.md`，记录设计决策、真实闭环证据、失败与修正过程。
 - [x] 编写 `SPEC_PROCESS.md`，说明 SPEC 如何形成和迭代。
-- [x] 编写 `REFLECTION.md`，反思 LLM 与 Harness 的职责边界、Mock 测试和治理取舍。
+- [x] 编写早期 `REFLECTION.md` 草稿，反思 LLM 与 Harness 的职责边界、Mock 测试和治理取舍；最终版仍须由学生本人按通用要求重写。
 - [x] 更新 `PLAN.md`，为每个阶段标注完成状态，并与当前实现保持一致。
 - [x] 将 SPEC、计划、日志、过程和反思文档集中到 `docs/`，并建立 `DELIVERABLES.md` 统一索引。
 
@@ -306,9 +336,9 @@ finish -> completed
 - [x] 为记忆增加最近 1000 条原子压缩，为审计日志增加 2 MB/两个备份轮转。
 - [x] 完成冷启动验证并根据观察修订 README。
 
-## 7. 最终交付状态
+## 7. 当前交付判断
 
-工程增强、远程验收和合并已经完成：
+0.2.0 Harness 工程基线、远程验收和合并已经完成：
 
 ```text
 44 项离线测试和确定性机制演示在远程 CI 中通过
@@ -317,7 +347,9 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 审计文件不包含凭据、文件正文或原始工具 data
 ```
 
-本地交付证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，全部交付文件见 `DELIVERABLES.md`。
+上述证据证明 Harness 内核稳定，但读取课程通用要求后，项目不再应描述为“最终可提交”。安全凭据、正式分发、GitLab unit-test job、公开 WebUI、新阶段 Superpowers 过程证据和学生本人反思仍是提交前 P0。
+
+本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
 远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。
 

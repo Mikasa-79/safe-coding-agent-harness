@@ -251,3 +251,24 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 ## 7. 阶段结论
 
 项目已经证明：即使移除真实 LLM，主循环、工具、治理、反馈、记忆、配置和停机仍可由 Mock LLM 与测试独立验证。真实 LLM 只是可替换的决策部件，安全边界和正确性证据来自 Harness 代码。这与 A 路线“Agent = LLM + Harness”的目标一致。
+
+## 8. Superpowers 合规补强启动（2026-08-05 15:38 +08:00）
+
+### Task SP-01：WebUI brainstorming 与规格基线
+
+- 触发技能：superpowers:using-superpowers、superpowers:brainstorming；
+- 关键上下文：课程通用要求、A 路线文档、现有 Harness 源码、44 项测试基线、0.2.0 wheel 和已有过程文档；
+- 安全约束：不写实现代码、不伪造旧的 Superpowers/TDD/subagent 证据、不提交未跟踪的课程通用要求文件；
+- 人工决策：历史只做回溯映射；重构总 SPEC/PLAN 但不改写历史日志；以 WebUI 作为第一项真实流程任务；采用 GitHub Pages DEMO + 本地 LIVE 双模式；公网预设场景；原生前端；直接调用 Harness；实际使用 Open Design；批准后续 bounded subagent；
+- AI 关键建议：公网不运行真实代码、单活动会话、短轮询、事件安全投影、步骤边界取消、本地 Web 防跨站门禁、不同类型 Agent 冷启动；
+- 人工修正/质询：要求详细解释双模式、三种公网交互、subagent 和 Open Design 后再作决定；
+- 产物：docs/superpowers/specs/2026-08-05-webui-design.md、重构后的 docs/SPEC.md、SPEC_PROCESS 新增第 11 节；
+- 当前结果：五节设计均由用户逐节批准；尚未调用 writing-plans，未创建 WebUI 实现代码；
+- 教训：过程合规不能通过补写历史解决；最可信的补强方式是公开旧缺口，并选一个新功能完整执行规格、冷启动、TDD、评审和 PR。
+
+### 后续门禁
+
+1. 用户审阅书面设计与总 SPEC；
+2. 调用 superpowers:writing-plans 生成细粒度 PLAN；
+3. 使用不同类型陌生 Agent 仅凭 SPEC + PLAN 进行实现前冷启动；
+4. 冷启动反馈修订完成后，才能建立 worktree 并开始实现。
