@@ -222,10 +222,17 @@ SPEC 按 A 路线要求回答“工具、反馈、危险动作、记忆、重点
 当前 SPEC 的核心目标已经实现，并由以下证据支持：
 
 ```text
-29 passed
+44 passed
 deterministic mechanism demo: PASS
+0.2.0 wheel build and clean install: PASS
 真实 LLM：run_tests 失败 -> 读文件 -> 写文件 -> run_tests 通过 -> finish
-PR #1：功能分支 -> Push CI -> PR CI -> 合并 main
+历史 PR #1/#2/#3：功能分支 -> Push CI -> PR CI -> 合并 main
 ```
 
 SPEC 尚未宣称项目达到生产级。项目反思已记录在 `REFLECTION.md`，实际阶段已同步到 `PLAN.md`，冷启动证据已记录在 `docs/COLD_START_VALIDATION.md`。审计日志已经按第 8 节流程先更新规格再实现；其他新增外部行为仍应采用同样流程。
+
+## 10. 0.2.0 强化迭代的规格执行结果
+
+本轮增强继续执行第 8 节流程。统一动作 Schema 明确了模型提示和解析器必须共享同一契约；dry-run 明确了工具、审批和记忆写入均不得发生；Policy v1 明确了版本、必填字段和未知字段的失败语义；命令反馈明确了引号解析与 8000 字符上限；持久化规格明确了记忆压缩和审计轮转。
+
+实现过程中唯一需要再次修订语义的是 dry-run 的记忆写入。测试暴露该边界后，SPEC 被收紧为“不持久化跨会话记忆”，随后代码和回归测试同步更新。最终规格证据为 `44 passed`、确定性机制演示 `PASS`、0.2.0 wheel 构建与干净安装成功。

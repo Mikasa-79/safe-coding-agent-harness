@@ -219,16 +219,33 @@ Git/CI 证据：
 - PR #1 已通过完整分支流程合并；
 - 历史合并后本地 `main` 得到 `23 passed`；当前审计分支扩展为 `29 passed`，机制演示保持 `PASS`。
 
+## 5. 0.2.0 工程强化阶段（2026-08-05）
+
+本阶段遵循“先规格、后测试与实现、再同步状态”的顺序连续完成：安全 JSONL 审计、统一动作 Schema、无副作用 dry-run、Policy v1 严格校验、命令引号与输出边界、版本化打包入口，以及记忆压缩与审计轮转。每一项均形成独立提交，便于审查和回退。
+
+验证过程中发现 dry-run 虽未执行工具，但默认记忆仍可能写入摘要。该行为与“无副作用预演”的直觉不一致，因此补充了记忆开启条件下的测试，并禁止 dry-run 持久化跨会话记忆。
+
+最终本地证据：
+
+```text
+44 passed
+deterministic mechanism demo: PASS
+compileall: PASS
+wheel: safe_coding_agent_harness-0.2.0-py3-none-any.whl
+clean wheel install: safe_harness.cli --version -> 0.2.0
+```
+
+完整变更、使用方法和保留边界记录在 `docs/HARDENING_SUMMARY.md`。
+
 ## 6. 当前限制与后续工作
 
 当前核心 Harness 已成立，但仍有以下边界：
 
-- 记忆检索仅使用关键词重叠，不具备语义检索能力；
-- JSONL 审计当前为显式启用，尚无轮转、归档、并发写锁或查询命令；
-- 工具参数仍可进一步统一为显式 Schema；
-- shell 参数引号处理与输出长度限制仍可增强；
-- 尚无 `--dry-run`；
-- 策略文件尚未校验版本号和未知字段；
+- 记忆检索仅使用关键词重叠，不具备语义检索或长期归档能力；
+- JSONL 审计当前为显式启用并已轮转，但尚无并发写锁或查询命令；
+- 工具参数已统一为显式 Schema，但尚未导出为独立 JSON Schema 文件；
+- 命令已支持引号分词和输出上限，但仍不是操作系统级沙箱；
+- dry-run、Policy v1 和 wheel 已完成，尚未覆盖所有 Python/操作系统组合；
 - 规格形成与迭代过程已记录在 `SPEC_PROCESS.md`，项目反思已记录在 `REFLECTION.md`，实际阶段与剩余任务已同步到 `PLAN.md`。
 
 ## 7. 阶段结论
