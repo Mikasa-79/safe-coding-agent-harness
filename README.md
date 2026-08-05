@@ -17,9 +17,9 @@ python -m venv .venv
 
 2026-08-04 已在全新 Git clone 和全新虚拟环境中验证上述 MSYS2 Python 流程。验证环境为 Windows PowerShell 与 Python 3.14.3；项目以 editable 模式安装后得到 `23 passed`，确定性机制演示输出 `PASS`，CLI `--help` 正常显示，并且全程不需要 `.env.local` 或 API Key。
 
-完整命令、输出和本地产物检查见 [`docs/COLD_START_VALIDATION.md`](docs/COLD_START_VALIDATION.md)。
+完整命令、输出和本地产物检查见 [冷启动验证](docs/COLD_START_VALIDATION.md)。
 
-当前阶段的完整范围与实现决策见 [SPEC.md](SPEC.md) 和 [PLAN.md](PLAN.md)；0.2.0 的增强内容、验证证据和剩余边界见 [docs/HARDENING_SUMMARY.md](docs/HARDENING_SUMMARY.md)。
+所有课程交付文档统一收录在 [交付物索引](docs/DELIVERABLES.md)。当前阶段的完整范围与实现决策见 [SPEC](docs/SPEC.md) 和 [PLAN](docs/PLAN.md)；0.2.0 的增强内容、验证证据和剩余边界见 [工程增强总结](docs/HARDENING_SUMMARY.md)。
 
 ## 本地模型配置
 

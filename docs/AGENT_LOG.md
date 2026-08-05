@@ -142,7 +142,7 @@ git worktree: clean
 .safe-harness: absent
 ```
 
-`.venv`、pytest 缓存、egg-info 和 Python 字节码缓存均被 `.gitignore` 正确排除。验证过程不需要 API Key 或网络模型调用。完整记录位于 `docs/COLD_START_VALIDATION.md`。
+`.venv`、pytest 缓存、egg-info 和 Python 字节码缓存均被 `.gitignore` 正确排除。验证过程不需要 API Key 或网络模型调用。完整记录位于 `COLD_START_VALIDATION.md`。
 
 冷启动记录通过 PR #3 合并到 `main`，合并提交为 `ba8f60f`。PR 的两次 `Tests` 检查均通过，合并后的 `main` 工作流运行 `30920932217` 也成功；功能分支随后删除。
 
@@ -235,7 +235,7 @@ wheel: safe_coding_agent_harness-0.2.0-py3-none-any.whl
 clean wheel install: safe_harness.cli --version -> 0.2.0
 ```
 
-完整变更、使用方法和保留边界记录在 `docs/HARDENING_SUMMARY.md`。
+完整变更、使用方法和保留边界记录在 `HARDENING_SUMMARY.md`。
 
 ## 6. 当前限制与后续工作
 

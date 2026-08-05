@@ -201,7 +201,7 @@ SPEC 按 A 路线要求回答“工具、反馈、危险动作、记忆、重点
 4. **先定义证据**：确定需要新增或修改的测试、演示输出；
 5. **实现机制**：保持治理先于工具执行；
 6. **本地验证**：运行 pytest 和相关机制演示；
-7. **同步文档**：更新 README、`AGENT_LOG.md` 和 `docs/PROJECT_STATUS.md`；
+7. **同步文档**：更新根目录 README、`AGENT_LOG.md` 和 `PROJECT_STATUS.md`；
 8. **PR 验证**：通过远程 CI 后合并；
 9. **合并后复验**：同步 `main` 并再次执行关键命令。
 
@@ -229,7 +229,7 @@ deterministic mechanism demo: PASS
 历史 PR #1/#2/#3：功能分支 -> Push CI -> PR CI -> 合并 main
 ```
 
-SPEC 尚未宣称项目达到生产级。项目反思已记录在 `REFLECTION.md`，实际阶段已同步到 `PLAN.md`，冷启动证据已记录在 `docs/COLD_START_VALIDATION.md`。审计日志已经按第 8 节流程先更新规格再实现；其他新增外部行为仍应采用同样流程。
+SPEC 尚未宣称项目达到生产级。项目反思已记录在 `REFLECTION.md`，实际阶段已同步到 `PLAN.md`，冷启动证据已记录在 `COLD_START_VALIDATION.md`。审计日志已经按第 8 节流程先更新规格再实现；其他新增外部行为仍应采用同样流程。
 
 ## 10. 0.2.0 强化迭代的规格执行结果
 

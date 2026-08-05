@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-05
-> 当前阶段：0.2.0 工程增强 PR #4 已创建，Push CI 与 PR CI 均通过，等待审阅/合并
+> 当前阶段：0.2.0 工程增强完成，交付文档已统一整理到 `docs/`，等待 PR #4 审阅/合并
 
 ## 文档维护约定
 
@@ -259,7 +259,7 @@ finish -> completed
 - `python -m safe_harness.cli --help` 正常显示全部 CLI 参数。
 - 验证后 Git 工作区干净；`.venv`、缓存和 egg-info 均被忽略。
 - 副本不存在 `.env.local` 和 `.safe-harness`，验证无需 API Key。
-- 完整证据见 `docs/COLD_START_VALIDATION.md`。
+- 完整证据见 `COLD_START_VALIDATION.md`。
 
 ## 5. 当前已知不足
 
@@ -291,6 +291,7 @@ finish -> completed
 - [x] 编写 `SPEC_PROCESS.md`，说明 SPEC 如何形成和迭代。
 - [x] 编写 `REFLECTION.md`，反思 LLM 与 Harness 的职责边界、Mock 测试和治理取舍。
 - [x] 更新 `PLAN.md`，为每个阶段标注完成状态，并与当前实现保持一致。
+- [x] 将 SPEC、计划、日志、过程和反思文档集中到 `docs/`，并建立 `DELIVERABLES.md` 统一索引。
 
 ### P2：质量与易用性增强
 
@@ -316,7 +317,7 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 审计文件不包含凭据、文件正文或原始工具 data
 ```
 
-本地交付证据与剩余生产级边界见 `docs/HARDENING_SUMMARY.md`。
+本地交付证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，全部交付文件见 `DELIVERABLES.md`。
 
 远程证据：PR #4 为 `agent/harness-hardening -> main`；Push CI 运行 `30965337422` 与 PR CI 运行 `30965379870` 均在约 18 秒内成功。当前只剩人工审阅、将草稿标记为 ready 以及合并决策。
 
