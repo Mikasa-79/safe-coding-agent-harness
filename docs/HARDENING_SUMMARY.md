@@ -2,7 +2,7 @@
 
 > 完成日期：2026-08-05
 > 分支：`agent/harness-hardening`
-> 结论：计划内工程增强与本地交付验证全部完成，PR #4 Push CI 与 PR CI 均已通过
+> 结论：计划内增强全部完成并通过 PR #4 合并到 `main`，合并后 CI 成功
 
 ## 1. 本轮目标与结果
 
@@ -54,7 +54,7 @@ installed CLI --version / --help: PASS
 
 验证覆盖动作契约、反馈闭环、路径与命令治理、HITL、实时 Trace、审计隐私、dry-run 无副作用、Policy 严格失败、命令截断、持久化上限和打包入口。CI 使用 Linux/Python 3.11，且无需 API Key。
 
-远程交付证据：GitHub PR #4（`agent/harness-hardening -> main`）已创建为草稿；Push CI 运行 `30965337422` 和 PR CI 运行 `30965379870` 均成功。分支可进入人工审阅与合并阶段。
+远程交付证据：GitHub PR #4（`agent/harness-hardening -> main`）已经合并，合并提交为 `5a86c18`；合并后的 main CI 运行 `30969781974` 成功。当前 `main` 是正式提交基线。
 
 ## 4. 使用入口
 

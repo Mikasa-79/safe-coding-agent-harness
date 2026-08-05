@@ -1,7 +1,7 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
 > 最近更新：2026-08-05
-> 当前状态：0.2.0 全量本地验证、PR #4 Push CI 与 PR CI 均已通过，等待审阅/合并。
+> 当前状态：0.2.0 已通过 PR #4 合并到 `main`，合并后 CI 通过，仓库收尾完成。
 
 ## 1. 总体目标
 
@@ -30,8 +30,9 @@
 | 15. 打包与版本 | 本地完成 | 单一版本源、`safe-harness` 入口、CI wheel 构建 | CLI 测试与本地 wheel 构建；总计 `42 passed` |
 | 16. 有界持久化 | 本地完成 | 记忆最多 1000 条，审计 2 MB 轮转且保留两个备份 | Memory/Audit 测试；总计 `44 passed` |
 | 17. 0.2.0 交付验证 | 本地完成 | 全量测试、机制演示、compileall、wheel 与干净安装 | `HARDENING_SUMMARY.md` |
-| 18. 工程增强 PR | CI 已通过 | PR #4：`agent/harness-hardening -> main` | Push/PR Actions 均成功 |
+| 18. 工程增强 PR | 已合并 | PR #4：`agent/harness-hardening -> main` | 合并提交 `5a86c18`；main CI 成功 |
 | 19. 交付文档整合 | 本地完成 | 根目录保留 README，其余正式交付文档集中到 `docs/` | `DELIVERABLES.md` 与链接检查 |
+| 20. 仓库收尾 | 已完成 | 同步本地 main、记录最终交付状态、清理已合并分支 | 工作区干净；main 与 origin/main 一致 |
 
 ## 3. 已完成阶段
 
