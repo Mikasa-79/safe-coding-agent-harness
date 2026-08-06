@@ -1,8 +1,8 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
-> 最近更新：2026-08-05
+> 最近更新：2026-08-06
 >
-> 当前状态：0.2.0 Harness 基线稳定；WebUI 书面规格与细粒度计划已批准/自审，等待执行方式选择、Open Design 和不同类型 Agent 冷启动
+> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1 Open Design 视觉合同已批准并提交，等待不同类型 Agent 冷启动门禁
 
 ## 1. 计划入口
 
@@ -41,7 +41,7 @@
 
 | Task | 状态 | 目标 | 主要文件 | 先失败测试 | 依赖 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 待执行 | Open Design 视觉合同与过程证据 | docs/design/* | 文件/token/秘密扫描命令 | 已批准设计 |
+| 1 | 已完成 | Open Design 视觉合同与过程证据；提交 `b3d8532` | docs/design/* | 文件/token/秘密扫描命令 | 已批准设计 |
 | 冷启动门禁 | 待执行 | 不同类型 Agent 仅凭 SPEC+PLAN 尝试 Task 2/3 | SPEC_PROCESS、COLD_START | Agent 阻塞点与 diff | Task 1 |
 | 2 | 待执行 | Harness 协作式取消 | models.py、agent.py | test_web_cancellation.py | 冷启动修订批准 |
 | 3 | 待执行 | 安全 Web 事件投影 | web_events.py | test_web_events.py | 冷启动修订批准 |
