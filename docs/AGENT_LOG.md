@@ -284,3 +284,17 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 自审修正：统一 after/after_sequence 边界、移除公网非确定性输出、明确 token/CSP/Host/错误码、补充 Mock 临时工作区，并从 Open Design 官方目录确认 dashboard 模板及 design-brief/frontend-design/design-review skills；
 - 自审证据：11 个 Task、120+ 个 checkbox 步骤；双模式、五场景、本地安全、HITL、取消、Open Design、分发和 Superpowers 过程覆盖检查均通过；占位符扫描无结果，git diff --check 无错误；
 - 当前结果：计划已写入并完成自审，尚未创建 worktree、派发实现 subagent 或修改生产代码。
+
+### Task SP-03：Open Design 视觉合同（2026-08-05 至 2026-08-06）
+
+- 执行边界：在 `feature/webui` 隔离 worktree 中仅完成 Task 1；未开始 WebUI 生产实现，也未接触工作树外的用户未跟踪文件；
+- 工具证据：安装并启动 Open Design 0.17.0；官方 Windows installer 为 319,730,394 bytes，SHA-256 期望值与实际值均为 `822924df6728125a9744b99fa518f0c15842e7c7fff92ceb83c14af73baecac1`；
+- 设计输入：Prototype、Realtime dashboard、Neutral Modern 基础系统和克制的深色 developer-tool 方向；时间线为视觉中心；
+- 过程证据：提交原始 brief、三条精确 critique prompt 和最终正确性 prompt；保留 accepted/avoided 选择、人工交互检查、ZIP provenance 与导出 hash；完整记录见 `docs/design/OPEN_DESIGN_PROCESS.md`；
+- 原生导出：`webui-prototype.html` 与 Open Design ZIP `template.html` byte-identical；`DESIGN.md` 与 ZIP `brand-spec.md` byte-identical；原生 `timeline-review.png` 的 provenance/hash 已保留；
+- 响应式复验：Chrome DevTools Protocol 在 DPR 1 下直接设置 1280、768、390 CSS viewport；三档均满足 `innerWidth = clientWidth = scrollWidth`，无越界元素，390px 命中 `max-width:480px`；Edge 最小窗口造成的旧裁剪误报已撤回；
+- 审批交互：用户人工确认 Escape 关闭、未勾选时确认禁用、勾选后启用、Cancel 安全退出；
+- 技能事实：早期运行曾报告 named skills 不可用并采用等效标准；用户另行报告安装后的 verification-only run 明确加载/执行 `design-brief`、`frontend-design`、`design-review` 且三项通过。该项按 2026-08-06 用户报告记录，不伪造 run ID 或未检查的机器日志；
+- 人工批准：2026-08-06 用户明确批准“当前 Safe Coding Agent Harness WebUI 的视觉设计、审批交互及 1280/768/390 三种响应式布局，作为后续实现基准”；
+- 产物：`docs/design/DESIGN.md`、`webui-prototype.html`、`webui-overview.png`、`OPEN_DESIGN_PROCESS.md` 及 `docs/design/evidence/` 响应式截图；
+- 当前结果：Task 1 视觉门禁通过；下一步仍是不同类型 Agent 冷启动门禁，不能直接开始正式 Task 2–11 实现。
