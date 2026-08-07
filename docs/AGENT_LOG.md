@@ -334,3 +334,11 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 审批：`project_pending_action` 仅发布一次性 `approval_id` 和动作特定的安全 target，write_file 永不发布 `content`；
 - GREEN/回归：`tests/test_web_events.py` 为 5 passed；完整 `pytest` 为 57 passed；
 - 下一项：Task 4，五个真实 Mock 场景与确定性 JSON。
+
+#### 审查修复（round 1）
+
+- 发现修复：区分 path target 与 command target；path 拒绝 POSIX、盘符、UNC 和 current-drive-rooted 绝对形式，command 保留 target 字段但将其中每个绝对路径 token 替换为 `[REDACTED]`；
+- 补测：参数化证明完整工具 data 白名单的精确输出和错误类型拒绝、四种绝对 path、相对/绝对 command token、所有 pending ActionKind target 边界，以及所有动态字符串的脱敏/8000 字符上限；
+- RED：未修复实现下 32 项事件测试中 6 项失败，分别暴露 current-drive-rooted path 泄露以及五类 command absolute path 泄露/target 遗失；
+- 验证：`tests/test_web_events.py` 为 34 passed，`tests/test_tools.py` 为 6 passed，`tests/test_harness.py` 为 9 passed，完整 pytest 为 86 passed；
+- 范围：仅修正 Task 3 安全投影及其测试，没有开始 Task 4 或改变 Harness/工具执行语义。

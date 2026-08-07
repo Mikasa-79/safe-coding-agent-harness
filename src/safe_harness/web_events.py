@@ -1,6 +1,7 @@
 """Safe, bounded projections of Harness events for browser consumers."""
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
@@ -26,6 +27,14 @@ _BOOLEAN_FIELDS = frozenset({"ok", "enabled"})
 _TOOL_STRING_FIELDS = frozenset({"error_type", "stdout", "stderr"})
 _TOOL_INTEGER_FIELDS = frozenset({"exit_code"})
 _TOOL_BOOLEAN_FIELDS = frozenset({"stdout_truncated", "stderr_truncated", "truncated"})
+_ABSOLUTE_COMMAND_PATH = re.compile(
+    r"(?<![A-Za-z0-9_.:/\\-])(?:"
+    r"[A-Za-z]:[\\/][^\s\"']*|"
+    r"(?:\\\\|//)[^\s\"']+|"
+    r"\\(?!\\)[^\s\"']*|"
+    r"/(?!/)[^\s\"']*"
+    r")"
+)
 
 
 def _safe_text(value: str) -> str:
@@ -33,13 +42,17 @@ def _safe_text(value: str) -> str:
 
 
 def _is_absolute_path(value: str) -> bool:
-    return PurePosixPath(value).is_absolute() or PureWindowsPath(value).is_absolute()
+    return value.startswith("\\") or PurePosixPath(value).is_absolute() or PureWindowsPath(value).is_absolute()
 
 
 def _safe_path(value: str) -> str | None:
     if _is_absolute_path(value):
         return None
     return _safe_text(value)
+
+
+def _safe_command(value: str) -> str:
+    return _safe_text(_ABSOLUTE_COMMAND_PATH.sub("[REDACTED]", value))
 
 
 def _project_entries(value: object) -> list[dict[str, str]] | None:
@@ -93,9 +106,12 @@ def project_event(event: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(value, str):
             continue
         if field == "target":
-            safe_path = _safe_path(value)
-            if safe_path is not None:
-                projected[field] = safe_path
+            if event.get("action") == ActionKind.RUN_COMMAND.value:
+                projected[field] = _safe_command(value)
+            else:
+                safe_path = _safe_path(value)
+                if safe_path is not None:
+                    projected[field] = safe_path
         else:
             projected[field] = _safe_text(value)
     for field in _INTEGER_FIELDS:
@@ -113,10 +129,12 @@ def project_event(event: Mapping[str, Any]) -> dict[str, Any]:
 
 def project_pending_action(action: Action, trace_id: str, step: int, approval_id: str) -> dict[str, Any]:
     """Build the browser-safe one-time approval prompt for an action."""
+    if type(step) is not int:
+        raise TypeError("step must be an integer")
     projected: dict[str, Any] = {
         "trace_id": _safe_text(trace_id),
         "event": _safe_text("approval_required"),
-        "step": step if type(step) is int else 0,
+        "step": step,
         "action": _safe_text(action.kind.value),
         "approval_id": _safe_text(approval_id),
     }
@@ -127,7 +145,10 @@ def project_pending_action(action: Action, trace_id: str, step: int, approval_id
     else:
         target = None
     if isinstance(target, str):
-        safe_target = _safe_path(target)
-        if safe_target is not None:
-            projected["target"] = safe_target
+        if action.kind == ActionKind.RUN_COMMAND:
+            projected["target"] = _safe_command(target)
+        else:
+            safe_target = _safe_path(target)
+            if safe_target is not None:
+                projected["target"] = safe_target
     return projected

@@ -364,8 +364,8 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 ## 10. WebUI Task 3 验证（2026-08-07）
 
 - 新增事件投影与一次性审批投影离线测试；
-- `tests/test_web_events.py`：5 passed；
-- 完整 `pytest`：57 passed；
+- 审查修复后 `tests/test_web_events.py`：34 passed；`tests/test_tools.py`：6 passed；`tests/test_harness.py`：9 passed；
+- 完整 `pytest`：86 passed；
 - 下一优先项：Task 4，五个真实 Mock 场景与确定性 JSON。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
