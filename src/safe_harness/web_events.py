@@ -28,12 +28,7 @@ _TOOL_STRING_FIELDS = frozenset({"error_type", "stdout", "stderr"})
 _TOOL_INTEGER_FIELDS = frozenset({"exit_code"})
 _TOOL_BOOLEAN_FIELDS = frozenset({"stdout_truncated", "stderr_truncated", "truncated"})
 _ABSOLUTE_COMMAND_PATH = re.compile(
-    r"(?<![A-Za-z0-9_.:/\\-])(?:"
-    r"[A-Za-z]:[\\/][^\s\"']*|"
-    r"(?:\\\\|//)[^\s\"']+|"
-    r"\\(?!\\)[^\s\"']*|"
-    r"/(?!/)[^\s\"']*"
-    r")"
+    r"(?:[A-Za-z]:[\\/]|\\\\|\\[A-Za-z]|(?:^|[\s'\"=:(,])/(?!/)|(?:^|[\s'\"=:(,])//)"
 )
 
 
@@ -42,7 +37,14 @@ def _safe_text(value: str) -> str:
 
 
 def _is_absolute_path(value: str) -> bool:
-    return value.startswith("\\") or PurePosixPath(value).is_absolute() or PureWindowsPath(value).is_absolute()
+    path = _strip_balanced_quotes(value)
+    return path.startswith("\\") or PurePosixPath(path).is_absolute() or PureWindowsPath(path).is_absolute()
+
+
+def _strip_balanced_quotes(value: str) -> str:
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+        return value[1:-1]
+    return value
 
 
 def _safe_path(value: str) -> str | None:
@@ -52,7 +54,9 @@ def _safe_path(value: str) -> str | None:
 
 
 def _safe_command(value: str) -> str:
-    return _safe_text(_ABSOLUTE_COMMAND_PATH.sub("[REDACTED]", value))
+    if _ABSOLUTE_COMMAND_PATH.search(value):
+        return _safe_text("[REDACTED]")
+    return _safe_text(value)
 
 
 def _project_entries(value: object) -> list[dict[str, str]] | None:

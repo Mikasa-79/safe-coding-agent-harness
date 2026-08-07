@@ -150,6 +150,8 @@ def test_project_event_rejects_wrong_types_for_every_tool_data_field(field: str,
     "C:\\Users\\alice\\workspace\\secret.txt",
     "\\\\server\\share\\workspace\\secret.txt",
     "\\Users\\alice\\workspace\\secret.txt",
+    "'/home/alice/Workspace Project/secret.txt'",
+    '"C:\\Users\\alice\\Workspace Project\\secret.txt"',
 ])
 def test_project_event_omits_all_absolute_path_forms(path: str) -> None:
     projected = project_event({"event": "decision", "action": "read_file", "target": path, "data": {"path": path}})
@@ -159,11 +161,16 @@ def test_project_event_omits_all_absolute_path_forms(path: str) -> None:
 
 @pytest.mark.parametrize(("command", "expected"), [
     ("python -m pytest tests", "python -m pytest tests"),
-    ("/usr/bin/python script.py", "[REDACTED] script.py"),
-    ("python /home/alice/workspace/secret.py", "python [REDACTED]"),
-    ("python C:\\Users\\alice\\workspace\\secret.py", "python [REDACTED]"),
-    ("python \\Users\\alice\\workspace\\secret.py", "python [REDACTED]"),
-    ("python \\\\server\\share\\workspace\\secret.py", "python [REDACTED]"),
+    ("/usr/bin/python script.py", "[REDACTED]"),
+    ("python /home/alice/workspace/secret.py", "[REDACTED]"),
+    ("python C:\\Users\\alice\\workspace\\secret.py", "[REDACTED]"),
+    ("python \\Users\\alice\\workspace\\secret.py", "[REDACTED]"),
+    ("python \\\\server\\share\\workspace\\secret.py", "[REDACTED]"),
+    ("python '/home/alice/Workspace Project/secret.py'", "[REDACTED]"),
+    ('"C:\\Program Files\\Python\\python.exe" script.py', "[REDACTED]"),
+    ("tool --output:C:\\Users\\alice\\workspace\\log.txt", "[REDACTED]"),
+    ("tool --output:/home/alice/workspace/log.txt", "[REDACTED]"),
+    ("tool (--output=C:/Users/alice/workspace/log.txt)", "[REDACTED]"),
 ])
 def test_project_event_projects_commands_without_absolute_path_tokens(command: str, expected: str) -> None:
     projected = project_event({"event": "decision", "action": "run_command", "target": command})
@@ -205,9 +212,15 @@ def test_project_pending_action_projects_each_action_specific_target(
     }
 
 
-def test_project_pending_action_redacts_embedded_absolute_command_paths() -> None:
+@pytest.mark.parametrize("command", [
+    "python C:\\Users\\alice\\workspace\\secret.py",
+    "python '/home/alice/Workspace Project/secret.py'",
+    "tool --output:C:\\Users\\alice\\workspace\\log.txt",
+    "tool (--output=C:/Users/alice/workspace/log.txt)",
+])
+def test_project_pending_action_redacts_embedded_absolute_command_paths(command: str) -> None:
     projected = project_pending_action(
-        Action(ActionKind.RUN_COMMAND, {"command": "python C:\\Users\\alice\\workspace\\secret.py"}),
+        Action(ActionKind.RUN_COMMAND, {"command": command}),
         trace_id="trace-1",
         step=3,
         approval_id="approval-1",
@@ -218,7 +231,7 @@ def test_project_pending_action_redacts_embedded_absolute_command_paths() -> Non
         "event": "approval_required",
         "step": 3,
         "action": "run_command",
-        "target": "python [REDACTED]",
+        "target": "[REDACTED]",
         "approval_id": "approval-1",
     }
 
@@ -228,45 +241,122 @@ def test_project_pending_action_rejects_bool_step() -> None:
         project_pending_action(Action(ActionKind.RUN_TESTS), trace_id="trace-1", step=True, approval_id="approval-1")
 
 
-def test_projected_dynamic_strings_are_redacted_and_bounded_everywhere() -> None:
+def test_projected_dynamic_strings_are_redacted_everywhere() -> None:
     secret = "sk-not-a-real-secret-123456789"
-    long_secret = secret + "x" * 9000
+    secret_text = f"before-{secret}-after"
     projected = project_event({
-        "trace_id": long_secret,
-        "event": "tool_result",
-        "action": "run_tests",
-        "target": long_secret,
-        "summary": long_secret,
-        "decision": long_secret,
-        "reason": long_secret,
-        "status": long_secret,
+        "trace_id": secret_text,
+        "event": secret_text,
+        "action": secret_text,
+        "target": secret_text,
+        "summary": secret_text,
+        "decision": secret_text,
+        "reason": secret_text,
+        "status": secret_text,
         "data": {
-            "error_type": long_secret,
-            "stdout": long_secret,
-            "stderr": long_secret,
-            "path": long_secret,
-            "entries": [{"name": long_secret, "type": long_secret}],
+            "error_type": secret_text,
+            "stdout": secret_text,
+            "stderr": secret_text,
+            "path": secret_text,
+            "entries": [{"name": secret_text, "type": secret_text}],
         },
     })
     pending = project_pending_action(
-        Action(ActionKind.RUN_COMMAND, {"command": f"python {long_secret}"}),
-        trace_id=long_secret,
+        Action(ActionKind.RUN_COMMAND, {"command": f"python {secret_text}"}),
+        trace_id=secret_text,
         step=3,
-        approval_id=long_secret,
+        approval_id=secret_text,
     )
     pending_path = project_pending_action(
-        Action(ActionKind.READ_FILE, {"path": long_secret}),
-        trace_id=long_secret,
+        Action(ActionKind.READ_FILE, {"path": secret_text}),
+        trace_id=secret_text,
         step=3,
-        approval_id=long_secret,
+        approval_id=secret_text,
     )
 
     serialized = json.dumps({"event": projected, "pending": pending, "pending_path": pending_path})
     assert secret not in serialized
     assert "[REDACTED]" in serialized
+    assert all("[REDACTED]" in value for value in [
+        projected["trace_id"], projected["event"], projected["action"], projected["target"],
+        projected["summary"], projected["decision"], projected["reason"], projected["status"],
+        projected["data"]["error_type"], projected["data"]["stdout"], projected["data"]["stderr"],
+        projected["data"]["path"], projected["data"]["entries"][0]["name"],
+        projected["data"]["entries"][0]["type"], pending["trace_id"], pending["target"],
+        pending["approval_id"], pending_path["trace_id"], pending_path["target"], pending_path["approval_id"],
+    ])
+
+
+def test_projected_dynamic_strings_are_truncated_everywhere() -> None:
+    long_text = "x" * 8001
+    projected = project_event({
+        "trace_id": long_text,
+        "event": long_text,
+        "action": long_text,
+        "target": long_text,
+        "summary": long_text,
+        "decision": long_text,
+        "reason": long_text,
+        "status": long_text,
+        "data": {
+            "error_type": long_text,
+            "stdout": long_text,
+            "stderr": long_text,
+            "path": long_text,
+            "entries": [{"name": long_text, "type": long_text}],
+        },
+    })
+    pending_command = project_pending_action(
+        Action(ActionKind.RUN_COMMAND, {"command": f"python {long_text}"}),
+        trace_id=long_text,
+        step=3,
+        approval_id=long_text,
+    )
+    pending_path = project_pending_action(
+        Action(ActionKind.READ_FILE, {"path": long_text}),
+        trace_id=long_text,
+        step=3,
+        approval_id=long_text,
+    )
+
+    expected_text = long_text[:8000]
+    assert projected == {
+        "trace_id": expected_text,
+        "event": expected_text,
+        "action": expected_text,
+        "target": expected_text,
+        "summary": expected_text,
+        "decision": expected_text,
+        "reason": expected_text,
+        "status": expected_text,
+        "data": {
+            "error_type": expected_text,
+            "stdout": expected_text,
+            "stderr": expected_text,
+            "path": expected_text,
+            "entries": [{"name": expected_text, "type": expected_text}],
+        },
+    }
+    assert pending_command == {
+        "trace_id": expected_text,
+        "event": "approval_required",
+        "step": 3,
+        "action": "run_command",
+        "target": f"python {long_text}"[:8000],
+        "approval_id": expected_text,
+    }
+    assert pending_path == {
+        "trace_id": expected_text,
+        "event": "approval_required",
+        "step": 3,
+        "action": "read_file",
+        "target": expected_text,
+        "approval_id": expected_text,
+    }
     assert all(
-        len(value) <= 8000
-        for value in _strings_in({"event": projected, "pending": pending, "pending_path": pending_path})
+        len(value) == 8000
+        for value in _strings_in({"event": projected, "command": pending_command, "path": pending_path})
+        if len(value) > len("approval_required")
     )
 
 

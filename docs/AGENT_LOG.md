@@ -342,3 +342,11 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - RED：未修复实现下 32 项事件测试中 6 项失败，分别暴露 current-drive-rooted path 泄露以及五类 command absolute path 泄露/target 遗失；
 - 验证：`tests/test_web_events.py` 为 34 passed，`tests/test_tools.py` 为 6 passed，`tests/test_harness.py` 为 9 passed，完整 pytest 为 86 passed；
 - 范围：仅修正 Task 3 安全投影及其测试，没有开始 Task 4 或改变 Harness/工具执行语义。
+
+#### 审查修复（round 2）
+
+- 发现修复：path 分类会先剥离平衡单/双引号；command 不再局部替换 token，而是在检测到绝对路径签名（含引号、option 的 `:`/`=`、混合分隔符和外围标点）后将整个浏览器 target 保守替换为 `[REDACTED]`；
+- RED：新增的带引号 path、含空格 command、`:`/`=` option、混合分隔符和 pending projection 测试在 round 1 实现上失败，证明先前仍会泄露 path 余段或完整路径；
+- 补测：将秘密脱敏与非秘密 8001 字符截断分开，逐字段断言全部动态事件、tool data、entry、pending path/command、trace 和 approval 字符串；
+- 验证：`tests/test_web_events.py` 为 45 passed，`tests/test_tools.py` 为 6 passed，`tests/test_harness.py` 为 9 passed，完整 pytest 为 97 passed；
+- 范围：仅继续收紧 Task 3 投影边界与证明，不改变 Task 4 或 Harness/工具执行语义。
