@@ -350,3 +350,12 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 补测：将秘密脱敏与非秘密 8001 字符截断分开，逐字段断言全部动态事件、tool data、entry、pending path/command、trace 和 approval 字符串；
 - 验证：`tests/test_web_events.py` 为 45 passed，`tests/test_tools.py` 为 6 passed，`tests/test_harness.py` 为 9 passed，完整 pytest 为 97 passed；
 - 范围：仅继续收紧 Task 3 投影边界与证明，不改变 Task 4 或 Harness/工具执行语义。
+
+#### 审查修复（round 3）
+
+- 发现修复：移除难以审查的 command 路径正则，改用显式 token-boundary 扫描；边界涵盖空白、引号、option 分隔符、括号、重定向/分隔操作符和方括号/花括号，单个反斜杠仅在边界处视为 current-drive root；
+- path 分类先 `strip()` 再递归移除平衡引号，未平衡外引号保守拒绝；
+- RED：round 2 下，带 `<`、`;`、`[`、`{`、`|`、`&`、`>` 的 POSIX path、数字/下划线/点/非 ASCII current-drive root、带外空白的引号 path 仍泄露，且 `src\\app.py`、`.\\relative.py` 被错误隐藏；
+- 补测：event/pending 同时覆盖上述不安全边界、pending quoted path 与两种安全 Windows 相对 command；
+- 验证：`tests/test_web_events.py` 为 65 passed，`tests/test_tools.py` 为 6 passed，`tests/test_harness.py` 为 9 passed，完整 pytest 为 117 passed；
+- 范围：只修正 Task 3 浏览器投影，不改变执行时的 command 解析或 Task 4。

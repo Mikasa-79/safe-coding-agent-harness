@@ -152,6 +152,8 @@ def test_project_event_rejects_wrong_types_for_every_tool_data_field(field: str,
     "\\Users\\alice\\workspace\\secret.txt",
     "'/home/alice/Workspace Project/secret.txt'",
     '"C:\\Users\\alice\\Workspace Project\\secret.txt"',
+    '  "/home/alice/Workspace Project/secret.txt"  ',
+    "  'C:\\Users\\alice\\Workspace Project\\secret.txt'  ",
 ])
 def test_project_event_omits_all_absolute_path_forms(path: str) -> None:
     projected = project_event({"event": "decision", "action": "read_file", "target": path, "data": {"path": path}})
@@ -171,6 +173,17 @@ def test_project_event_omits_all_absolute_path_forms(path: str) -> None:
     ("tool --output:C:\\Users\\alice\\workspace\\log.txt", "[REDACTED]"),
     ("tool --output:/home/alice/workspace/log.txt", "[REDACTED]"),
     ("tool (--output=C:/Users/alice/workspace/log.txt)", "[REDACTED]"),
+    ("cat</home/alice/workspace/secret.txt", "[REDACTED]"),
+    ("echo;/home/alice/workspace/script.sh", "[REDACTED]"),
+    ("python [/home/alice/workspace/secret.py]", "[REDACTED]"),
+    ("echo {/home/alice/workspace/secret.py}", "[REDACTED]"),
+    ("echo|/home/alice/workspace/secret.py", "[REDACTED]"),
+    ("echo&/home/alice/workspace/secret.py", "[REDACTED]"),
+    ("echo>/home/alice/workspace/secret.py", "[REDACTED]"),
+    ("python \\123\\456\\789.txt", "[REDACTED]"),
+    ("python \\_private\\secret.txt", "[REDACTED]"),
+    ("python \\.private\\secret.txt", "[REDACTED]"),
+    ("python \\路径\\secret.txt", "[REDACTED]"),
 ])
 def test_project_event_projects_commands_without_absolute_path_tokens(command: str, expected: str) -> None:
     projected = project_event({"event": "decision", "action": "run_command", "target": command})
@@ -217,6 +230,8 @@ def test_project_pending_action_projects_each_action_specific_target(
     "python '/home/alice/Workspace Project/secret.py'",
     "tool --output:C:\\Users\\alice\\workspace\\log.txt",
     "tool (--output=C:/Users/alice/workspace/log.txt)",
+    "cat</home/alice/workspace/secret.txt",
+    "python \\123\\456\\789.txt",
 ])
 def test_project_pending_action_redacts_embedded_absolute_command_paths(command: str) -> None:
     projected = project_pending_action(
@@ -232,6 +247,44 @@ def test_project_pending_action_redacts_embedded_absolute_command_paths(command:
         "step": 3,
         "action": "run_command",
         "target": "[REDACTED]",
+        "approval_id": "approval-1",
+    }
+
+
+@pytest.mark.parametrize("action", [
+    Action(ActionKind.LIST_FILES, {"path": '  "/home/alice/Workspace Project"  '}),
+    Action(ActionKind.READ_FILE, {"path": "  'C:\\Users\\alice\\Workspace Project\\secret.txt'  "}),
+    Action(ActionKind.WRITE_FILE, {"path": '  "/home/alice/Workspace Project/secret.txt"  ', "content": "private"}),
+])
+def test_project_pending_action_omits_whitespace_wrapped_quoted_paths(action: Action) -> None:
+    projected = project_pending_action(action, trace_id="trace-1", step=3, approval_id="approval-1")
+
+    assert projected == {
+        "trace_id": "trace-1",
+        "event": "approval_required",
+        "step": 3,
+        "action": action.kind.value,
+        "approval_id": "approval-1",
+    }
+
+
+@pytest.mark.parametrize("command", ["python src\\app.py", "python .\\relative.py"])
+def test_project_command_preserves_windows_relative_targets(command: str) -> None:
+    event = project_event({"event": "decision", "action": "run_command", "target": command})
+    pending = project_pending_action(
+        Action(ActionKind.RUN_COMMAND, {"command": command}),
+        trace_id="trace-1",
+        step=3,
+        approval_id="approval-1",
+    )
+
+    assert event == {"event": "decision", "action": "run_command", "target": command}
+    assert pending == {
+        "trace_id": "trace-1",
+        "event": "approval_required",
+        "step": 3,
+        "action": "run_command",
+        "target": command,
         "approval_id": "approval-1",
     }
 

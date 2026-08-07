@@ -1,7 +1,6 @@
 """Safe, bounded projections of Harness events for browser consumers."""
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
@@ -27,9 +26,7 @@ _BOOLEAN_FIELDS = frozenset({"ok", "enabled"})
 _TOOL_STRING_FIELDS = frozenset({"error_type", "stdout", "stderr"})
 _TOOL_INTEGER_FIELDS = frozenset({"exit_code"})
 _TOOL_BOOLEAN_FIELDS = frozenset({"stdout_truncated", "stderr_truncated", "truncated"})
-_ABSOLUTE_COMMAND_PATH = re.compile(
-    r"(?:[A-Za-z]:[\\/]|\\\\|\\[A-Za-z]|(?:^|[\s'\"=:(,])/(?!/)|(?:^|[\s'\"=:(,])//)"
-)
+_COMMAND_BOUNDARY_CHARS = frozenset("'\"=:(),<;[{|&>")
 
 
 def _safe_text(value: str) -> str:
@@ -37,14 +34,19 @@ def _safe_text(value: str) -> str:
 
 
 def _is_absolute_path(value: str) -> bool:
-    path = _strip_balanced_quotes(value)
+    path = _normalized_path(value)
+    if path is None:
+        return True
     return path.startswith("\\") or PurePosixPath(path).is_absolute() or PureWindowsPath(path).is_absolute()
 
 
-def _strip_balanced_quotes(value: str) -> str:
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
-        return value[1:-1]
-    return value
+def _normalized_path(value: str) -> str | None:
+    path = value.strip()
+    while len(path) >= 2 and path[0] == path[-1] and path[0] in {"'", '"'}:
+        path = path[1:-1].strip()
+    if path.startswith(("'", '"')) or path.endswith(("'", '"')):
+        return None
+    return path
 
 
 def _safe_path(value: str) -> str | None:
@@ -54,9 +56,28 @@ def _safe_path(value: str) -> str | None:
 
 
 def _safe_command(value: str) -> str:
-    if _ABSOLUTE_COMMAND_PATH.search(value):
+    if _contains_absolute_command_path(value):
         return _safe_text("[REDACTED]")
     return _safe_text(value)
+
+
+def _contains_absolute_command_path(value: str) -> bool:
+    for index, character in enumerate(value):
+        if not _is_command_boundary(value, index):
+            continue
+        if character in {"/", "\\"}:
+            return True
+        if (
+            character.isascii()
+            and character.isalpha()
+            and value[index + 1:index + 3] in {":/", ":\\"}
+        ):
+            return True
+    return False
+
+
+def _is_command_boundary(value: str, index: int) -> bool:
+    return index == 0 or value[index - 1].isspace() or value[index - 1] in _COMMAND_BOUNDARY_CHARS
 
 
 def _project_entries(value: object) -> list[dict[str, str]] | None:
