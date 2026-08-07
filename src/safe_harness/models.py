@@ -18,6 +18,7 @@ class ActionKind(str, Enum):
 class RunStatus(str, Enum):
     RUNNING = "running"
     AWAITING_APPROVAL = "awaiting_approval"
+    CANCELLED = "cancelled"
     COMPLETED = "completed"
     FAILED = "failed"
     DENIED = "denied"

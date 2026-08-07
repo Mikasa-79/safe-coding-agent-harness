@@ -309,3 +309,12 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 人工决策：用户先取消登录步骤，随后明确决定彻底跳过不同类型 Agent 冷启动；
 - 清理：确认临时分支仍在 `5120698` 且无改动后，删除临时 worktree 与分支；
 - 处置：更新 SPEC、WebUI design、详细实施计划、总 PLAN、SPEC_PROCESS 和 PROJECT_STATUS。该豁免解除 Task 2 的实施阻塞，但继续作为课程过程合规缺口公开披露。
+
+### Task SP-05：WebUI Task 2 协作式 Harness 取消（2026-08-07）
+
+- 执行边界：仅在 `feature/webui` 隔离 worktree 完成 Task 2；未触及 Task 3+ 生产文件、设计工件、REFLECTION 或用户凭据；
+- TDD RED：步骤边界取消测试先以 `AgentHarness.__init__()` 不接受 `should_cancel` 失败；待审批取消测试先以缺少 `AgentHarness.cancel` 失败；
+- 实现：增加 `RunStatus.CANCELLED`、可选 `should_cancel` 回调、每次 LLM 决策前的协作式步骤边界检查，以及仅可取消 running/awaiting_approval 状态的显式 `cancel`；取消会清除待审批动作、记录 `cancelled` 事件并持久化终态记忆；
+- 范围：取消不会尝试杀死正在运行的 LLM 调用或进程；
+- GREEN/回归：两个单测分别通过；`tests/test_web_cancellation.py tests/test_harness.py` 为 11 passed；完整 pytest 为 46 passed（原 44 项基线未减少）；
+- 下一项：Task 3，安全 Web 事件投影。

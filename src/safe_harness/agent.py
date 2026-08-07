@@ -21,10 +21,12 @@ class AgentHarness:
         memory: MemoryStore | None = None,
         observer: Callable[[dict[str, Any]], None] | None = None,
         dry_run: bool = False,
+        should_cancel: Callable[[], bool] | None = None,
     ) -> None:
         self.llm, self.guardrail, self.tools = llm, guardrail, tools
         self.max_steps, self.memory, self.observer = max_steps, memory, observer
         self.dry_run = dry_run
+        self.should_cancel = should_cancel
 
     def run(self, task: str) -> RunState:
         state = RunState(task=task)
@@ -44,6 +46,8 @@ class AgentHarness:
     def continue_run(self, state: RunState) -> RunState:
         """Continue an existing run after an approval or a caller pause."""
         while state.step < self.max_steps and state.status == RunStatus.RUNNING:
+            if self._cancel_if_requested(state):
+                break
             try:
                 action = self.llm.decide(self._context(state))
             except ActionParseError as exc:
@@ -55,6 +59,15 @@ class AgentHarness:
         if state.status == RunStatus.RUNNING:
             state.status = RunStatus.MAX_STEPS
             self._record(state, {"event": "stopped", "status": state.status.value, "step": state.step})
+        self._persist_memory_if_terminal(state)
+        return state
+
+    def cancel(self, state: RunState) -> RunState:
+        if state.status not in {RunStatus.RUNNING, RunStatus.AWAITING_APPROVAL}:
+            raise ValueError("run is already terminal")
+        state.status = RunStatus.CANCELLED
+        state.pending_action = None
+        self._record(state, {"event": "cancelled", "status": state.status.value, "step": state.step})
         self._persist_memory_if_terminal(state)
         return state
 
@@ -131,6 +144,14 @@ class AgentHarness:
                 "data": result.data,
             },
         )
+
+    def _cancel_if_requested(self, state: RunState) -> bool:
+        if self.should_cancel is None or not self.should_cancel():
+            return False
+        state.status = RunStatus.CANCELLED
+        self._record(state, {"event": "cancelled", "status": state.status.value, "step": state.step})
+        self._persist_memory_if_terminal(state)
+        return True
 
     def _persist_memory_if_terminal(self, state: RunState) -> None:
         terminal = state.status not in {RunStatus.RUNNING, RunStatus.AWAITING_APPROVAL}
