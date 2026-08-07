@@ -318,3 +318,10 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 范围：取消不会尝试杀死正在运行的 LLM 调用或进程；
 - GREEN/回归：两个单测分别通过；`tests/test_web_cancellation.py tests/test_harness.py` 为 11 passed；完整 pytest 为 46 passed（原 44 项基线未减少）；
 - 下一项：Task 3，安全 Web 事件投影。
+
+#### 代码质量审查补测（round 1）
+
+- 发现修复：补充 callback 和显式取消的一次性 `cancelled` 事件/MemoryStore 持久化断言，覆盖 running 取消、重复取消以及所有终态的精确 `ValueError("run is already terminal")`；
+- 负向证明：临时移除终态持久化导致 3 个新增断言失败；临时移除 `cancel` 的状态保护导致 6 个终态/重复取消断言失败；随后恢复原实现；
+- 验证：`test_web_cancellation.py`、`test_harness.py`、`test_memory.py` 合计 22 passed；完整 pytest 为 52 passed；
+- 范围：只增加 Task 2 回归测试和同步测试计数文档，未改变取消语义或 Task 3+ 代码。

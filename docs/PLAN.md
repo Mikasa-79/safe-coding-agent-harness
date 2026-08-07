@@ -43,7 +43,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | 已完成 | Open Design 视觉合同与过程证据；提交 `b3d8532` | docs/design/* | 文件/token/秘密扫描命令 | 已批准设计 |
 | 冷启动门禁 | 已豁免/未满足 | Claude Code 2.1.92 未登录，未读取规格或产生 diff；用户于 2026-08-07 决定跳过 | SPEC_PROCESS、SPEC、PLAN | 无有效 Agent 反馈 | Task 1 |
-| 2 | 已完成 | Harness 协作式取消；46 项完整 pytest 通过 | models.py、agent.py | test_web_cancellation.py | Task 1 + 豁免记录提交 |
+| 2 | 已完成 | Harness 协作式取消；52 项完整 pytest 通过 | models.py、agent.py | test_web_cancellation.py | Task 1 + 豁免记录提交 |
 | 3 | 下一项 | 安全 Web 事件投影 | web_events.py | test_web_events.py | Task 1 + 豁免记录提交 |
 | 4 | 待执行 | 五个真实 Mock 场景与确定性 JSON | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
 | 5 | 待执行 | 单活动会话、审批和后台执行 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |

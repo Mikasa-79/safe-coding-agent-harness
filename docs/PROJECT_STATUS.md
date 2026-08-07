@@ -355,9 +355,9 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 
 ## 9. WebUI Task 2 验证（2026-08-07）
 
-- 新增步骤边界取消与取消待审批动作两项离线测试；
-- `tests/test_web_cancellation.py tests/test_harness.py`：11 passed；
-- 完整 `pytest`：46 passed（在既有 44 项基线之上新增 2 项）；
+- 新增步骤边界、待审批、running、终态拒绝和一次性持久化等八项离线取消测试；
+- `tests/test_web_cancellation.py tests/test_harness.py tests/test_memory.py`：22 passed；
+- 审查补测后的完整 `pytest`：52 passed（在既有 44 项基线之上新增 8 项）；
 - 下一优先项：Task 3，安全 Web 事件投影。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
