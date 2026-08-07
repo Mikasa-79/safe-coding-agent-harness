@@ -298,3 +298,14 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 人工批准：2026-08-06 用户明确批准“当前 Safe Coding Agent Harness WebUI 的视觉设计、审批交互及 1280/768/390 三种响应式布局，作为后续实现基准”；
 - 产物：`docs/design/DESIGN.md`、`webui-prototype.html`、`webui-overview.png`、`OPEN_DESIGN_PROCESS.md` 及 `docs/design/evidence/` 响应式截图；
 - 当前结果：Task 1 视觉门禁通过；下一步仍是不同类型 Agent 冷启动门禁，不能直接开始正式 Task 2–11 实现。
+
+### Task SP-04：不同类型 Agent 冷启动取消与豁免（2026-08-07）
+
+- 选择的 Agent：Claude Code CLI 2.1.92；
+- 隔离方式：从 `5120698` 创建 `cold-start/claude-webui` 与 `.worktrees/claude-cold-start`；
+- 环境基线：全新 `.venv` 安装 `.[dev]`，`44 passed in 7.53s`，工作树干净且无 `CLAUDE.md`；
+- 实际阻塞：原始冷启动提示词提交后，CLI 在模型读取规格前返回 `Not logged in · Please run /login`；API 用量和费用均为 0；
+- 产出边界：没有陌生 Agent 问题、分歧解释、测试、代码 diff 或提交，不能宣称完成冷启动；
+- 人工决策：用户先取消登录步骤，随后明确决定彻底跳过不同类型 Agent 冷启动；
+- 清理：确认临时分支仍在 `5120698` 且无改动后，删除临时 worktree 与分支；
+- 处置：更新 SPEC、WebUI design、详细实施计划、总 PLAN、SPEC_PROCESS 和 PROJECT_STATUS。该豁免解除 Task 2 的实施阻塞，但继续作为课程过程合规缺口公开披露。

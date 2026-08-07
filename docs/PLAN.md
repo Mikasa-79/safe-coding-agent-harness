@@ -1,8 +1,8 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
-> 最近更新：2026-08-06
+> 最近更新：2026-08-07
 >
-> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1 Open Design 视觉合同已批准并提交，等待不同类型 Agent 冷启动门禁
+> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1 已完成；不同类型 Agent 冷启动经用户明确豁免，等待执行 Task 2
 
 ## 1. 计划入口
 
@@ -35,16 +35,16 @@
 | GitHub Actions 与 PR 历史 | 已完成 | PR #1–#4 与 main CI |
 | 0.2.0 安装冷启动 | 已完成 | 新 clone/venv 安装、测试、演示和 wheel 检查 |
 
-上述“安装冷启动”不是课程要求的不同类型 Agent 规格冷启动，不能替代当前计划中的实现前门禁。
+上述“安装冷启动”不是课程要求的不同类型 Agent 规格冷启动。2026-08-07 用户明确豁免后者；该决定解除实现门禁，但不能替代或证明课程要求的冷启动。
 
 ## 4. WebUI 任务与依赖
 
 | Task | 状态 | 目标 | 主要文件 | 先失败测试 | 依赖 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 已完成 | Open Design 视觉合同与过程证据；提交 `b3d8532` | docs/design/* | 文件/token/秘密扫描命令 | 已批准设计 |
-| 冷启动门禁 | 待执行 | 不同类型 Agent 仅凭 SPEC+PLAN 尝试 Task 2/3 | SPEC_PROCESS、COLD_START | Agent 阻塞点与 diff | Task 1 |
-| 2 | 待执行 | Harness 协作式取消 | models.py、agent.py | test_web_cancellation.py | 冷启动修订批准 |
-| 3 | 待执行 | 安全 Web 事件投影 | web_events.py | test_web_events.py | 冷启动修订批准 |
+| 冷启动门禁 | 已豁免/未满足 | Claude Code 2.1.92 未登录，未读取规格或产生 diff；用户于 2026-08-07 决定跳过 | SPEC_PROCESS、SPEC、PLAN | 无有效 Agent 反馈 | Task 1 |
+| 2 | 待执行 | Harness 协作式取消 | models.py、agent.py | test_web_cancellation.py | Task 1 + 豁免记录提交 |
+| 3 | 待执行 | 安全 Web 事件投影 | web_events.py | test_web_events.py | Task 1 + 豁免记录提交 |
 | 4 | 待执行 | 五个真实 Mock 场景与确定性 JSON | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
 | 5 | 待执行 | 单活动会话、审批和后台执行 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
 | 6 | 待执行 | 真实/Mock 运行时工厂与工作区隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
@@ -74,7 +74,7 @@ Task 2 与 Task 3 可在独立 worktree 中并行；其余任务按依赖顺序�
 ## 6. WebUI 完成判据
 
 - Open Design 0.17.0 原型、DESIGN.md、截图和真实迭代记录获人工批准；
-- 不同类型 Agent 完成规格冷启动，暴露的问题已修订并批准；
+- 不同类型 Agent 冷启动未完成；失败尝试与用户豁免已如实记录，最终交付不宣称该项通过；
 - 公网五场景重复运行结果一致，不需要 Key 或后端；
 - 本地 Web 仅绑定 127.0.0.1，令牌不进入 URL/存储/日志；
 - 实际 Harness 支持真实任务、Scripted Mock、HITL 和 cancelled；

@@ -27,6 +27,8 @@
 - Do not rewrite historical process claims. Append truthful evidence from this stage.
 - Do not modify REFLECTION.md content on the student's behalf.
 
+> **2026-08-07 gate amendment:** The user explicitly waived the different-agent cold-start after Claude Code 2.1.92 could not authenticate. This overrides only the first constraint's cold-start blocking effect after the waiver documentation is committed. The gate remains unsatisfied and must be disclosed as a course-process gap; it must never be reported as passed.
+
 ## File Structure
 
 ### New production files
@@ -223,6 +225,8 @@ You are performing a cold-start specification test, not a normal coding assignme
 ~~~
 
 Record the other agent type/version, questions, divergent interpretations, diff, and resulting SPEC/PLAN revisions in docs/SPEC_PROCESS.md. Keep its branch until the evidence is recorded; merge or discard its code only after human review. No formal implementation proceeds until the revised documents are recommitted and approved.
+
+**2026-08-07 disposition:** Claude Code 2.1.92 was selected and an isolated `cold-start/claude-webui` worktree was created from `5120698`. A fresh environment passed 44 tests, but the Claude invocation stopped at `Not logged in` before reading the specification or producing a diff. The user first cancelled the attempt and then explicitly decided to skip this gate completely. The clean disposable worktree and branch were deleted. After the waiver documentation commit, Task 2 may start; no cold-start question, interpretation, diff, or PASS claim exists.
 
 ### Task 2: Add cooperative Harness cancellation
 
@@ -1387,7 +1391,7 @@ After human-authorized push/PR/merge, confirm branch CI, PR CI, merged-main CI, 
 ## Plan-Level Definition of Done
 
 - Open Design 0.17.0 evidence and human-approved DESIGN.md/prototype are committed.
-- Different-type Agent cold-start evidence and resulting spec revisions are committed before implementation.
+- The unsuccessful Claude Code attempt, explicit user waiver, and resulting spec/plan revisions are committed before implementation; the different-type Agent cold-start remains unsatisfied and is not reported as passed.
 - Every implementation task has real RED/GREEN, bounded subagent, spec review, quality review, verification, and commit evidence.
 - Public DEMO MODE exposes five deterministic scenarios without backend or Key.
 - Local LIVE mode directly calls AgentHarness, enforces loopback/token/Host/JSON/workspace/session controls, supports approval and cooperative cancellation, and never exposes secrets.
@@ -1398,7 +1402,7 @@ After human-authorized push/PR/merge, confirm branch CI, PR CI, merged-main CI, 
 
 ## Execution Handoff
 
-Plan execution must begin with superpowers:using-git-worktrees. After Task 1 and the different-agent cold-start gate, choose exactly one execution mode:
+Plan execution must begin with superpowers:using-git-worktrees. After Task 1 and either completion or an explicitly documented waiver of the different-agent cold-start gate, choose exactly one execution mode:
 
 1. Subagent-Driven (recommended) — use superpowers:subagent-driven-development, one fresh bounded subagent per task, with the two-stage gate above.
 2. Inline Execution — use superpowers:executing-plans in batches with review checkpoints.

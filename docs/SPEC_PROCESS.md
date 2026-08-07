@@ -339,3 +339,18 @@ AI 提出并被采纳：
 - GitHub Pages Actions 使用写计划时官方仓库的当前 major：configure-pages v6、upload-pages-artifact v5、deploy-pages v5。
 
 完整计划位于 docs/superpowers/plans/2026-08-05-webui-implementation.md。自审确认 11 个 Task 覆盖双模式、五场景、安全、HITL、取消、Open Design、分发和过程证据，未发现 TODO/TBD 类占位符，接口统一为外部 after 与内部 after_sequence。下一门禁是用户选择执行模式；正式代码执行前还必须完成 Task 1 和不同类型 Agent 冷启动。
+
+## 13. 不同类型 Agent 冷启动尝试与用户豁免（2026-08-07）
+
+Task 1 完成后，按批准计划选择 Claude Code 作为不同于 Codex 的陌生 Agent。实际过程如下：
+
+- 检测到 Claude Code CLI 2.1.92；
+- 从已批准的 `feature/webui` 头部 `5120698` 创建一次性分支 `cold-start/claude-webui` 和 `.worktrees/claude-cold-start`；
+- 新建独立 `.venv`、安装 `.[dev]`，基线结果为 `44 passed in 7.53s`；
+- 确认冷启动目录没有 `CLAUDE.md` 或已有代码改动；
+- 使用计划中的原始冷启动提示词调用 Claude Code；调用在模型读取规格前返回 `Not logged in · Please run /login`；
+- 该调用的 API token 用量和费用均为 0，没有产生问题、解释、测试、代码 diff 或提交；
+- 用户因 Claude Code 无法登录而取消尝试，并于 2026-08-07 明确决定彻底跳过该门禁；
+- 清理前确认分支仍位于 `5120698` 且工作树无改动，随后删除一次性 worktree 和分支。
+
+因此，这次结果不是冷启动通过，也没有可用于修订接口的陌生 Agent 反馈。用户豁免只允许 WebUI 实现继续，不满足原课程过程要求。后续 PROJECT_STATUS、PLAN、最终交付总结和反思必须持续披露该缺口，不得将它改写成有效的 Claude 验证。
