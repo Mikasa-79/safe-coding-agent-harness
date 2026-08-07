@@ -359,3 +359,14 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 补测：event/pending 同时覆盖上述不安全边界、pending quoted path 与两种安全 Windows 相对 command；
 - 验证：`tests/test_web_events.py` 为 65 passed，`tests/test_tools.py` 为 6 passed，`tests/test_harness.py` 为 9 passed，完整 pytest 为 117 passed；
 - 范围：只修正 Task 3 浏览器投影，不改变执行时的 command 解析或 Task 4。
+
+### Task SP-07：WebUI Task 4 确定性公网演示场景（2026-08-07）
+
+- 执行边界：仅在 `feature/webui` 隔离 worktree 完成 Task 4；没有实现 Task 5+，没有修改设计工件、`REFLECTION.md` 或凭据；
+- TDD RED/GREEN：目录形状先因缺少 `safe_harness.demo_scenarios` 失败后 1 passed；五项行为先为 5 failed/1 passed 后 6 passed；重复性先因随机 trace 失败后通过；提交目录先因缺少 `scenarios.json` 失败后通过；
+- 实现：每个场景使用全新 `TemporaryDirectory`、真实 `AgentHarness`/`Guardrail`/`ToolDispatcher`/`MemoryStore` 与 `ScriptedMockLLM`；测试修复、策略拒绝、人工审批、跨会话记忆和最大步数均来自实际运行；
+- 公共安全：trace 统一为 `demo-<scenario-id>`；批准/拒绝从两个新鲜运行产生；公共 payload 不保留 stdout/stderr、时间、秘密或本地绝对路径，只保留安全结果摘要与 exit code；
+- 再生成：`demos/build_web_scenarios.py` 以固定顺序和排序键写入 UTF-8 JSON 及单一末尾换行；提交资源与新鲜生成目录相等；
+- 复用：`demos/mechanism_demo.py` 改用共享 calculator fixture，原有打印行和断言保持不变；
+- 验证：场景与机制测试 9 passed；完整 pytest 125 passed；机制演示输出 `deterministic mechanism demo: PASS`；
+- 下一项：Task 5，单活动会话、审批和后台执行。

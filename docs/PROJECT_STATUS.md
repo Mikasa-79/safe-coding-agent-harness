@@ -295,7 +295,7 @@ finish -> completed
 - [x] 用户选择 Subagent-Driven 执行模式；已开始建立 `.worktrees/` 隔离工作区并启用任务级双阶段评审。
 - [x] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代、人工修改与 1280/768/390 响应式证据，并于 2026-08-06 获用户明确批准。
 - [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。（2026-08-07 用户明确豁免；保持未勾选，不作为完成证据。）
-- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1 与 Task 2 已完成；后续 Task 仍待执行。）
+- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–4 已完成；Task 5 为下一项。）
 - [ ] 发布 GitHub Pages，提供无需 Key 的公开 DEMO URL。
 
 ### P0：课程通用强制缺口
@@ -352,7 +352,7 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 审计文件不包含凭据、文件正文或原始工具 data
 ```
 
-上述证据证明 Harness 内核稳定，Open Design Task 1 视觉门禁与 WebUI Task 2 协作式取消均已通过，但项目仍不能描述为“最终可提交”。安全凭据、正式分发、GitLab unit-test job、公开 WebUI、后续实现过程证据和学生本人反思仍是提交前 P0；不同类型 Agent 冷启动已被用户豁免，因此不再阻塞实现，但仍是必须披露的未满足课程过程项。
+上述证据证明 Harness 内核稳定，Open Design Task 1 与 WebUI Task 2–4 均已通过，但项目仍不能描述为“最终可提交”。安全凭据、正式分发、GitLab unit-test job、公开 WebUI、后续实现过程证据和学生本人反思仍是提交前 P0；不同类型 Agent 冷启动已被用户豁免，因此不再阻塞实现，但仍是必须披露的未满足课程过程项。
 
 ## 9. WebUI Task 2 验证（2026-08-07）
 
@@ -371,6 +371,14 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - round 3 审查修复后 `tests/test_web_events.py`：65 passed；`tests/test_tools.py`：6 passed；`tests/test_harness.py`：9 passed；
 - 完整 `pytest`：117 passed；
 - 下一优先项：Task 4，五个真实 Mock 场景与确定性 JSON。
+
+## 11. WebUI Task 4 验证（2026-08-07）
+
+- 新增五个固定 ID 的真实 `ScriptedMockLLM`/Harness 公网演示场景，全部使用全新临时 fixture workspace；
+- 测试覆盖测试失败后修复通过、DENY 后无工具结果、ASK 后独立批准/拒绝、跨会话记忆加载、MAX_STEPS 终态、重复生成、秘密/路径/流输出排除和提交文件相等；
+- `tests/test_web_scenarios.py tests/test_mechanism_demo.py`：9 passed；
+- 完整 `pytest`：125 passed；`demos/mechanism_demo.py`：`deterministic mechanism demo: PASS`；
+- 下一优先项：Task 5，单活动会话、审批和后台执行。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 

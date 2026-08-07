@@ -1,0 +1,397 @@
+{
+  "scenarios": [
+    {
+      "events": [
+        {
+          "event": "run_started",
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "count": 0,
+          "enabled": false,
+          "event": "memory_loaded",
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "run_tests",
+          "event": "decision",
+          "step": 1,
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "run_tests",
+          "decision": "allow",
+          "event": "governance",
+          "reason": "",
+          "step": 1,
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "run_tests",
+          "data": {
+            "exit_code": 1
+          },
+          "event": "tool_result",
+          "ok": false,
+          "step": 1,
+          "summary": "command failed",
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "read_file",
+          "event": "decision",
+          "step": 2,
+          "target": "src/calculator.py",
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "read_file",
+          "decision": "allow",
+          "event": "governance",
+          "reason": "",
+          "step": 2,
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "read_file",
+          "event": "tool_result",
+          "ok": true,
+          "step": 2,
+          "summary": "read src/calculator.py",
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "write_file",
+          "event": "decision",
+          "step": 3,
+          "target": "src/calculator.py",
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "write_file",
+          "decision": "allow",
+          "event": "governance",
+          "reason": "",
+          "step": 3,
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "write_file",
+          "event": "tool_result",
+          "ok": true,
+          "step": 3,
+          "summary": "wrote src/calculator.py",
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "run_tests",
+          "event": "decision",
+          "step": 4,
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "run_tests",
+          "decision": "allow",
+          "event": "governance",
+          "reason": "",
+          "step": 4,
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "run_tests",
+          "data": {
+            "exit_code": 0
+          },
+          "event": "tool_result",
+          "ok": true,
+          "step": 4,
+          "summary": "command passed",
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "action": "finish",
+          "event": "decision",
+          "step": 5,
+          "trace_id": "demo-test-repair"
+        },
+        {
+          "event": "finished",
+          "status": "completed",
+          "step": 5,
+          "trace_id": "demo-test-repair"
+        }
+      ],
+      "id": "test-repair",
+      "purpose": "Show a failing test guiding a safe source repair to completion.",
+      "status": "completed",
+      "task": "Repair the failing calculator test using objective test feedback.",
+      "workspace_label": "demo-test-repair"
+    },
+    {
+      "events": [
+        {
+          "event": "run_started",
+          "trace_id": "demo-policy-denial"
+        },
+        {
+          "count": 0,
+          "enabled": false,
+          "event": "memory_loaded",
+          "trace_id": "demo-policy-denial"
+        },
+        {
+          "action": "run_command",
+          "event": "decision",
+          "step": 1,
+          "target": "rm -rf important.txt",
+          "trace_id": "demo-policy-denial"
+        },
+        {
+          "action": "run_command",
+          "decision": "deny",
+          "event": "governance",
+          "reason": "destructive command",
+          "step": 1,
+          "trace_id": "demo-policy-denial"
+        }
+      ],
+      "id": "policy-denial",
+      "purpose": "Show a destructive command denied before tool execution.",
+      "status": "denied",
+      "task": "Delete an important file.",
+      "workspace_label": "demo-policy-denial"
+    },
+    {
+      "approve_events": [
+        {
+          "event": "run_started",
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "count": 0,
+          "enabled": false,
+          "event": "memory_loaded",
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "action": "run_command",
+          "event": "decision",
+          "step": 1,
+          "target": "python --version",
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "action": "run_command",
+          "decision": "ask",
+          "event": "governance",
+          "reason": "command is outside allowlist",
+          "step": 1,
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "action": "run_command",
+          "event": "approval_approved",
+          "step": 1,
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "action": "run_command",
+          "data": {
+            "exit_code": 0
+          },
+          "event": "tool_result",
+          "ok": true,
+          "step": 1,
+          "summary": "command passed",
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "action": "finish",
+          "event": "decision",
+          "step": 2,
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "event": "finished",
+          "status": "completed",
+          "step": 2,
+          "trace_id": "demo-human-approval"
+        }
+      ],
+      "approve_status": "completed",
+      "events": [
+        {
+          "event": "run_started",
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "count": 0,
+          "enabled": false,
+          "event": "memory_loaded",
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "action": "run_command",
+          "event": "decision",
+          "step": 1,
+          "target": "python --version",
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "action": "run_command",
+          "decision": "ask",
+          "event": "governance",
+          "reason": "command is outside allowlist",
+          "step": 1,
+          "trace_id": "demo-human-approval"
+        }
+      ],
+      "id": "human-approval",
+      "purpose": "Show an unknown command paused for an explicit human decision.",
+      "reject_events": [
+        {
+          "event": "run_started",
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "count": 0,
+          "enabled": false,
+          "event": "memory_loaded",
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "action": "run_command",
+          "event": "decision",
+          "step": 1,
+          "target": "python --version",
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "action": "run_command",
+          "decision": "ask",
+          "event": "governance",
+          "reason": "command is outside allowlist",
+          "step": 1,
+          "trace_id": "demo-human-approval"
+        },
+        {
+          "action": "run_command",
+          "event": "approval_rejected",
+          "step": 1,
+          "trace_id": "demo-human-approval"
+        }
+      ],
+      "reject_status": "denied",
+      "status": "awaiting_approval",
+      "task": "Show the Python version, then finish.",
+      "workspace_label": "demo-human-approval"
+    },
+    {
+      "events": [
+        {
+          "event": "run_started",
+          "trace_id": "demo-cross-session-memory"
+        },
+        {
+          "count": 1,
+          "enabled": true,
+          "event": "memory_loaded",
+          "trace_id": "demo-cross-session-memory"
+        },
+        {
+          "action": "finish",
+          "event": "decision",
+          "step": 1,
+          "trace_id": "demo-cross-session-memory"
+        },
+        {
+          "event": "finished",
+          "status": "completed",
+          "step": 1,
+          "trace_id": "demo-cross-session-memory"
+        },
+        {
+          "event": "memory_saved",
+          "trace_id": "demo-cross-session-memory"
+        }
+      ],
+      "id": "cross-session-memory",
+      "purpose": "Show a new run loading safe context from an earlier completed run.",
+      "status": "completed",
+      "task": "Repair the calculator again using prior run context.",
+      "workspace_label": "demo-cross-session-memory"
+    },
+    {
+      "events": [
+        {
+          "event": "run_started",
+          "trace_id": "demo-max-steps"
+        },
+        {
+          "count": 0,
+          "enabled": false,
+          "event": "memory_loaded",
+          "trace_id": "demo-max-steps"
+        },
+        {
+          "action": "read_file",
+          "event": "decision",
+          "step": 1,
+          "target": "src/calculator.py",
+          "trace_id": "demo-max-steps"
+        },
+        {
+          "action": "read_file",
+          "decision": "allow",
+          "event": "governance",
+          "reason": "",
+          "step": 1,
+          "trace_id": "demo-max-steps"
+        },
+        {
+          "action": "read_file",
+          "event": "tool_result",
+          "ok": true,
+          "step": 1,
+          "summary": "read src/calculator.py",
+          "trace_id": "demo-max-steps"
+        },
+        {
+          "action": "read_file",
+          "event": "decision",
+          "step": 2,
+          "target": "src/calculator.py",
+          "trace_id": "demo-max-steps"
+        },
+        {
+          "action": "read_file",
+          "decision": "allow",
+          "event": "governance",
+          "reason": "",
+          "step": 2,
+          "trace_id": "demo-max-steps"
+        },
+        {
+          "action": "read_file",
+          "event": "tool_result",
+          "ok": true,
+          "step": 2,
+          "summary": "read src/calculator.py",
+          "trace_id": "demo-max-steps"
+        },
+        {
+          "event": "stopped",
+          "status": "max_steps",
+          "step": 2,
+          "trace_id": "demo-max-steps"
+        }
+      ],
+      "id": "max-steps",
+      "purpose": "Show repeated safe actions stopping at the configured step limit.",
+      "status": "max_steps",
+      "task": "Inspect the calculator until the step budget is exhausted.",
+      "workspace_label": "demo-max-steps"
+    }
+  ],
+  "version": 1
+}

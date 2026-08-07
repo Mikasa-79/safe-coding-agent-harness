@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-07
 >
-> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–3 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 4
+> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–4 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 5
 
 ## 1. 计划入口
 
@@ -45,8 +45,8 @@
 | 冷启动门禁 | 已豁免/未满足 | Claude Code 2.1.92 未登录，未读取规格或产生 diff；用户于 2026-08-07 决定跳过 | SPEC_PROCESS、SPEC、PLAN | 无有效 Agent 反馈 | Task 1 |
 | 2 | 已完成 | Harness 协作式取消；52 项完整 pytest 通过 | models.py、agent.py | test_web_cancellation.py | Task 1 + 豁免记录提交 |
 | 3 | 已完成 | 安全 Web 事件投影；round 3 审查修复后 117 项完整 pytest 通过 | web_events.py | test_web_events.py | Task 1 + 豁免记录提交 |
-| 4 | 下一项 | 五个真实 Mock 场景与确定性 JSON | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
-| 5 | 待执行 | 单活动会话、审批和后台执行 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
+| 4 | 已完成 | 五个真实 Mock 场景与确定性 JSON；125 项完整 pytest 通过 | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
+| 5 | 下一项 | 单活动会话、审批和后台执行 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
 | 6 | 待执行 | 真实/Mock 运行时工厂与工作区隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 待执行 | 回环 HTTP API、请求令牌和静态服务 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 待执行 | 原生双模式前端 | web_assets/index.html、styles.css、app.js | test_web_assets.py | Task 1、4、7 |
@@ -106,3 +106,11 @@ main CI after PR #4: PASS
 ~~~
 
 这只是历史基线，不代表新 WebUI、凭据管理或最终课程交付已经完成。
+
+## 9. WebUI Task 4 验证（2026-08-07）
+
+- 五个固定场景均由全新临时 fixture workspace、`ScriptedMockLLM` 与真实 Harness 组件运行产生；
+- 公共事件将随机 trace 规范化为 `demo-<scenario-id>`，移除 stdout/stderr、时间与本地绝对路径，并为人工审批保留独立新鲜的批准/拒绝分支；
+- 生成器与提交的 `scenarios.json` 相等且可重复生成；`tests/test_web_scenarios.py tests/test_mechanism_demo.py` 为 9 passed；
+- 完整 `pytest` 为 125 passed，确定性机制演示继续输出 `PASS`；
+- 下一优先项：Task 5，单活动会话、审批和后台执行。
