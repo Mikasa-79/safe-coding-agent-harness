@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-07
 >
-> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1 与 Task 2 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 3
+> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–3 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 4
 
 ## 1. 计划入口
 
@@ -44,8 +44,8 @@
 | 1 | 已完成 | Open Design 视觉合同与过程证据；提交 `b3d8532` | docs/design/* | 文件/token/秘密扫描命令 | 已批准设计 |
 | 冷启动门禁 | 已豁免/未满足 | Claude Code 2.1.92 未登录，未读取规格或产生 diff；用户于 2026-08-07 决定跳过 | SPEC_PROCESS、SPEC、PLAN | 无有效 Agent 反馈 | Task 1 |
 | 2 | 已完成 | Harness 协作式取消；52 项完整 pytest 通过 | models.py、agent.py | test_web_cancellation.py | Task 1 + 豁免记录提交 |
-| 3 | 下一项 | 安全 Web 事件投影 | web_events.py | test_web_events.py | Task 1 + 豁免记录提交 |
-| 4 | 待执行 | 五个真实 Mock 场景与确定性 JSON | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
+| 3 | 已完成 | 安全 Web 事件投影；57 项完整 pytest 通过 | web_events.py | test_web_events.py | Task 1 + 豁免记录提交 |
+| 4 | 下一项 | 五个真实 Mock 场景与确定性 JSON | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
 | 5 | 待执行 | 单活动会话、审批和后台执行 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
 | 6 | 待执行 | 真实/Mock 运行时工厂与工作区隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 待执行 | 回环 HTTP API、请求令牌和静态服务 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |

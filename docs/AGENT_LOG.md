@@ -325,3 +325,12 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 负向证明：临时移除终态持久化导致 3 个新增断言失败；临时移除 `cancel` 的状态保护导致 6 个终态/重复取消断言失败；随后恢复原实现；
 - 验证：`test_web_cancellation.py`、`test_harness.py`、`test_memory.py` 合计 22 passed；完整 pytest 为 52 passed；
 - 范围：只增加 Task 2 回归测试和同步测试计数文档，未改变取消语义或 Task 3+ 代码。
+
+### Task SP-06：WebUI Task 3 安全事件投影（2026-08-07）
+
+- 执行边界：仅在 `feature/webui` 隔离 worktree 中新增 `web_events.py` 与对应离线测试；没有修改 Task 4+、设计工件、`REFLECTION.md` 或用户凭据；
+- TDD RED：初始投影测试因 `safe_harness.web_events` 不存在而失败；随后 bool 作为 `exit_code` 被错误接受、list_files 条目复制 `content`/`authorization` 而失败；待审批测试因缺少 `project_pending_action` 而失败；
+- 实现：只投影显式类型化的顶层字段和工具 data 白名单；所有字符串脱敏并限制为 8000 字符；拒绝 bool 整数，list_files 条目只保留 `name`/`type`，绝对路径不投影；未知事件不复制未知字段；
+- 审批：`project_pending_action` 仅发布一次性 `approval_id` 和动作特定的安全 target，write_file 永不发布 `content`；
+- GREEN/回归：`tests/test_web_events.py` 为 5 passed；完整 `pytest` 为 57 passed；
+- 下一项：Task 4，五个真实 Mock 场景与确定性 JSON。
