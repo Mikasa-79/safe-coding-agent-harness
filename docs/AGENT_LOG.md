@@ -452,3 +452,10 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - I4 RED/GREEN：`http://[`、非字符串 header name/value、mode list 与 5000 位 JSON integer 共 5 项均抛异常；显式类型校验、mode guard、JSON ValueError 与外层解析边界后 5/5 固定 400，socket 端到端不 abort 或回显；
 - I5 RED/GREEN：`git ls-files --stage` 先确认 ignored report blob 被跟踪；`git rm --cached` 后 tracked `.superpowers` 为空且本地 report 文件仍存在；
 - 保留边界：token/loopback/CORS、SessionNotFound/Conflict、静态 allowlist 与 CSP 均未回退；M1/M2/M3 明确保留 deferred；review focused 75 passed，完整 pytest 234 passed。
+
+#### 独立安全审查修复（round 2，2026-08-08）
+
+- I2 RED/GREEN：以 `time.monotonic()` 和 `Event.wait()` 驱动 header/body 两种逐片发送，原实现因每次读取重置 socket timeout 而都返回 200；现在从 handler 进入起建立单调绝对读取 deadline，超时关闭连接，完整 body 到达后立即取消 deadline，三轮重复节点均为 2 passed；
+- I3 RED/GREEN：小写 `get`/`head`/`post` 原本分别返回 200/200/201；应用门禁改为大小写敏感的精确 method token 后三者统一固定 405 JSON，通用未知 method fallback 保留，uppercase HEAD 仍为 200 且 wire body 为空；
+- I4 RED/GREEN：精确 40,010-byte、20,000 层 JSON 在 direct API 抛 `RecursionError` 且 socket 连接中止；JSON parser 对该解析失败作窄捕获后 direct/socket 均返回不回显的固定 400 `invalid_request`；
+- 保留边界：I1/I5 无回退，M1/M2/M3 继续 deferred；focused API/server 80 passed，完整 pytest 239 passed。

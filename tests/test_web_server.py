@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from safe_harness import web_server
+from safe_harness.web_sessions import SessionView
 
 
 def _start_server(
@@ -44,7 +45,9 @@ def _stop_server(server: RealThreadingHTTPServer, thread: threading.Thread) -> N
     assert not thread.is_alive()
 
 
-def _raw_request(server: RealThreadingHTTPServer, request: bytes) -> tuple[int, dict[str, object]]:
+def _raw_response(
+    server: RealThreadingHTTPServer, request: bytes,
+) -> tuple[int, bytes]:
     with socket.create_connection(("127.0.0.1", server.server_port), timeout=5) as client:
         client.sendall(request)
         client.shutdown(socket.SHUT_WR)
@@ -57,6 +60,11 @@ def _raw_request(server: RealThreadingHTTPServer, request: bytes) -> tuple[int, 
     response = b"".join(chunks)
     head, body = response.split(b"\r\n\r\n", 1)
     status = int(head.split(b" ", 2)[1])
+    return status, body
+
+
+def _raw_request(server: RealThreadingHTTPServer, request: bytes) -> tuple[int, dict[str, object]]:
+    status, body = _raw_response(server, request)
     return status, json.loads(body)
 
 
@@ -287,6 +295,35 @@ def test_hostile_target_and_json_parse_failures_stay_json_over_socket(
     assert "do-not-reflect" not in json.dumps(responses)
 
 
+def test_deeply_nested_json_returns_fixed_error_over_socket(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "safe_harness.web_api.secrets.token_urlsafe", lambda count: "known-token"
+    )
+    body = b'{"mode":' + b"[" * 20_000 + b"0" + b"]" * 20_000 + b"}"
+    assert len(body) == 40_010
+    request = (
+        b"POST /api/v1/sessions HTTP/1.1\r\nHost: localhost\r\n"
+        b"X-Safe-Harness-Token: known-token\r\nContent-Type: application/json\r\n"
+        + f"Content-Length: {len(body)}\r\n".encode()
+        + b"Connection: close\r\n\r\n"
+        + body
+    )
+    server, thread = _start_server(tmp_path, monkeypatch)
+    try:
+        status, payload = _raw_request(server, request)
+    finally:
+        _stop_server(server, thread)
+
+    assert status == 400
+    assert payload == {
+        "error": {"code": "invalid_request", "message": "request body is invalid"}
+    }
+    assert body[:100].decode() not in json.dumps(payload)
+
+
 @pytest.mark.parametrize("partial_request", [
     b"GET /api/v1/health HTTP/1.1\r\nHost: localhost\r\n",
     (
@@ -311,6 +348,48 @@ def test_header_and_body_slow_clients_are_disconnected_within_bounded_time(
     finally:
         client.close()
         _stop_server(server, thread)
+
+
+@pytest.mark.parametrize("chunks", [
+    [
+        b"GET /api/v1/health HTTP/1.1\r\n",
+        b"Ho", b"st", b": ", b"lo", b"ca", b"lh", b"os", b"t\r\n",
+        b"Connection: close\r\n", b"\r\n",
+    ],
+    [
+        (
+            b"GET /api/v1/health HTTP/1.1\r\nHost: localhost\r\n"
+            b"Content-Length: 10\r\nConnection: close\r\n\r\n"
+        ),
+        *[bytes([value]) for value in b"0123456789"],
+    ],
+])
+def test_drip_header_and_body_cannot_reset_the_absolute_request_deadline(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    chunks: list[bytes],
+) -> None:
+    monkeypatch.setattr(web_server, "REQUEST_TIMEOUT_SECONDS", 0.2)
+    server, thread = _start_server(tmp_path, monkeypatch)
+    pace = threading.Event()
+    response = b""
+    started = time.monotonic()
+    with socket.create_connection(("127.0.0.1", server.server_port), timeout=1) as client:
+        client.settimeout(1)
+        try:
+            for index, chunk in enumerate(chunks):
+                client.sendall(chunk)
+                if index != len(chunks) - 1:
+                    pace.wait(0.06)
+            client.shutdown(socket.SHUT_WR)
+            response = client.recv(4096)
+        except OSError:
+            pass
+    elapsed = time.monotonic() - started
+    _stop_server(server, thread)
+
+    assert b" 200 " not in response
+    assert elapsed < 0.45
 
 
 def test_module_help_exposes_only_fixed_loopback_server_options() -> None:
@@ -372,6 +451,66 @@ def test_unsupported_socket_methods_use_safe_application_error_and_logging(
 
     captured = capsys.readouterr()
     assert "do-not-log" not in captured.err
+
+
+def test_lowercase_standard_methods_are_fixed_405_while_uppercase_head_stays_head(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "safe_harness.web_api.secrets.token_urlsafe", lambda count: "known-token"
+    )
+
+    class FakeSessionManager:
+        def create_scripted(self, scenario_id: str) -> SessionView:
+            assert scenario_id == "test-repair"
+            return SessionView(
+                session_id="session-1",
+                trace_id="trace-1",
+                status="completed",
+                step=1,
+                workspace_label="workspace",
+                pending_approval=None,
+                created_at="2026-08-08T00:00:00+00:00",
+                updated_at="2026-08-08T00:00:01+00:00",
+            )
+
+    monkeypatch.setattr(
+        web_server, "SessionManager", lambda factory: FakeSessionManager()
+    )
+    body = b'{"mode":"scripted","scenario_id":"test-repair"}'
+    requests = [
+        b"get /api/v1/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+        b"head /api/v1/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+        (
+            b"post /api/v1/sessions HTTP/1.1\r\nHost: localhost\r\n"
+            b"X-Safe-Harness-Token: known-token\r\nContent-Type: application/json\r\n"
+            + f"Content-Length: {len(body)}\r\n".encode()
+            + b"Connection: close\r\n\r\n"
+            + body
+        ),
+    ]
+    server, thread = _start_server(tmp_path, monkeypatch)
+    try:
+        raw_responses = [_raw_response(server, request) for request in requests]
+        connection = http.client.HTTPConnection(
+            "127.0.0.1", server.server_port, timeout=5
+        )
+        connection.request("HEAD", "/api/v1/health")
+        uppercase_head = connection.getresponse()
+        uppercase_body = uppercase_head.read()
+        connection.close()
+    finally:
+        _stop_server(server, thread)
+
+    assert [status for status, body in raw_responses] == [405, 405, 405]
+    responses = [json.loads(body) for status, body in raw_responses]
+    assert all(
+        payload["error"]["code"] == "method_not_allowed"
+        for payload in responses
+    )
+    assert uppercase_head.status == 200
+    assert uppercase_body == b""
 
 
 def test_main_resolves_local_paths_and_prints_no_absolute_path(

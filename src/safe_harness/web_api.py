@@ -86,7 +86,7 @@ class WebApplication:
         origin = headers.get("origin")
         if origin is not None and origin.lower() != f"http://{host.lower()}":
             return _error(403, "invalid_origin", "request origin is not allowed")
-        method = request.method.upper()
+        method = request.method
         if method not in {"GET", "POST", "HEAD"}:
             return _error(405, "method_not_allowed", "request method is not allowed")
         target = urlsplit(request.target)
@@ -232,7 +232,7 @@ def _error(status: int, code: str, message: str) -> WebResponse:
 def _parse_json_object(body: bytes) -> dict[str, Any] | None:
     try:
         value = json.loads(body, object_pairs_hook=_unique_json_object)
-    except (UnicodeDecodeError, ValueError):
+    except (UnicodeDecodeError, ValueError, RecursionError):
         return None
     if not isinstance(value, dict):
         return None

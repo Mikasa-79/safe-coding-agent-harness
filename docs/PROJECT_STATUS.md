@@ -454,6 +454,13 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - I5：误跟踪的本地 `.superpowers/.../task-7-report.md` 已从 Git index 删除，本地 ignored 协调报告仍保留，review 工件也不进入产品提交；
 - review focused 为 75 passed，完整 pytest 为 234 passed；M1/M2/M3 按审查登记继续 deferred，本轮未实现。
 
+### Task 7 review round 2（2026-08-08）
+
+- I2：请求行、headers 与 declared body 共用从 handler 进入时计算的单调绝对读取 deadline；逐片发送不再重置总预算，读取完成后 deadline 取消，不把 application dispatch 计入读取预算；
+- I3：只接受大小写精确的 `GET`、`POST`、`HEAD`；小写标准动词经既有通用 fallback 返回固定 405 JSON，uppercase HEAD 保持 200 且不写 wire body；
+- I4：精确 40,010-byte、20,000 层 JSON 的 `RecursionError` 被解析边界收口为固定 400 `invalid_request`，direct 与 socket 路径均不 abort、不回显；
+- I1/I5 无回退，M1/M2/M3 继续 deferred；focused 80 passed，完整 pytest 239 passed，deadline 参数节点连续三轮均通过。
+
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
 远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。

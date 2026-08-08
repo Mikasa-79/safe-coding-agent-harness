@@ -291,6 +291,24 @@ def test_json_requests_reject_duplicate_fields(app: WebApplication) -> None:
     _assert_error(response, 400, "invalid_request")
 
 
+def test_deeply_nested_json_returns_fixed_error_without_reflection(
+    app: WebApplication,
+) -> None:
+    body = b'{"mode":' + b"[" * 20_000 + b"0" + b"]" * 20_000 + b"}"
+    assert len(body) == 40_010
+
+    response = app.handle(_request(
+        app,
+        "POST",
+        "/api/v1/sessions",
+        body=body,
+        headers={"content-type": "application/json"},
+    ))
+
+    _assert_error(response, 400, "invalid_request")
+    assert body[:100] not in response.body
+
+
 def test_malformed_request_target_returns_fixed_json_error(app: WebApplication) -> None:
     response = app.handle(WebRequest(
         "GET", "http://[", {"host": "localhost"}, b""

@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import socket
 import sys
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -26,6 +29,33 @@ def _handler_for(application: WebApplication) -> type[BaseHTTPRequestHandler]:
         def setup(self) -> None:
             self.request.settimeout(REQUEST_TIMEOUT_SECONDS)
             super().setup()
+
+        def handle(self) -> None:
+            self._read_expired = threading.Event()
+            self._read_deadline = time.monotonic() + REQUEST_TIMEOUT_SECONDS
+            self._deadline_timer = threading.Timer(
+                max(0.0, self._read_deadline - time.monotonic()),
+                self._expire_request_read,
+            )
+            self._deadline_timer.daemon = True
+            self._deadline_timer.start()
+            try:
+                super().handle()
+            finally:
+                self._cancel_read_deadline()
+
+        def _expire_request_read(self) -> None:
+            self._read_expired.set()
+            try:
+                self.request.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+        def _cancel_read_deadline(self) -> None:
+            timer = getattr(self, "_deadline_timer", None)
+            if timer is not None:
+                timer.cancel()
+                self._deadline_timer = None
 
         def do_GET(self) -> None:
             self._handle_request()
@@ -54,9 +84,14 @@ def _handler_for(application: WebApplication) -> type[BaseHTTPRequestHandler]:
         def _handle_request(self) -> None:
             headers, content_length, header_error = self._validated_headers()
             if header_error is not None:
+                self._cancel_read_deadline()
+                if self._read_expired.is_set():
+                    self.close_connection = True
+                    return
                 self._write_response(header_error)
                 return
             body, body_error = self._read_exact_body(content_length)
+            self._cancel_read_deadline()
             if body_error is not None:
                 self._write_response(body_error)
                 return
@@ -136,6 +171,8 @@ def _handler_for(application: WebApplication) -> type[BaseHTTPRequestHandler]:
             try:
                 body = self.rfile.read(content_length)
             except TimeoutError:
+                return None, None
+            if self._read_expired.is_set():
                 return None, None
             if len(body) != content_length:
                 return None, _framing_error()
