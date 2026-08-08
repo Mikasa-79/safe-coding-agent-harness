@@ -498,3 +498,10 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - GREEN：cancel POST 的有效 transport catch 设置独立 `cancelRecoveryPending`；只有当前 generation/session 的后续权威非终态 view 才清除 marker 与 `cancelling`、恢复 pending approval 并启用“重试取消”，终态 view 则直接清 marker 并继续封闭全部动作；正常已投递 cancel 的非终态响应仍保持原 ownership，不提前解锁；
 - 浏览器测试实际提交一次恢复后的 approval，再发起第二次 cancel；证明 max active cancel=1、cancel 持有期间 approval/重复 cancel 不新增请求、cancelled 后 700ms request delta=0。既有布局、焦点、乱序隔离、transport 非权威错误和 server terminal gates 全部保持；
 - GREEN/回归：focused N1 1 passed；assets 10 passed；assets+API 59 passed；完整 pytest 251 passed。未修改 CSS/HTML、N2/N3、M1/M2、Task 7、Task 9、设计源、`REFLECTION.md` 或凭据，等待 scoped re-review。
+
+### Task SP-14：WebUI Task 8 fix round 2 独立批准与控制端收尾（2026-08-08）
+
+- scoped rereview 复验 N1 focused Chrome gate 为 1 passed，并以额外真实 Chrome 探针覆盖失败前未送达恢复、实际 approval、cancel retry、单 active cancel、动作互锁、正常已投递非终态取消锁、旧 generation abort 响应和 terminal 后零请求；所有断言通过且 `errors=[]`；
+- 复审判定 N1 ADDRESSED、无新 Critical/Important，I1–I6 与人工 Option A 双栏合同无回退，Visual/Quality/Task 8 均 APPROVED；N2/N3/M1/M2 保持 deferred Minor，无严重度升级；
+- 控制端使用项目 Python 3.14.3 虚拟环境重新运行完整 pytest：251 passed in 59.80s；系统 Python 3.11 compileall、生产与测试 runner 的 Node syntax、`git diff --check 9fce6fa..ebe9588`、跟踪范围和 `.superpowers` 未跟踪检查均通过；
+- 控制端逐张查看 1280/768/390 截图，确认批准的桌面双栏、移动端 timeline-first 单栏、事件卡堆叠与无可见裁切/错序；Task 8 正式完成，下一项为 Task 9 交付配置。

@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–7 已批准，Task 8 fix round 2 已完成并等待 scoped re-review；不同类型 Agent 冷启动经用户明确豁免
+> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–8 已批准，下一项为 Task 9 交付配置；不同类型 Agent 冷启动经用户明确豁免
 
 ## 1. 计划入口
 
@@ -49,7 +49,7 @@
 | 5 | 已完成 | 单活动会话、审批和后台执行；review round 2 后 150 项完整 pytest 通过 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
 | 6 | 已完成 | 真实/Mock 运行时工厂与工作区隔离；review round 1 修复 credentialed-process 测试隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
-| 8 | fix round 2 待复审 | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，10 项资产测试、251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
+| 8 | 已完成并批准 | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
 | 9 | 待执行 | wheel、Pages 和 GitLab unit-test | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7；最终等 Task 8 |
 | 10 | 待执行 | API 驱动的端到端 Mock 闭环和冷安装 | test_web_integration.py | repair/approval/cancel/failure | Task 8、9 |
 | 11 | 待执行 | 文档、最终评审、PR 和远端证据 | README、docs | 全验证矩阵 | Task 10 |
@@ -162,4 +162,5 @@ main CI after PR #4: PASS
 - 初始 HTML/CSS/JS 和 disabled transition 的 RED/GREEN 保留；fix round 1 新增 non-skippable tracked Chrome regressions，在原提交上得到布局、批准/拒绝焦点、delayed/out-of-order lifecycle、cancel interlock、terminal silence、restart cleanup 与 transport 假终态的确定 RED 后 GREEN；
 - LOCAL 使用 generation + AbortController + single in-flight poll，并在每个 await 后校验 generation/session identity；terminal 仅由 server session view 建立且单调，503/invalid JSON/network error 保持非权威连接错误并可恢复同一 session；
 - fix round 2 以真实 Chrome 确定性复现取消 POST 在投递前 `TypeError`、随后同代同 session 权威 `awaiting_approval` 已恢复但控件仍锁死的 N1 RED；新增 cancel-specific recovery marker，仅在该失败后的有效非终态 session view 释放取消锁，实际 approval 与 cancel retry 均可执行，同时保持 action ownership、generation 隔离与 terminal silence；N2/N3 deferred Minor 未修改；
-- 1280=`292/908` 双栏，899=`292/527`、821=`292/449`，820/769/768/390 单栏，全部无横向 overflow；批准/拒绝后焦点进入可见 status；资产 10 passed、资产+API 59 passed、完整 pytest 251 passed；Task 8 M1/M2、Task 7 M2/M3、Task 9 packaging、设计源、`REFLECTION.md` 与凭据均未修改；下一项为 Task 8 scoped re-review。
+- 1280=`292/908` 双栏，899=`292/527`、821=`292/449`，820/769/768/390 单栏，全部无横向 overflow；批准/拒绝后焦点进入可见 status；资产 10 passed、资产+API 59 passed、完整 pytest 251 passed；
+- 第二轮 scoped re-review 以 tracked gate 与额外真实 Chrome 探针确认 N1 已解决，正常非终态取消 ownership、旧代次隔离和 terminal silence 均保持，无新 Critical/Important，Visual/Quality/Task 8 APPROVED；控制端复验 251 passed、compileall、Node syntax、Task 8 diff/跟踪卫生和三档截图目视均通过；Task 8 M1/M2/N2/N3 保持 deferred Minor，下一项为 Task 9。
