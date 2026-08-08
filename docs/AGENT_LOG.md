@@ -536,3 +536,10 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 最小 GREEN：仅在 `.gitlab-ci.yml` apt install line 加入 `chromium-sandbox`；保留 `--no-install-recommends`、sandboxed Chromium 和 `gosu nobody`，未添加 `--no-sandbox`，未修改 Task 8；focused 节点 `1 passed in 0.01s`，交付文件 `6 passed in 7.25s`；
 - 回归：完整 pytest `257 passed in 65.39s`；deterministic mechanism demo `PASS`；Python 3.11 compileall 通过；
 - 范围与限制：未修改 M1 wheel grep、M2 Browser.close、M3 README 或后续 Task 10；本机无 Docker，未运行 `python:3.11-slim` container/hosted GitLab，因此只声明本地配置与回归证据，Task 9 等待 scoped re-review。
+
+### Task SP-18：WebUI Task 9 fix round 2 独立批准与控制端收尾（2026-08-08）
+
+- scoped rereview 通过 Debian trixie package relationship 与 in-memory removal mutation 确认显式 `chromium-sandbox` 修复有效；focused delivery 为 6 passed，I1 ADDRESSED，无新 Critical/Important，Task 9 APPROVED；
+- 既有 `node`/`chromium` discovery、root apt/pip、non-root `gosu nobody`、HOME/checkout ownership、pytest→demo 顺序及无 `--no-sandbox` 边界保持；M1/M2/M3 无严重度升级并继续 deferred；
+- 控制端用项目 Python 3.14.3 虚拟环境重新运行完整 pytest：257 passed in 67.97s；机制演示 PASS；系统 Python 3.11 compileall、场景重生成 diff、Task 9 range diff、跟踪 `.superpowers`/wheel/build 产物检查均通过；
+- Task 9 仅标记本地打包/交付配置批准；未运行 Docker、GitLab hosted job、Pages deployment 或公网 URL，远端成功仍待人工授权推送后的 Task 11 证据。下一项为 Task 10。

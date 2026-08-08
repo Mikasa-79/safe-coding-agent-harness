@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.3.0 WebUI Task 9 fix round 2 已实现并完成本地验证，等待 scoped re-review；Task 10–11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
+> 当前状态：0.3.0 WebUI Task 1–9 已批准，下一项为 Task 10 端到端集成验证；Task 11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
 
 ## 1. 计划入口
 
@@ -50,7 +50,7 @@
 | 6 | 已完成 | 真实/Mock 运行时工厂与工作区隔离；review round 1 修复 credentialed-process 测试隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 已完成并批准 | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
-| 9 | fix round 1 已实现，待 scoped re-review | 0.3.0 wheel、Pages 和 GitLab unit-test；I1 Node/Chromium runtime provisioning 已修复，本地交付契约 6 passed、完整 pytest 257 passed | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
+| 9 | 已完成并批准（本地配置） | 0.3.0 wheel、Pages 和 GitLab unit-test；两轮复审修复 Node/Chromium/sandbox runtime，控制端完整 pytest 257 passed；远端部署证据待推送后验证 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
 | 10 | 待执行 | API 驱动的端到端 Mock 闭环和冷安装 | test_web_integration.py | repair/approval/cancel/failure | Task 8、9 |
 | 11 | 待执行 | 文档、最终评审、PR 和远端证据 | README、docs | 全验证矩阵 | Task 10 |
 
@@ -192,3 +192,9 @@ main CI after PR #4: PASS
 - 最小 GREEN 只在 apt install line 新增 `chromium-sandbox`，保留 `--no-install-recommends`、non-root `gosu`、未加 `--no-sandbox`，也未触及 Task 8；focused 节点 `1 passed in 0.01s`，完整交付契约 `6 passed in 7.25s`；
 - 回归：完整 pytest `257 passed in 65.39s`，机制演示 `PASS`，Python 3.11 compileall 通过；M1 wheel substring grep、M2 `Browser.close` 波动与 M3 README 版本继续 deferred；
 - 本机仍无 Docker，不能声明 `python:3.11-slim` container 或 GitLab hosted 成功。fix round 2 已完成本地验证，Task 9 继续等待 scoped re-review。
+
+### Task 9 独立批准与控制端收尾（2026-08-08）
+
+- 第二轮 scoped re-review 通过当前 Debian package metadata 与 removal mutation 确认 `chromium-sandbox` 显式安装有效，I1 ADDRESSED，新增 Critical/Important 为 0；Task 9 本地打包与交付配置 APPROVED；
+- 控制端复验完整 pytest `257 passed in 67.97s`、机制演示 `PASS`、Python 3.11 compileall、canonical catalog 无漂移、Task 9 diff/跟踪卫生均通过；
+- M1 wheel shell substring、M2 Browser.close 波动与 M3 README 版本继续 deferred；GitLab hosted、Pages deployment 与公网 URL 必须在人工授权 push/merge 后核验，当前不宣称远端成功；下一项为 Task 10。
