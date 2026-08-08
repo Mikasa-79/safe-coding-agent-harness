@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from safe_harness import web_server
+from safe_harness.web_api import WebResponse
 from safe_harness.web_sessions import SessionView
 
 
@@ -367,6 +368,7 @@ def test_header_and_body_slow_clients_are_disconnected_within_bounded_time(
 def test_drip_header_and_body_cannot_reset_the_absolute_request_deadline(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
     chunks: list[bytes],
 ) -> None:
     monkeypatch.setattr(web_server, "REQUEST_TIMEOUT_SECONDS", 0.2)
@@ -387,9 +389,122 @@ def test_drip_header_and_body_cannot_reset_the_absolute_request_deadline(
             pass
     elapsed = time.monotonic() - started
     _stop_server(server, thread)
+    captured = capsys.readouterr()
 
     assert b" 200 " not in response
     assert elapsed < 0.45
+    assert "Traceback" not in captured.err
+    assert str(Path.cwd()) not in captured.err
+
+
+def test_read_completion_prevents_an_already_running_timer_from_closing_response(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    callback_entered = threading.Event()
+    release_callback = threading.Event()
+    callback_done = threading.Event()
+    cancel_called = threading.Event()
+    dispatch_started = threading.Event()
+
+    class PausedTimer:
+        def __init__(self, interval: float, function: object) -> None:
+            del interval
+            self.daemon = False
+            self._function = function
+            self._thread = threading.Thread(target=self._run, daemon=True)
+
+        def _run(self) -> None:
+            callback_entered.set()
+            assert release_callback.wait(2)
+            self._function()
+            callback_done.set()
+
+        def start(self) -> None:
+            self._thread.start()
+
+        def cancel(self) -> None:
+            cancel_called.set()
+
+        def join(self) -> None:
+            self._thread.join(timeout=2)
+            assert not self._thread.is_alive()
+
+    class BlockingApplication:
+        def handle(self, request: object) -> WebResponse:
+            del request
+            dispatch_started.set()
+            assert callback_done.wait(2)
+            return WebResponse(
+                200,
+                {"Content-Type": "application/json; charset=utf-8"},
+                b'{"mode":"local"}',
+            )
+
+    monkeypatch.setattr(web_server.threading, "Timer", PausedTimer)
+    server = RealThreadingHTTPServer(
+        ("127.0.0.1", 0), web_server._handler_for(BlockingApplication())
+    )
+    server.daemon_threads = True
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    response = b""
+    try:
+        with socket.create_connection(
+            ("127.0.0.1", server.server_port), timeout=2
+        ) as client:
+            client.settimeout(2)
+            assert callback_entered.wait(2)
+            client.sendall(
+                b"GET /api/v1/health HTTP/1.1\r\n"
+                b"Host: localhost\r\nConnection: close\r\n\r\n"
+            )
+            assert cancel_called.wait(2)
+            release_callback.set()
+            assert callback_done.wait(2)
+            while True:
+                chunk = client.recv(4096)
+                if not chunk:
+                    break
+                response += chunk
+    finally:
+        release_callback.set()
+        _stop_server(server, thread)
+
+    assert dispatch_started.is_set()
+    assert b" 200 " in response
+    assert response.endswith(b'{"mode":"local"}')
+
+
+def test_non_deadline_oserror_keeps_socketserver_diagnostics(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class FailingApplication:
+        def handle(self, request: object) -> WebResponse:
+            del request
+            raise OSError("unrelated-transport-diagnostic")
+
+    server = RealThreadingHTTPServer(
+        ("127.0.0.1", 0), web_server._handler_for(FailingApplication())
+    )
+    server.daemon_threads = True
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with socket.create_connection(
+            ("127.0.0.1", server.server_port), timeout=2
+        ) as client:
+            client.settimeout(2)
+            client.sendall(
+                b"GET /api/v1/health HTTP/1.1\r\n"
+                b"Host: localhost\r\nConnection: close\r\n\r\n"
+            )
+            assert client.recv(4096) == b""
+    finally:
+        _stop_server(server, thread)
+    captured = capsys.readouterr()
+
+    assert "Traceback" in captured.err
+    assert "unrelated-transport-diagnostic" in captured.err
 
 
 def test_module_help_exposes_only_fixed_loopback_server_options() -> None:

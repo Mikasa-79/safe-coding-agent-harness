@@ -31,30 +31,51 @@ def _handler_for(application: WebApplication) -> type[BaseHTTPRequestHandler]:
             super().setup()
 
         def handle(self) -> None:
-            self._read_expired = threading.Event()
-            self._read_deadline = time.monotonic() + REQUEST_TIMEOUT_SECONDS
+            self._request_read_lock = threading.Lock()
+            self._request_read_state = "reading"
+            read_deadline = time.monotonic() + REQUEST_TIMEOUT_SECONDS
             self._deadline_timer = threading.Timer(
-                max(0.0, self._read_deadline - time.monotonic()),
+                max(0.0, read_deadline - time.monotonic()),
                 self._expire_request_read,
             )
             self._deadline_timer.daemon = True
             self._deadline_timer.start()
             try:
                 super().handle()
+            except OSError:
+                if not self._request_read_expired():
+                    raise
             finally:
-                self._cancel_read_deadline()
+                self._complete_request_read()
 
         def _expire_request_read(self) -> None:
-            self._read_expired.set()
-            try:
-                self.request.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
+            with self._request_read_lock:
+                if self._request_read_state != "reading":
+                    return
+                self._request_read_state = "expired"
+                try:
+                    self.request.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+
+        def _request_read_expired(self) -> bool:
+            with self._request_read_lock:
+                return self._request_read_state == "expired"
+
+        def _complete_request_read(self) -> bool:
+            with self._request_read_lock:
+                completed = self._request_read_state == "reading"
+                if completed:
+                    self._request_read_state = "complete"
+            self._cancel_read_deadline()
+            return completed
 
         def _cancel_read_deadline(self) -> None:
             timer = getattr(self, "_deadline_timer", None)
             if timer is not None:
                 timer.cancel()
+                if timer is not threading.current_thread():
+                    timer.join()
                 self._deadline_timer = None
 
         def do_GET(self) -> None:
@@ -84,14 +105,15 @@ def _handler_for(application: WebApplication) -> type[BaseHTTPRequestHandler]:
         def _handle_request(self) -> None:
             headers, content_length, header_error = self._validated_headers()
             if header_error is not None:
-                self._cancel_read_deadline()
-                if self._read_expired.is_set():
+                if not self._complete_request_read():
                     self.close_connection = True
                     return
                 self._write_response(header_error)
                 return
             body, body_error = self._read_exact_body(content_length)
-            self._cancel_read_deadline()
+            if not self._complete_request_read():
+                self.close_connection = True
+                return
             if body_error is not None:
                 self._write_response(body_error)
                 return
@@ -171,8 +193,6 @@ def _handler_for(application: WebApplication) -> type[BaseHTTPRequestHandler]:
             try:
                 body = self.rfile.read(content_length)
             except TimeoutError:
-                return None, None
-            if self._read_expired.is_set():
                 return None, None
             if len(body) != content_length:
                 return None, _framing_error()

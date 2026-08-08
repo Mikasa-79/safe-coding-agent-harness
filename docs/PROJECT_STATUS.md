@@ -461,6 +461,12 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - I4：精确 40,010-byte、20,000 层 JSON 的 `RecursionError` 被解析边界收口为固定 400 `invalid_request`，direct 与 socket 路径均不 abort、不回显；
 - I1/I5 无回退，M1/M2/M3 继续 deferred；focused 80 passed，完整 pytest 239 passed，deadline 参数节点连续三轮均通过。
 
+### Task 7 review round 3（2026-08-08）
+
+- I2-R1：单一 lock/state 使读取完成与 deadline expiry 原子二选一；read-complete 赢时 timer callback 永不 shutdown，expiry 赢时 handler 不 dispatch；timer 在 dispatch 前 cancel+join，不把应用执行计入读取预算；
+- I2-R2：仅当同步状态为本 handler 的 `expired` 时抑制 deadline shutdown 引发的 Windows `OSError`，header/body drip 不再输出 traceback 或绝对路径；dispatch 后无关 `OSError` 仍保留标准诊断；
+- 竞态与 Windows deadline 三节点连续五轮通过；focused 82 passed，完整 pytest 241 passed；I1/I3/I4/I5 保持 addressed，M1/M2/M3 继续 deferred。
+
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
 远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。

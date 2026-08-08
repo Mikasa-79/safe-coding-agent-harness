@@ -151,3 +151,4 @@ main CI after PR #4: PASS
 - 静态服务仅允许 `index.html`、`styles.css`、`app.js`、`scenarios.json`，token 只注入 HTML 响应副本；CSP、nosniff、no-referrer 与 cache policy 固定，resolved path 不得逃逸 asset root；
 - focused `tests/test_web_api.py tests/test_web_server.py` 在 review round 1 后为 75 passed，完整 `pytest` 为 234 passed；五项 Important 已按 strict TDD 修复，M1/M2/M3 维持 deferred；未实现 Task 8 前端或 Task 9 package-data；下一优先项为 Task 8。
 - review round 2 继续以 strict TDD 修复三个 blocking Important：absolute monotonic request-read deadline、大小写敏感的 GET/POST/HEAD token、深层 JSON `RecursionError` 固定 400；I1/I5 保持，M1/M2/M3 不扩展；focused 80 passed，完整 pytest 239 passed。
+- review round 3 仅修复 I2 的两个 fix-induced Important：读取完成与 expiry 使用同一 lock/state 原子仲裁并在 dispatch 前同步 timer；仅 deadline-owned Windows `OSError` 静默断连，其他异常继续诊断；竞态/deadline 节点五轮稳定，focused 82 passed，完整 pytest 241 passed，M1/M2/M3 仍 deferred。

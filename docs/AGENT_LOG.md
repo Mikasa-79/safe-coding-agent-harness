@@ -459,3 +459,9 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - I3 RED/GREEN：小写 `get`/`head`/`post` 原本分别返回 200/200/201；应用门禁改为大小写敏感的精确 method token 后三者统一固定 405 JSON，通用未知 method fallback 保留，uppercase HEAD 仍为 200 且 wire body 为空；
 - I4 RED/GREEN：精确 40,010-byte、20,000 层 JSON 在 direct API 抛 `RecursionError` 且 socket 连接中止；JSON parser 对该解析失败作窄捕获后 direct/socket 均返回不回显的固定 400 `invalid_request`；
 - 保留边界：I1/I5 无回退，M1/M2/M3 继续 deferred；focused API/server 80 passed，完整 pytest 239 passed。
+
+#### 独立安全审查修复（round 3，2026-08-08）
+
+- I2-R1 RED/GREEN：确定性 paused-callback 测试让 timer callback 越过等待点、在 expiry 入口前暂停；原实现 read/cancel 后仍被 callback shutdown，虽已进入 dispatch 却得到空 wire response；现在 `reading` 在同一 lock 下原子转为 `complete` 或 `expired`，dispatch 前 cancel+join，read-complete 赢时 callback 只能无副作用退出，expiry 赢时 handler 不 dispatch；
+- I2-R2 RED/GREEN：Windows header/body raw drip 均捕获 `ConnectionAbortedError`/`BrokenPipeError` traceback 与绝对 worktree 路径；handler 外层现在仅在同步状态证明本 handler deadline 已进入 `expired` 时抑制预期 `OSError`，无关 dispatch 后 `OSError` working control 仍保留 socketserver traceback；
+- 稳定性与回归：竞态及两项 Windows deadline 节点连续五轮各 3 passed；API/server focused 82 passed，完整 pytest 241 passed；I1/I3/I4/I5 未回退，M1/M2/M3 未修改。
