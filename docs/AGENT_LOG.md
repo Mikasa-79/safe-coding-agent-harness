@@ -467,3 +467,15 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 稳定性与回归：竞态及两项 Windows deadline 节点连续五轮各 3 passed；API/server focused 82 passed，完整 pytest 241 passed；I1/I3/I4/I5 未回退，M1/M2/M3 未修改。
 - scoped security re-review 3：I2-R1/I2-R2 均判定 `ADDRESSED`，I1/I3/I4/I5 无回退；新增 Critical/Important 为 0，Task 7 审查通过；
 - 控制端复验：完整 pytest 241 passed；Python 3.11 compileall、`git diff --check decbc59..b13d2ec`、tracked `.superpowers` 为空与 clean-tree 检查均通过；M1/M2/M3 继续 deferred。
+
+### Task SP-11：WebUI Task 8 原生双模式前端（2026-08-08）
+
+- 执行边界：仅新增 `web_assets/index.html`、`styles.css`、`app.js` 与 `tests/test_web_assets.py`，同步状态文档；没有修改 Task 7 API、Task 9 package-data/CI、批准设计源、`REFLECTION.md` 或凭据；
+- 视觉合同：完整读取 Task 8 brief、DESIGN、Open Design prototype/process、三档批准截图、Task 4 canonical scenarios 和 Task 7 API contract；采用批准的 OKLCH/token/系统字体/紧凑密度，桌面 task/timeline/approval 三列且 timeline 最宽，768/390 按 timeline/task/approval 堆叠；
+- RED/GREEN 1：HTML test 首先因 `index.html` 缺失得到预期 `FileNotFoundError`；语义化 header/main/aside/section/ol/details/pre/form controls、稳定 IDs、aria-live、原生 dialog 与唯一空 token meta 后节点通过；
+- RED/GREEN 2：CSS test 首先因 `styles.css` 缺失得到预期 `FileNotFoundError`；精确 design tokens、状态文字+符号/形状+边框+颜色、三列/响应式布局、44px 控件、focus-visible 与 reduced-motion 后节点通过；
+- RED/GREEN 3：JS test 首先因 `app.js` 缺失得到预期 `FileNotFoundError`；九个精确函数、相对 endpoint、module-scoped token、安全 textContent 渲染、DEMO/LOCAL 状态机与 Blob 导出后节点通过；
+- 真实行为：Chrome 151/CDP 的 DEMO 测试验证五 ID、单 cursor、ASK 暂停、二次确认/ack、批准/拒绝分支、Blob 导出与零 session API；LOCAL 测试使用真实 loopback server 验证一次性 approval POST、约 500ms `after` cadence、token header、audit GET、暂停 cancel response 时精确 `waiting for current step`、最终 cancelled、多个 API response 无 Key/绝对路径且 console exception 为 0；
+- 目视 RED/GREEN：三档截图目视发现 disabled primary 在状态切换后仍短暂呈 ALLOW 绿色；computed-style 测试以 `False` RED，systematic debugging 证明 target selector 已命中但 160ms transition 产生中间色，disabled 立即切换 surface 后 GREEN；
+- 实际渲染：1280 三列 `260/648/260`，768 单列 `736`，390 单列 `358` 且事件卡 `336`；三档无横向 overflow；真实键盘 Enter/Tab/Space/Escape、dialog 初始/陷阱/返回焦点、可见 focus ring、所有确定性终态、reduced-motion `1e-05s` 均通过；
+- GREEN/回归：`tests/test_web_assets.py` 5 passed；`tests/test_web_assets.py tests/test_web_api.py` 54 passed；完整 pytest 246 passed；下一项为 Task 9。

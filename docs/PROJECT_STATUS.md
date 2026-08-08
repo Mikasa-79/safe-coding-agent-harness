@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-08
-> 当前阶段：0.2.0 Harness 基线稳定；WebUI Task 1–7 已完成；不同类型 Agent 冷启动已由用户明确豁免，下一项为 Task 8（原生双模式前端）
+> 当前阶段：0.2.0 Harness 基线稳定；WebUI Task 1–8 已完成；不同类型 Agent 冷启动已由用户明确豁免，下一项为 Task 9（package-data 与交付配置）
 
 ## 文档维护约定
 
@@ -44,13 +44,14 @@
 | 0.2.0 过程文档 | 已完成 | 旧阶段的 `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 已形成基线；新合规阶段需继续追加或重构 |
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
-| WebUI | 视觉合同已批准 | GitHub Pages DEMO + 本地 LIVE 双模式设计已批准；Task 1 静态原型/设计系统完成，尚无生产实现代码 |
-| WebUI 实施计划 | Task 7 已完成 | 11 个 Task、120+ 个细步骤；冷启动门禁已豁免但未满足，下一项为 Task 8 |
+| WebUI | 生产前端已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；完整 WebUI 仍需 Task 9–11 交付、集成与最终审查 |
+| WebUI 实施计划 | Task 8 已完成 | 11 个 Task、120+ 个细步骤；冷启动门禁已豁免但未满足，下一项为 Task 9 |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
 | WebUI Task 3：安全事件投影 | 已完成 | 浏览器只接收白名单化、脱敏、有界且 JSON 可序列化的事件；审批投影不会泄露 write content |
 | WebUI Task 4：确定性演示场景 | 已完成 | 五个真实 Mock/Harness 场景可重复生成 canonical JSON；独立复审批准，完整测试 127 passed |
 | WebUI Task 5：会话状态机 | 已完成 | 单活动会话、一次性审批、协作取消与后台 worker 生命周期通过两轮独立修复审查；完整测试 150 passed |
 | WebUI Task 7：回环 HTTP API | 已完成 | loopback/token/Host/Origin/JSON/framing/deadline/静态服务边界通过三轮独立安全修复审查；完整测试 241 passed |
+| WebUI Task 8：原生双模式前端 | 已完成 | 三列桌面/768/390 堆叠、DEMO/LOCAL、审批/取消/审计、键盘与 reduced-motion 由真实 Chrome 验证；完整测试 246 passed |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
@@ -298,7 +299,7 @@ finish -> completed
 - [x] 用户选择 Subagent-Driven 执行模式；已开始建立 `.worktrees/` 隔离工作区并启用任务级双阶段评审。
 - [x] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代、人工修改与 1280/768/390 响应式证据，并于 2026-08-06 获用户明确批准。
 - [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。（2026-08-07 用户明确豁免；保持未勾选，不作为完成证据。）
-- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–6 已完成；Task 7 为下一项。）
+- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–8 已完成；Task 9 为下一项。）
 - [ ] 发布 GitHub Pages，提供无需 Key 的公开 DEMO URL。
 
 ### P0：课程通用强制缺口
@@ -469,6 +470,16 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - 竞态与 Windows deadline 三节点连续五轮通过；focused 82 passed，完整 pytest 241 passed；I1/I3/I4/I5 保持 addressed，M1/M2/M3 继续 deferred。
 - 第三次 scoped security re-review 判定 I2-R1/I2-R2 均为 `ADDRESSED`，I1/I3/I4/I5 无回退，新增 Critical/Important 为 0，Task 7 获得批准；
 - 控制端重新运行完整 pytest：241 passed；Python 3.11 compileall、`git diff --check decbc59..b13d2ec` 和 tracked `.superpowers` 空检查均通过，工作树干净；M1/M2/M3 继续交最终整分支审查。
+
+## 15. WebUI Task 8 验证（2026-08-08）
+
+- 新增无构建 `index.html`、`styles.css` 与 `app.js`：时间线在 DOM 与视觉层级中优先，桌面为 task/timeline/approval 三列，768px 及以下按 timeline/task/approval 堆叠，390px 事件改为时间/序号在上、卡片在下；
+- 精确采用批准的 OKLCH、字体、间距、圆角、focus-ring 与 reduced-motion token；ALLOW/ASK/DENY 同时使用文字、符号/形状、边框和颜色，disabled 主操作立即退回中性 surface，不短暂保留可执行绿色；
+- DEMO 只读取 canonical `scenarios.json`，验证 version 1 与五个固定 ID，以单一内存 cursor 支持播放/暂停/单步/重启/速度及人工审批分支，不调用 session API、工具或 LLM；
+- LOCAL 只使用相对 API 与响应注入的 module-scoped token，请求头固定为 `X-Safe-Harness-Token`；real/scripted 请求体、500ms `after` 游标轮询、终态停止、一次性 approval_id、取消等待和版本化 audit 导出均由真实 loopback 浏览器测试覆盖；
+- HTML/CSS/JS 三个 brief 契约分别观察到预期缺文件 RED 后 GREEN；目视发现 disabled 过渡仍短暂呈绿色，以真实 computed-style RED 定位 transition 根因并修复；资产测试最终 5 passed，资产+Task 7 API 54 passed，完整 pytest 246 passed；
+- Chrome 151/CDP 实测 1280 为 `260px 648px 260px` 三列，768 为 `736px` 单列，390 为 `358px` 单列/`336px` 事件卡；三档 `scrollWidth == clientWidth == innerWidth` 且 overflow 列表为空；键盘 Enter/Tab/Space/Escape、确认焦点/陷阱/返回、审计导出、所有确定性终态与 reduced-motion `1e-05s` 均通过，console exception 为 0；
+- `index.html` 只提交一个 well-formed 空 `safe-harness-token` meta，满足 Task 7 响应注入前提；未修改 `web_api.py`，Task 7 deferred M2/M3 未扩大；未修改 Task 9 packaging、设计源、`REFLECTION.md` 或凭据；下一项为 Task 9。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 

@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–7 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 8
+> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–8 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 9
 
 ## 1. 计划入口
 
@@ -49,7 +49,7 @@
 | 5 | 已完成 | 单活动会话、审批和后台执行；review round 2 后 150 项完整 pytest 通过 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
 | 6 | 已完成 | 真实/Mock 运行时工厂与工作区隔离；review round 1 修复 credentialed-process 测试隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
-| 8 | 待执行 | 原生双模式前端 | web_assets/index.html、styles.css、app.js | test_web_assets.py | Task 1、4、7 |
+| 8 | 已完成 | 原生双模式前端；5 项资产与真实浏览器测试、246 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py | Task 1、4、7 |
 | 9 | 待执行 | wheel、Pages 和 GitLab unit-test | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7；最终等 Task 8 |
 | 10 | 待执行 | API 驱动的端到端 Mock 闭环和冷安装 | test_web_integration.py | repair/approval/cancel/failure | Task 8、9 |
 | 11 | 待执行 | 文档、最终评审、PR 和远端证据 | README、docs | 全验证矩阵 | Task 10 |
@@ -153,3 +153,11 @@ main CI after PR #4: PASS
 - review round 2 继续以 strict TDD 修复三个 blocking Important：absolute monotonic request-read deadline、大小写敏感的 GET/POST/HEAD token、深层 JSON `RecursionError` 固定 400；I1/I5 保持，M1/M2/M3 不扩展；focused 80 passed，完整 pytest 239 passed。
 - review round 3 仅修复 I2 的两个 fix-induced Important：读取完成与 expiry 使用同一 lock/state 原子仲裁并在 dispatch 前同步 timer；仅 deadline-owned Windows `OSError` 静默断连，其他异常继续诊断；竞态/deadline 节点五轮稳定，focused 82 passed，完整 pytest 241 passed，M1/M2/M3 仍 deferred。
 - 第三次 scoped security re-review 已批准：I2-R1/I2-R2 均解决，I1/I3/I4/I5 无回退，无新 Critical/Important；控制端复验 241 passed、Python 3.11 compileall、Task 7 范围 diff 与 `.superpowers` 产品跟踪检查通过；下一项为 Task 8。
+
+## 13. WebUI Task 8 验证（2026-08-08）
+
+- 原生 HTML/CSS/JS 实现批准的 restrained dark developer-tool 方向；执行时间线保持最强层级，桌面三列、768/390 单列堆叠、状态多重编码、focus-visible 和 reduced-motion 均与设计合同一致；
+- DEMO 验证 version 1 与五个确定性场景，单 cursor 播放在 human-approval 暂停并选择批准/拒绝分支；LOCAL 使用相对 API、请求头 token、real/scripted 精确 payload、500ms `after` 轮询、一次性审批、协作取消与 audit；
+- 所有动态事件只用 `document.createElement`/`textContent` 渲染；无 `innerHTML`、`localStorage`、外部 URL、框架、npm 或 CDN；token 仅在 module scope 读取，提交源保持唯一空 meta；
+- brief 的 HTML/CSS/JS focused RED/GREEN 均完成；真实 Chrome 的 DEMO/LOCAL 行为回归覆盖审批、取消等待、游标、token、审计、网络响应泄漏和 console；disabled 颜色过渡另经真实浏览器 RED/GREEN 修复；
+- 1280/768/390 三档无横向溢出，键盘确认流、所有演示终态和 reduced-motion 均通过；资产 5 passed、资产+API 54 passed、完整 pytest 246 passed；Task 7 M2/M3、Task 9 packaging、设计源、`REFLECTION.md` 与凭据均未修改；下一项为 Task 9。
