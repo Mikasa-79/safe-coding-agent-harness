@@ -382,3 +382,12 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 范围：仅修改 Task 4 测试、模块/生成器说明与三份状态文档；没有修改运行语义、`pyproject.toml`、Task 5+、设计工件、`REFLECTION.md` 或凭据。
 - 独立 scoped re-review：I3/I4 均判定 `ADDRESSED`；I1/I2 按用户选择的 A 方案判定 `RESOLVED BY HUMAN SCOPE RULING`；新增 Critical/Important 为 0，Task 4 获得批准；
 - 控制端复验：完整 `pytest` 为 127 passed；fresh generator 与提交 JSON 逐字节一致（SHA-256 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`、CR 0、单一末尾 LF）；机制演示、compileall 与 `git diff --check 57b2171..11fa7b3` 均通过。
+
+### Task SP-08：WebUI Task 5 线程安全会话状态机（2026-08-08）
+
+- 执行边界：仅在 `feature/webui` 隔离 worktree 中新增 runtime 协议、会话管理器及其离线测试；没有实现 Task 6+，没有修改设计工件、`REFLECTION.md`、凭据、`pyproject.toml` 或 Task 9 package-data；
+- TDD RED：快乐路径首先因缺少 `safe_harness.web_sessions` 导入失败；running 与 awaiting_approval 的活动冲突均以 `DID NOT RAISE SessionConflict` 失败；第 21 条终态记录以最旧记录仍可访问失败；审批投影以缺少 `approval_required` 失败，批准/拒绝以 `NotImplementedError` 失败；取消以缺少 `SessionManager.cancel` 失败；worker 异常以状态仍为 running 且线程异常警告失败；终态清理以零次 close 失败；
+- 超时负向证明：暂时移除已写入的 `worker.is_alive()` 分支后，`wait` 测试以 `DID NOT RAISE TimeoutError` 失败，恢复后通过；
+- 自审 RED：安全 error 事件因缺少 trace 失败；cursor 读取因浅拷贝允许外部篡改内部工具 data 失败；分别增加安全 trace 与深拷贝后通过；
+- 实现：`RLock` 保护全部共享字段，活动检查/插入原子化；每次执行使用 daemon worker，协作取消使用 `Event`；一次性审批 ID 在 Harness 调用前失效；事件安全投影后连续编号；终态 runtime 恰好关闭一次，等待审批不关闭；
+- GREEN/回归：`tests/test_web_sessions.py` 为 13 passed；完整 `pytest` 为 140 passed；后续仍需 Task 6 提供真实/脚本 runtime factory，Task 7 才接入 HTTP API。

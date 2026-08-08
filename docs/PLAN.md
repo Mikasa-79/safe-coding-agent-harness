@@ -46,7 +46,7 @@
 | 2 | 已完成 | Harness 协作式取消；52 项完整 pytest 通过 | models.py、agent.py | test_web_cancellation.py | Task 1 + 豁免记录提交 |
 | 3 | 已完成 | 安全 Web 事件投影；round 3 审查修复后 117 项完整 pytest 通过 | web_events.py | test_web_events.py | Task 1 + 豁免记录提交 |
 | 4 | 已完成 | 五个真实 Mock 场景与确定性 JSON；review round 1 后 127 项完整 pytest 通过 | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
-| 5 | 下一项 | 单活动会话、审批和后台执行 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
+| 5 | 已完成 | 单活动会话、审批和后台执行；140 项完整 pytest 通过 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
 | 6 | 待执行 | 真实/Mock 运行时工厂与工作区隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 待执行 | 回环 HTTP API、请求令牌和静态服务 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 待执行 | 原生双模式前端 | web_assets/index.html、styles.css、app.js | test_web_assets.py | Task 1、4、7 |

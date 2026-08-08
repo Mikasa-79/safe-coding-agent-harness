@@ -391,6 +391,16 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - 独立 scoped re-review 判定 I3/I4 均已解决、I1/I2 按用户选择的 A 方案完成范围裁决，新增 Critical/Important 均为 0；
 - 控制端重新运行完整 `pytest`：127 passed；生成文件与提交 JSON 逐字节相等，SHA-256 均为 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`，且无 CR、恰好一个末尾 LF；机制演示、compileall 与任务范围 `git diff --check` 均通过。
 
+## 12. WebUI Task 5 验证（2026-08-08）
+
+- 新增 `RuntimeHandle`/`RuntimeFactory` 边界，以及用 `RLock`、`Event` 和 daemon worker 实现的内存 `SessionManager`；
+- 单活动会话检查与记录插入保持原子性；running/awaiting_approval 均视为活动态，终态历史严格保留最近 20 条；
+- 一次性 `approval_id` 在调用 Harness 前失效；正确批准仅执行一次工具并后台续跑，拒绝直接进入终态；
+- running 取消设置协作式事件，awaiting_approval 通过 Harness 立即取消；worker 异常只投影异常类与固定安全消息，不发布异常文本或 traceback；
+- runtime 仅在终态关闭；等待审批时保持开放，cursor 事件连续编号且返回深拷贝；
+- `tests/test_web_sessions.py`：13 passed；完整 `pytest`：140 passed；
+- 未实现 Task 6+，未修改设计工件、`REFLECTION.md`、凭据、`pyproject.toml` 或 Task 9 package-data 责任；下一优先项为 Task 6 runtime factory。
+
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
 远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。
