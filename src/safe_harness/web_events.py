@@ -1,6 +1,7 @@
 """Safe, bounded projections of Harness events for browser consumers."""
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
@@ -28,6 +29,9 @@ _TOOL_OUTPUT_FIELDS = frozenset({"stdout", "stderr"})
 _TOOL_INTEGER_FIELDS = frozenset({"exit_code"})
 _TOOL_BOOLEAN_FIELDS = frozenset({"stdout_truncated", "stderr_truncated", "truncated"})
 _COMMAND_BOUNDARY_CHARS = frozenset("'\"=:(),<;[{|&>")
+_OUTPUT_PATH_TERMINATORS = frozenset("`'\"<>|;,)]}")
+_ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+_SAFE_WEB_URL_RE = re.compile(r"https?://[^\s\x1b]+", re.IGNORECASE)
 
 
 def _safe_text(value: str) -> str:
@@ -64,16 +68,71 @@ def _safe_command(value: str) -> str:
 
 def _safe_output(value: str) -> str:
     safe_value = _safe_text(value)
-    lines: list[str] = []
-    for line in safe_value.splitlines(keepends=True):
-        content = line.rstrip("\r\n")
-        ending = line[len(content):]
-        path_start = _absolute_path_start(content)
-        if path_start is None:
-            lines.append(line)
-        else:
-            lines.append(f"{content[:path_start]}[REDACTED]{ending}")
-    return "".join(lines)[:MAX_WEB_TEXT_CHARS]
+    return _redact_output_paths(safe_value)[:MAX_WEB_TEXT_CHARS]
+
+
+def _redact_output_paths(value: str) -> str:
+    projected: list[str] = []
+    unchanged_start = 0
+    index = 0
+    previous_visible: str | None = None
+    after_ansi = False
+    while index < len(value):
+        ansi = _ANSI_CSI_RE.match(value, index)
+        if ansi is not None:
+            index = ansi.end()
+            after_ansi = True
+            continue
+
+        boundary = after_ansi or _is_output_boundary(previous_visible)
+        safe_url = _SAFE_WEB_URL_RE.match(value, index) if boundary else None
+        if safe_url is not None:
+            previous_visible = value[safe_url.end() - 1]
+            index = safe_url.end()
+            after_ansi = False
+            continue
+
+        if boundary and _starts_absolute_output_path(value, index):
+            path_end = _output_path_end(value, index)
+            projected.extend((value[unchanged_start:index], "[REDACTED]"))
+            unchanged_start = path_end
+            index = path_end
+            previous_visible = "]"
+            after_ansi = False
+            continue
+
+        previous_visible = value[index]
+        index += 1
+        after_ansi = False
+
+    projected.append(value[unchanged_start:])
+    return "".join(projected)
+
+
+def _is_output_boundary(previous_visible: str | None) -> bool:
+    return (
+        previous_visible is None
+        or previous_visible.isspace()
+        or not (previous_visible.isalnum() or previous_visible in "._-")
+    )
+
+
+def _starts_absolute_output_path(value: str, index: int) -> bool:
+    character = value[index]
+    return character in {"/", "\\"} or (
+        character.isascii()
+        and character.isalpha()
+        and value[index + 1:index + 3] in {":/", ":\\"}
+    )
+
+
+def _output_path_end(value: str, start: int) -> int:
+    index = start
+    while index < len(value):
+        if value[index] in "\r\n\x1b" or value[index] in _OUTPUT_PATH_TERMINATORS:
+            break
+        index += 1
+    return index
 
 
 def _contains_absolute_command_path(value: str) -> bool:

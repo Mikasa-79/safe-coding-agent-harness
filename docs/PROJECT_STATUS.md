@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-08
-> 当前阶段：0.3.0 WebUI Task 1–9 已批准；Task 10 fix round 1 已解决两项 Important 并完成本地验证，等待 scoped re-review；Task 11 尚待执行；不同类型 Agent 冷启动已由用户明确豁免
+> 当前阶段：0.3.0 WebUI Task 1–9 已批准；Task 10 fix round 1 复审确认 I2 已解决、I1 仍开放，fix round 2 已按 RED/GREEN 修复并完成本地验证，等待第二次 scoped re-review；Task 11 尚待执行；不同类型 Agent 冷启动已由用户明确豁免
 
 ## 文档维护约定
 
@@ -44,8 +44,8 @@
 | 0.2.0 过程文档 | 已完成 | 旧阶段的 `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 已形成基线；新合规阶段需继续追加或重构 |
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
-| WebUI | 前端、本地交付与集成覆盖已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；Task 10 初审的 runtime-path 投影与 worker cleanup 同步问题已在 fix round 1 修复，仍需 scoped re-review 和 Task 11 最终审查/远端证据 |
-| WebUI 实施计划 | Task 10 fix round 1 完成，待 scoped re-review | 11 个 Task、120+ 个细步骤；Task 1–9 已批准，Task 10 fix round 1 最终完整 pytest 268 passed，Task 11 尚待执行 |
+| WebUI | 前端、本地交付与集成覆盖已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；Task 10 I2 cleanup 同步已获 scoped re-review 接受，I1 的 ANSI/标点前缀路径绕过与 HTTPS 误删已在 fix round 2 修复，仍需第二次 scoped re-review 和 Task 11 最终审查/远端证据 |
+| WebUI 实施计划 | Task 10 fix round 2 完成，待第二次 scoped re-review | 11 个 Task、120+ 个细步骤；Task 1–9 已批准，Task 10 fix round 2 最终完整 pytest 276 passed，Task 11 尚待执行 |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
 | WebUI Task 3：安全事件投影 | 已完成 | 浏览器只接收白名单化、脱敏、有界且 JSON 可序列化的事件；审批投影不会泄露 write content |
 | WebUI Task 4：确定性演示场景 | 已完成 | 五个真实 Mock/Harness 场景可重复生成 canonical JSON；独立复审批准，完整测试 127 passed |
@@ -53,7 +53,7 @@
 | WebUI Task 7：回环 HTTP API | 已完成 | loopback/token/Host/Origin/JSON/framing/deadline/静态服务边界通过三轮独立安全修复审查；完整测试 241 passed |
 | WebUI Task 8：原生双模式前端 | 已完成并批准 | 人工裁定的双栏与确定焦点保持；LOCAL 取消投递失败由权威 session view 恢复 approval/cancel retry，并由 non-skippable Chrome gate 覆盖 ownership、代次隔离和单调终态；第二轮复审批准，控制端完整测试 251 passed |
 | WebUI Task 9：打包与交付配置 | 已完成并批准（本地配置） | 0.3.0 wheel/Pages 已配置；GitLab `unit-test` 显式安装 Node/Chromium/Chromium sandbox 并以 non-root 执行 non-skippable browser suite；第二轮复审批准，控制端 257 passed；hosted/container/Pages 部署证据仍待推送后验证 |
-| WebUI Task 10：本地端到端闭环 | fix round 1 已完成，待 scoped re-review | 真实 API repair 输出不再投影 isolated runtime 绝对路径；所有集成终态/待审批观察均经 `SessionManager.wait` 有界 join，cancel/failure 明确验证无存活 worker；focused integration 6 passed、相关套件 99 passed、完整 pytest 268 passed |
+| WebUI Task 10：本地端到端闭环 | fix round 2 已完成，待第二次 scoped re-review | stdout/stderr 使用独立输出扫描器，覆盖 ANSI、反引号、`#` 前缀及 POSIX/drive/rooted/UNC 路径，同时保留 HTTPS、相对路径、ANSI 安全文本、CRLF、秘密脱敏与 8000 字符上限；I2 cleanup join 保持；integration 6 passed、相关套件 107 passed、完整 pytest 276 passed |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
@@ -301,7 +301,7 @@ finish -> completed
 - [x] 用户选择 Subagent-Driven 执行模式；已开始建立 `.worktrees/` 隔离工作区并启用任务级双阶段评审。
 - [x] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代、人工修改与 1280/768/390 响应式证据，并于 2026-08-06 获用户明确批准。
 - [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。（2026-08-07 用户明确豁免；保持未勾选，不作为完成证据。）
-- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–9 已批准；Task 10 fix round 1 已完成、待 scoped re-review；Task 11 尚待执行。）
+- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–9 已批准；Task 10 fix round 2 已完成、待第二次 scoped re-review；Task 11 尚待执行。）
 - [ ] 发布 GitHub Pages，提供无需 Key 的公开 DEMO URL。
 
 ### P0：课程通用强制缺口
@@ -537,7 +537,15 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - I1 integration RED：在真实鉴权 repair 流中提取 stdout/stderr 的 `rootdir:`，用 `PurePosixPath`/`PureWindowsPath` 分类而不依赖用户名；baseline 两个值均为随机 runtime 绝对路径，节点 `1 failed`。projection RED：Windows/POSIX/UNC 的 stdout/stderr 四例全部保留路径，`4 failed`；
 - I1 最小 GREEN：仅在 `WebEventProjector` 工具输出分支逐行查找既有绝对路径边界，保留安全前缀、相对路径行及换行，只将命中位置至行尾替换为 `[REDACTED]`；stdout/stderr 共用中央函数，其他字符串字段不变。额外 bounded RED 证明替换可把 8000 字符扩为 8009，最终再施加 `MAX_WEB_TEXT_CHARS` 后恢复确定性上限；
 - I2 deterministic RED：fake runtime 的 close 在 Event barrier 阻塞；terminal API poll 返回时 `SessionManager.wait` 尚未调用，节点以 `wait_called=False` 失败。GREEN 让 terminal poll 与 awaiting-approval poll 在同一单调 deadline 内调用 manager `wait`/join，核对 settled status，并确认该 session 命名 worker 不存活；cancel/failure 在 exactly-once close 断言旁再次核对 no-worker；未修改 production lifecycle ordering；
-- 验证：关键七节点 7 passed；`tests/test_web_events.py tests/test_web_sessions.py tests/test_web_integration.py` 为 99 passed；focused integration 为 6 passed；最终精确树完整 pytest 为 `268 passed in 70.09s`。Task 10 fix round 1 本地实现完成，等待 scoped re-review。
+- 验证：关键七节点 7 passed；`tests/test_web_events.py tests/test_web_sessions.py tests/test_web_integration.py` 为 99 passed；focused integration 为 6 passed；最终精确树完整 pytest 为 `268 passed in 70.09s`。随后 scoped re-review 判定 I2 ADDRESSED；I1 因 ANSI、反引号和 `#` 前缀仍可绕过而保持 Important OPEN，并记录 HTTPS 被误投影为 `https:[REDACTED]` 的 fix-induced Minor。
+
+## 19. WebUI Task 10 独立审查修复 round 2（2026-08-08）
+
+- round 1 scoped re-review：I2 cleanup 同步已接受且本轮不改；I1 仍开放，因为 `\x1b[31m/home/...`、反引号包裹 `/home/...`、`#/home/...` 与 ANSI+UNC 会原样投影。新增紧耦合 Minor 为安全 URL `downloaded https://example.com/packages/tool.whl` 被误删成 `https:[REDACTED]`；
+- RED：四个 reviewer probe 全部泄露、HTTPS 保留断言失败，安全 ANSI/相对路径 working control 通过；混合多路径、CRLF、秘密和 URL 合同也失败，合计 `6 failed, 1 passed`。根因是 round 1 的 `_safe_output` 复用了 command token boundary，ANSI 的可见边界和任意输出标点未建模，同时把 URL scheme 后的 `//` 当成绝对路径；
+- GREEN：stdout/stderr 改用专用 display-stream scanner；ANSI CSI 原样保留并作为格式边界，HTTP(S) token 原样保留，POSIX、drive、rooted 与 UNC 路径在行/显式 wrapper 边界内替换为 `[REDACTED]`。安全前后文、反引号/`#`/ANSI reset、相对路径、CRLF 与秘密脱敏均保留，替换后仍最终强制 `MAX_WEB_TEXT_CHARS=8000`；command-target scanner 未修改；
+- mutation/adversarial 证据：临时移除 ANSI 边界时为 `1 failed, 4 passed`；临时移除 URL exemption 时为 `2 failed, 1 passed`；临时移除反引号终止符时为 `2 failed, 4 passed`。三处均恢复，随后 reviewer/adversarial/command/I2 cleanup gate 为 `42 passed`；
+- 验证：`tests/test_web_events.py tests/test_web_sessions.py tests/test_web_integration.py` 为 `107 passed in 3.23s`；integration 为 `6 passed in 1.10s`；最终精确树 pytest 为 `276 passed in 90.23s`；deterministic mechanism demo PASS、Python 3.11 compileall 通过、canonical catalog 重生成 diff 为空。Task 10 fix round 2 本地实现完成，等待第二次 scoped re-review；原 distinctive write-payload Minor 继续 deferred，Task 11 与远端动作未执行。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 

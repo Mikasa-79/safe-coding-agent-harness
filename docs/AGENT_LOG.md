@@ -565,3 +565,12 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - I2 deterministic RED/GREEN：runtime close 由 Event barrier 阻塞时，baseline terminal poll 返回且 `wait_called=False`；helper 现于同一单调 deadline 内调用 manager wait/join、核对 settled status、断言命名 worker 不存活，awaiting approval 也先 join initial worker。cancel/failure 在 close 次数旁显式重复 no-worker 断言；未修改 production lifecycle ordering；
 - focused 回归：关键七节点 7 passed；`tests/test_web_events.py tests/test_web_sessions.py tests/test_web_integration.py` 为 99 passed；integration 为 6 passed；最终精确树 full pytest `268 passed in 70.09s`；
 - 状态：fix round 1 本地实现完成，等待 scoped re-review。未修改 Minor、SessionManager production、设计源、`REFLECTION.md`、凭据、CI 或 Task 11；未执行或声明任何远端动作。
+
+### Task SP-21：WebUI Task 10 review fix round 2/5（2026-08-08）
+
+- scoped rereview：I2 cleanup 判定 ADDRESSED，本轮保持其 bounded wait/no-worker 合同；I1 仍为 Important OPEN，reviewer 精确证明 ANSI、反引号、`#` 与 ANSI+UNC 前缀可绕过 round 1 command-style boundary；另发现安全 HTTPS 被投影为 `https:[REDACTED]` 的 fix-induced Minor；
+- TDD RED：四个 reviewer leak probes、HTTPS 保留和混合多路径/CRLF/secret 合同在 baseline `0b60bb7` 上为 `6 failed, 1 passed`；安全 ANSI/相对路径 working control 直接通过。根因定位为 `_safe_output` 错误复用 `_absolute_path_start`；
+- GREEN：仅修改中央 `web_events.py` 的 stdout/stderr 路径投影，新增独立 display-stream scanner；保留 ANSI CSI、HTTP(S)、相对路径、wrapper、前后文、CRLF 与秘密脱敏，绝对 POSIX/drive/rooted/UNC span 替换为 `[REDACTED]`，最后继续限制 8000 字符；command-target 行为与 SessionManager production 均未改；
+- mutation/adversarial：临时删除 ANSI boundary 为 `1 failed, 4 passed`，删除 URL exemption 为 `2 failed, 1 passed`，删除 backtick terminator 为 `2 failed, 4 passed`；均立即恢复，fresh reviewer/adversarial/command/I2 cleanup gate 为 `42 passed`；
+- 验证：相关 projection/session/integration `107 passed in 3.23s`，integration `6 passed in 1.10s`，最终精确树 `276 passed in 90.23s`；deterministic mechanism demo PASS、Python 3.11 compileall exit 0、catalog regenerate/no-diff exit 0；
+- 状态：fix round 2 本地实现完成，等待第二次 scoped re-review。原 distinctive write-payload Minor 继续 deferred；未修改 I2 production lifecycle、设计源、`REFLECTION.md`、凭据、CI、demo 或 Task 11，未执行远端动作。

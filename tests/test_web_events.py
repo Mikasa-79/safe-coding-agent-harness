@@ -167,6 +167,87 @@ def test_project_event_redacts_absolute_path_suffixes_in_tool_output(
     )
 
 
+@pytest.mark.parametrize(("field", "unsafe_output", "expected_output"), [
+    (
+        "stdout",
+        "\x1b[31m/home/alice/work/tool.py\x1b[0m",
+        "\x1b[31m[REDACTED]\x1b[0m",
+    ),
+    (
+        "stderr",
+        "`/home/alice/work/tool.py`",
+        "`[REDACTED]`",
+    ),
+    (
+        "stdout",
+        "#/home/alice/work/tool.py",
+        "#[REDACTED]",
+    ),
+    (
+        "stderr",
+        "\x1b[31m\\\\server\\share\\tool.py\x1b[0m",
+        "\x1b[31m[REDACTED]\x1b[0m",
+    ),
+    (
+        "stdout",
+        "trace\x1b[31m/home/alice/work/tool.py\x1b[0m",
+        "trace\x1b[31m[REDACTED]\x1b[0m",
+    ),
+])
+def test_project_event_redacts_reviewer_path_probes_in_tool_output(
+    field: str,
+    unsafe_output: str,
+    expected_output: str,
+) -> None:
+    projected = project_event({
+        "event": "tool_result",
+        "data": {field: unsafe_output},
+    })
+
+    assert projected["data"][field] == expected_output
+
+
+@pytest.mark.parametrize("safe_output", [
+    "downloaded https://example.com/packages/tool.whl",
+    "\x1b[32mPASS\x1b[0m relative tests/test_app.py",
+])
+def test_project_event_preserves_safe_urls_relative_paths_and_ansi_text(
+    safe_output: str,
+) -> None:
+    projected = project_event({
+        "event": "tool_result",
+        "data": {"stdout": safe_output},
+    })
+
+    assert projected["data"]["stdout"] == safe_output
+
+
+def test_project_event_redacts_multiple_wrapped_paths_without_flattening_output() -> None:
+    secret = "sk-not-a-real-secret-123456789"
+    output = (
+        "\x1b[32mPASS\x1b[0m relative tests/test_ok.py\r\n"
+        "trace: \x1b[31m/home/alice/work/test_bad.py\x1b[0m\r\n"
+        "artifacts: `/home/alice/build/a.whl`; `C:\\Users\\alice\\build\\b.whl`\r\n"
+        "report: #\\\\server\\share\\reports\\failure.txt\r\n"
+        "downloaded https://example.com/packages/tool.whl\r\n"
+        f"token={secret}\r\n"
+    )
+
+    projected = project_event({
+        "event": "tool_result",
+        "data": {"stderr": output},
+    })
+
+    assert projected["data"]["stderr"] == (
+        "\x1b[32mPASS\x1b[0m relative tests/test_ok.py\r\n"
+        "trace: \x1b[31m[REDACTED]\x1b[0m\r\n"
+        "artifacts: `[REDACTED]`; `[REDACTED]`\r\n"
+        "report: #[REDACTED]\r\n"
+        "downloaded https://example.com/packages/tool.whl\r\n"
+        "token=[REDACTED]\r\n"
+    )
+
+
 def test_projected_output_path_redaction_remains_bounded() -> None:
     projected = project_event({
         "event": "tool_result",

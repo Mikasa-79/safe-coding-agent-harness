@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.3.0 WebUI Task 1–9 已批准；Task 10 fix round 1 已解决两项 Important 并完成本地验证，等待 scoped re-review；Task 11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
+> 当前状态：0.3.0 WebUI Task 1–9 已批准；Task 10 fix round 1 复审确认 I2 已解决、I1 仍开放，fix round 2 已按 RED/GREEN 修复并完成本地验证，等待第二次 scoped re-review；Task 11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
 
 ## 1. 计划入口
 
@@ -51,7 +51,7 @@
 | 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 已完成并批准 | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
 | 9 | 已完成并批准（本地配置） | 0.3.0 wheel、Pages 和 GitLab unit-test；两轮复审修复 Node/Chromium/sandbox runtime，控制端完整 pytest 257 passed；远端部署证据待推送后验证 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
-| 10 | fix round 1 已完成，待 scoped re-review | API 驱动闭环、中央 runtime-path 安全投影与 worker cleanup join；focused 6 passed、相关 99 passed、完整 pytest 268 passed | test_web_integration.py、test_web_events.py、web_events.py | 初始 characterization 后，review I1/I2 均有 genuine RED/GREEN | Task 8、9 |
+| 10 | fix round 2 已完成，待第二次 scoped re-review | API 驱动闭环、专用 stdout/stderr runtime-path scanner 与 worker cleanup join；integration 6 passed、相关 107 passed、完整 pytest 276 passed | test_web_integration.py、test_web_events.py、web_events.py | 初始 characterization；I2 已复审接受；I1 两轮 genuine RED/GREEN | Task 8、9 |
 | 11 | 待执行 | 文档、最终评审、PR 和远端证据 | README、docs | 全验证矩阵 | Task 10 |
 
 Task 2 与 Task 3 可在独立 worktree 中并行；其余任务按依赖顺序推进。正式执行前必须调用 superpowers:using-git-worktrees。
@@ -213,4 +213,12 @@ main CI after PR #4: PASS
 - I1：真实 repair regression 从实际 stdout/stderr 提取 `rootdir:` 并跨平台识别绝对路径，baseline 两次 pytest 均泄露随机 isolated runtime path；中央 projector 现在对 stdout/stderr 逐行保留安全前缀与相对行、仅替换绝对路径后缀，并在替换后再次强制 8000 字符上限；
 - I2：Event barrier 证明 terminal API view 可先于 runtime close；integration poll helper 现在在原单调 deadline 内调用 `SessionManager.wait`，核对 settled status 与无存活 session worker。awaiting approval 也先 join initial worker；cancel/failure 的 close/no-worker 断言已同步；production lifecycle 顺序未改；
 - RED/GREEN：I1 真实 integration 为 `1 failed -> passed`，stdout/stderr 投影为 `4 failed -> passed`，replacement-bound 为 `8009 != 8000 -> passed`；I2 cleanup barrier 为 `wait_called=False -> passed`；关键节点 7 passed，相关 projection/session/integration 99 passed，focused integration 6 passed；
-- 完整回归：最终精确树 pytest `268 passed in 70.09s`；初审 Minor（distinctive write payload string 断言）按 scope deferred，等待 scoped re-review。
+- 完整回归：最终精确树 pytest `268 passed in 70.09s`；初审 Minor（distinctive write payload string 断言）按 scope deferred。scoped re-review 判定 I2 ADDRESSED；I1 因 ANSI/反引号/`#` 前缀绕过保持 Important OPEN，并新增安全 HTTPS 被误删的 fix-induced Minor。
+
+## 17. WebUI Task 10 review fix round 2（2026-08-08）
+
+- 复审输入：保持 I2 的 bounded `SessionManager.wait`/no-worker 证明不变；I1 必须覆盖 `\x1b[31m/home/...`、反引号包裹路径、`#/home/...` 与 ANSI+UNC，并修复 `https://example.com/packages/tool.whl` 误删；
+- RED：reviewer probes、URL 与混合多路径/CRLF/秘密边界在 round 1 production 上为 `6 failed, 1 passed`。根因是任意 tool output 错误复用 command boundary scanner；
+- GREEN：新增 stdout/stderr 专用 stream scanner，ANSI CSI 保持且形成格式边界，HTTP(S) URL 保持，绝对 POSIX/Windows/UNC 路径只在 display delimiter/换行范围内替换；相对路径、安全 ANSI 文本、秘密脱敏、原换行与最终 8000 字符上限保持；command scanner 无改动；
+- 负向证明：移除 ANSI boundary、URL exemption、反引号 terminator 三个临时 mutation 分别产生 `1 failed`、`2 failed`、`2 failed`，恢复后 adversarial/command/I2 gate `42 passed`；
+- 完整回归：相关 projection/session/integration `107 passed in 3.23s`，integration `6 passed in 1.10s`，最终精确树 pytest `276 passed in 90.23s`；机制演示、Python 3.11 compileall 与 catalog regenerate/no-diff 均通过。Task 10 等待第二次 scoped re-review，Task 11 不提前执行。
