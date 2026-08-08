@@ -433,6 +433,8 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - 修复 Important I1：所有依赖测试 env file 的 settings 路径显式清理 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 与 `LLM_MODEL` 进程覆盖，credentialed process 不再改变测试结论；
 - 审查污染命令先稳定复现两项 False/True 差异，修复后两节点 2 passed，污染环境下整个 runtime 测试 9 passed；
 - production 语义无变更；M1/M2 作为 Minor 留在最终审查清单，本轮不扩大范围。
+- scoped re-review 判定 I1 为 `ADDRESSED`，污染环境下 runtime 测试 9 passed，production diff 为空，新增 Critical/Important 为 0；
+- 控制端复验：污染环境 9 passed、完整 pytest 159 passed、Python 3.11 compileall 与 `git diff --check db2f371..12e65f9` 均通过，工作树干净；M1/M2 继续作为 deferred Minor 交最终整分支审查。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 

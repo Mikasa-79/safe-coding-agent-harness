@@ -139,3 +139,5 @@ main CI after PR #4: PASS
 - session observer 与 AuditLogWriter 接收独立事件副本，异常仍由 AgentHarness 的既有 observer 隔离边界处理；
 - `tests/test_web_runtime.py tests/test_web_sessions.py` 为 32 passed，完整 pytest 为 159 passed；Task 7 仍未开始。
 - review round 1 仅修测试隔离：三项 LLM 进程变量显式 neutralize，污染环境下 runtime 测试 9 passed；production 不变，M1/M2 留待最终审查清单。
+- scoped re-review 批准 I1 修复且无新 Critical/Important；控制端复验污染环境 9 passed、完整 pytest 159 passed、Python 3.11 compileall 和 Task 6 范围 diff 检查通过；M1/M2 作为 deferred Minor 交最终整分支审查。
+- 下一优先项：Task 7，回环 HTTP API、请求令牌和静态服务。

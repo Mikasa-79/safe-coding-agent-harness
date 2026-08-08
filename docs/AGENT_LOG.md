@@ -428,3 +428,5 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 最小测试修复：使用 `monkeypatch.delenv(..., raising=False)` 显式清理三项变量，并覆盖所有实际从测试 env file 加载 settings 的路径；production 零修改；
 - 污染 GREEN：两项审查节点 `2 passed`，整个 `tests/test_web_runtime.py` 为 `9 passed`；
 - 范围：仅修 I1；M1/M2 保留在 controller 最终审查清单，不扩大实现或测试范围。
+- scoped re-review：I1 判定 `ADDRESSED`；污染环境 runtime 测试 9 passed，production diff 为空，新增 Critical/Important 为 0；
+- 控制端复验：污染环境 9 passed、完整 pytest 159 passed；Python 3.11 compileall、Task 6 范围 diff 检查与 clean-tree 检查通过；M1/M2 继续作为 deferred Minor 供最终整分支审查分级。
