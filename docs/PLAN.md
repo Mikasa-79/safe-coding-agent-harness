@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–4 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 5
+> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–5 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 6
 
 ## 1. 计划入口
 
@@ -123,3 +123,10 @@ main CI after PR #4: PASS
 - package-data 配置与 installed-wheel resource 验证仍严格归 Task 9，Task 4 不修改 `pyproject.toml`；
 - review round 1 后 focused tests 为 11 passed，完整 `pytest` 为 127 passed；Task 5 仍为下一项。
 - 独立 scoped re-review 已批准：I3/I4 均为 `ADDRESSED`，I1/I2 按用户选择的 A 方案完成范围裁决，新增 Critical/Important 为 0；控制端复验 127 passed，canonical JSON 字节、机制演示、compileall 和任务范围 diff 检查均通过。
+
+## 10. WebUI Task 5 验证（2026-08-08）
+
+- 线程安全会话状态机支持单活动会话、一次性审批、协作取消、事件游标、20 条终态保留和后台 worker 生命周期；
+- 两轮独立修复审查解决审批锁/取消边界、worker 启动失败事务、close 异常视图一致性以及 readiness/failed 原子发布竞态；
+- 最终 scoped re-review 判定全部 Important 已解决且无新 Critical/Important；控制端复验完整 pytest 150 passed，compileall 与 Task 5 范围 diff 检查通过；
+- 下一优先项：Task 6，真实/Mock 运行时工厂与工作区隔离。

@@ -408,3 +408,5 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - TDD RED：`test_wait_during_continuation_start_failure_never_returns_running_without_worker` 不使用 sleep，以 `expected failed, got running` 失败；
 - 最小修复：保留 worker/gate 身份检查；start 失败时先清 worker，再完成失败投影与 terminal cleanup，最后才 set 捕获的 readiness gate；waiter 因而只能看到 started worker 或最终 failed；
 - GREEN/回归：新节点 1 passed；I2 相关 7 nodes passed；Task 5 为 23 passed；完整 pytest 为 150 passed；close exactly once、安全失败投影、one-active、一次性审批与协作取消语义保持不变。
+- scoped re-review 2：I2 判定 `ADDRESSED`，I1/I3 无回退；修复 diff 新增 Critical/Important 为 0，Task 5 独立审查通过；
+- 控制端复验：完整 pytest 150 passed；`compileall -q src tests demos` 与 `git diff --check d2e5fbd..8f6fc72` 均通过，工作树干净。
