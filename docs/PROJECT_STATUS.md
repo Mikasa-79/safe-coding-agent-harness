@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-08
-> 当前阶段：0.2.0 Harness 基线稳定；WebUI Task 1–6 已完成；不同类型 Agent 冷启动已由用户明确豁免，下一项为 Task 7（回环 HTTP API 与静态服务）
+> 当前阶段：0.2.0 Harness 基线稳定；WebUI Task 1–7 已完成；不同类型 Agent 冷启动已由用户明确豁免，下一项为 Task 8（原生双模式前端）
 
 ## 文档维护约定
 
@@ -45,11 +45,12 @@
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
 | WebUI | 视觉合同已批准 | GitHub Pages DEMO + 本地 LIVE 双模式设计已批准；Task 1 静态原型/设计系统完成，尚无生产实现代码 |
-| WebUI 实施计划 | Task 6 已完成 | 11 个 Task、120+ 个细步骤；冷启动门禁已豁免但未满足，下一项为 Task 7 |
+| WebUI 实施计划 | Task 7 已完成 | 11 个 Task、120+ 个细步骤；冷启动门禁已豁免但未满足，下一项为 Task 8 |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
 | WebUI Task 3：安全事件投影 | 已完成 | 浏览器只接收白名单化、脱敏、有界且 JSON 可序列化的事件；审批投影不会泄露 write content |
 | WebUI Task 4：确定性演示场景 | 已完成 | 五个真实 Mock/Harness 场景可重复生成 canonical JSON；独立复审批准，完整测试 127 passed |
 | WebUI Task 5：会话状态机 | 已完成 | 单活动会话、一次性审批、协作取消与后台 worker 生命周期通过两轮独立修复审查；完整测试 150 passed |
+| WebUI Task 7：回环 HTTP API | 已完成 | loopback/token/Host/Origin/JSON/framing/deadline/静态服务边界通过三轮独立安全修复审查；完整测试 241 passed |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
@@ -466,6 +467,8 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - I2-R1：单一 lock/state 使读取完成与 deadline expiry 原子二选一；read-complete 赢时 timer callback 永不 shutdown，expiry 赢时 handler 不 dispatch；timer 在 dispatch 前 cancel+join，不把应用执行计入读取预算；
 - I2-R2：仅当同步状态为本 handler 的 `expired` 时抑制 deadline shutdown 引发的 Windows `OSError`，header/body drip 不再输出 traceback 或绝对路径；dispatch 后无关 `OSError` 仍保留标准诊断；
 - 竞态与 Windows deadline 三节点连续五轮通过；focused 82 passed，完整 pytest 241 passed；I1/I3/I4/I5 保持 addressed，M1/M2/M3 继续 deferred。
+- 第三次 scoped security re-review 判定 I2-R1/I2-R2 均为 `ADDRESSED`，I1/I3/I4/I5 无回退，新增 Critical/Important 为 0，Task 7 获得批准；
+- 控制端重新运行完整 pytest：241 passed；Python 3.11 compileall、`git diff --check decbc59..b13d2ec` 和 tracked `.superpowers` 空检查均通过，工作树干净；M1/M2/M3 继续交最终整分支审查。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 

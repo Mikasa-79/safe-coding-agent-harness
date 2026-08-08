@@ -152,3 +152,4 @@ main CI after PR #4: PASS
 - focused `tests/test_web_api.py tests/test_web_server.py` 在 review round 1 后为 75 passed，完整 `pytest` 为 234 passed；五项 Important 已按 strict TDD 修复，M1/M2/M3 维持 deferred；未实现 Task 8 前端或 Task 9 package-data；下一优先项为 Task 8。
 - review round 2 继续以 strict TDD 修复三个 blocking Important：absolute monotonic request-read deadline、大小写敏感的 GET/POST/HEAD token、深层 JSON `RecursionError` 固定 400；I1/I5 保持，M1/M2/M3 不扩展；focused 80 passed，完整 pytest 239 passed。
 - review round 3 仅修复 I2 的两个 fix-induced Important：读取完成与 expiry 使用同一 lock/state 原子仲裁并在 dispatch 前同步 timer；仅 deadline-owned Windows `OSError` 静默断连，其他异常继续诊断；竞态/deadline 节点五轮稳定，focused 82 passed，完整 pytest 241 passed，M1/M2/M3 仍 deferred。
+- 第三次 scoped security re-review 已批准：I2-R1/I2-R2 均解决，I1/I3/I4/I5 无回退，无新 Critical/Important；控制端复验 241 passed、Python 3.11 compileall、Task 7 范围 diff 与 `.superpowers` 产品跟踪检查通过；下一项为 Task 8。
