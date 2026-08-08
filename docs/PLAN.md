@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.3.0 WebUI Task 9 fix round 1 已实现并完成本地验证，等待 scoped re-review；Task 10–11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
+> 当前状态：0.3.0 WebUI Task 9 fix round 2 已实现并完成本地验证，等待 scoped re-review；Task 10–11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
 
 ## 1. 计划入口
 
@@ -184,3 +184,11 @@ main CI after PR #4: PASS
 - 既有 Chromium runner 没有 `--no-sandbox`，因此 job 不以 root 执行浏览器测试：root 完成依赖安装后，准备/chown 临时 HOME 与 checkout，再用 `gosu nobody` 依次运行完整 `python -m pytest -q` 和 deterministic demo；没有修改或跳过 Task 8 gate；
 - 回归：完整 pytest `257 passed in 67.71s`，机制演示 `PASS`，Python 3.11 compileall 通过；workflow 仍无项目凭据、真实 LLM 或应用网络调用；
 - 本机没有 Docker，无法执行 `python:3.11-slim` 容器；GitLab hosted/container 成功仍未验证且不得宣称。fix round 1 只作为 I1 实现证据，Task 9 继续等待 scoped re-review。
+
+### Task 9 review fix round 2（2026-08-08）
+
+- 第一轮 scoped re-review 确认 Node/Chromium、non-root HOME/checkout、`gosu nobody` 和执行顺序均已解决，但保留一个 blocking Important I1：Debian 将 Chromium sandbox 作为独立 `chromium-sandbox` 推荐包，而 job 使用 `--no-install-recommends`，所以原安装集合不能保证现有 sandboxed browser runner 可启动；
+- strict TDD：先强化既有 GitLab runtime contract，要求显式安装 `chromium-sandbox`；原 `4f06134` 精确以 `missing explicit browser runtime packages: ['chromium-sandbox']` RED（`1 failed in 0.11s`）；
+- 最小 GREEN 只在 apt install line 新增 `chromium-sandbox`，保留 `--no-install-recommends`、non-root `gosu`、未加 `--no-sandbox`，也未触及 Task 8；focused 节点 `1 passed in 0.01s`，完整交付契约 `6 passed in 7.25s`；
+- 回归：完整 pytest `257 passed in 65.39s`，机制演示 `PASS`，Python 3.11 compileall 通过；M1 wheel substring grep、M2 `Browser.close` 波动与 M3 README 版本继续 deferred；
+- 本机仍无 Docker，不能声明 `python:3.11-slim` container 或 GitLab hosted 成功。fix round 2 已完成本地验证，Task 9 继续等待 scoped re-review。

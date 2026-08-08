@@ -175,7 +175,12 @@ def test_gitlab_unit_test_provisions_browser_runtimes_before_pytest() -> None:
         "GitLab unit-test must provision Node and Chromium before full pytest"
     )
     installed_packages = set(install_lines[0].split())
-    assert {"nodejs", "chromium", "gosu"} <= installed_packages
+    required_packages = {"nodejs", "chromium", "chromium-sandbox", "gosu"}
+    missing_packages = required_packages - installed_packages
+    assert not missing_packages, (
+        "GitLab unit-test is missing explicit browser runtime packages: "
+        f"{sorted(missing_packages)}"
+    )
     for required in (
         "apt-get update",
         "rm -rf /var/lib/apt/lists/*",

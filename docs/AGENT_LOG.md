@@ -528,3 +528,11 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - runtime-path 检查：现有 Python discovery 精确包含 `chromium`，Node discovery 使用 `shutil.which("node")`；未修改 Task 8、未 skip/xfail 浏览器测试、未加入凭据/真实 LLM/应用网络；
 - 回归：完整 pytest 257 passed in 67.71s；deterministic mechanism demo `PASS`；Python 3.11 compileall 通过；
 - 限制：本机无 Docker，无法实际拉起 `python:3.11-slim` 或声称 GitLab hosted 成功；Task 9 fix round 1 等待 scoped re-review，Task 10 仍未开始。
+
+### Task SP-17：WebUI Task 9 review fix round 2/5（2026-08-08）
+
+- review reception：完整读取第一轮 scoped re-review 与 ledger；确认唯一残余 I1 成立——Debian `chromium` 只推荐独立 `chromium-sandbox`，而 `--no-install-recommends` 会排除推荐包；既有 Node/Chromium、non-root HOME/ownership、`gosu` 与 pytest→demo 顺序均保持批准，M1/M2/M3 继续 deferred；
+- strict RED：先强化 `test_gitlab_unit_test_provisions_browser_runtimes_before_pytest` 的显式 package-set contract；原 `4f06134` 得到 `missing explicit browser runtime packages: ['chromium-sandbox']`，`1 failed in 0.11s`；
+- 最小 GREEN：仅在 `.gitlab-ci.yml` apt install line 加入 `chromium-sandbox`；保留 `--no-install-recommends`、sandboxed Chromium 和 `gosu nobody`，未添加 `--no-sandbox`，未修改 Task 8；focused 节点 `1 passed in 0.01s`，交付文件 `6 passed in 7.25s`；
+- 回归：完整 pytest `257 passed in 65.39s`；deterministic mechanism demo `PASS`；Python 3.11 compileall 通过；
+- 范围与限制：未修改 M1 wheel grep、M2 Browser.close、M3 README 或后续 Task 10；本机无 Docker，未运行 `python:3.11-slim` container/hosted GitLab，因此只声明本地配置与回归证据，Task 9 等待 scoped re-review。
