@@ -505,3 +505,16 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 复审判定 N1 ADDRESSED、无新 Critical/Important，I1–I6 与人工 Option A 双栏合同无回退，Visual/Quality/Task 8 均 APPROVED；N2/N3/M1/M2 保持 deferred Minor，无严重度升级；
 - 控制端使用项目 Python 3.14.3 虚拟环境重新运行完整 pytest：251 passed in 59.80s；系统 Python 3.11 compileall、生产与测试 runner 的 Node syntax、`git diff --check 9fce6fa..ebe9588`、跟踪范围和 `.superpowers` 未跟踪检查均通过；
 - 控制端逐张查看 1280/768/390 截图，确认批准的桌面双栏、移动端 timeline-first 单栏、事件卡堆叠与无可见裁切/错序；Task 8 正式完成，下一项为 Task 9 交付配置。
+
+### Task SP-15：WebUI Task 9 打包与交付配置（2026-08-08）
+
+- 执行边界：仅修改包版本/entry point/package data、三份 CI workflow、交付契约测试与状态文档；未修改 Task 8 UI/API、设计源、`REFLECTION.md`、凭据或后续 Task 10–11；
+- packaging RED：`test_web_assets_and_version_are_installed` 在 baseline 以 actual `0.2.0` 对 expected `0.3.0` 失败；实际 wheel test 以 `safe_coding_agent_harness-0.2.0-py3-none-any.whl` 对 expected 0.3.0 失败；
+- packaging GREEN：版本改为 0.3.0，保留 `safe-harness` 并新增 `safe-harness-web`，四类共享资产成为 package data；交付测试真实 build/open/install wheel，使用 no-index target 与 import-path 断言排除 source-tree 假阳性；
+- test 调试：第一次 `--no-build-isolation` build 因环境 setuptools 65.5 低于 build-system `>=68` 而无法加载 backend；按计划改用标准 `pip wheel . --no-deps` PEP 517 isolation。METADATA 使用规范 CRLF，测试从错误的 LF-only substring 改为 `splitlines()` 精确字段检查，production 无需修改；
+- CI RED/GREEN：缺 GitLab 配置先失败；只增加 `unit-test` 后同一测试只因 Pages 缺失失败；Tests workflow 独立因无 wheel list 失败。Pages、GitLab 与 wheel asset gate 最小实现后完整交付文件 5 passed；
+- pipeline 合同：GitLab `unit-test` 运行 pytest/demo；Pages 固定 checkout/setup/configure majors 与 upload/deploy v5，在 pytest/demo/catalog regenerate/diff 后只上传 `src/safe_harness/web_assets`；Tests build 后列出 archive 并以 `grep -F` 对四个精确路径逐项失败；无 secrets、真实 LLM 或应用网络调用；
+- artifact：clean 0.3.0 wheel 为 51,213 bytes，SHA-256 `C739221055C5FCFA431A41ACC133E6D13E6BBD3AEB74A4EF8C640CCF7E3DD81E`，四项资产与两个 console scripts 均存在；Python 3.11 `-S` 隔离 no-index install/resource/CLI help smoke 通过并清理临时目录；
+- 验证：catalog 重生成 diff 为空且 SHA-256 保持 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`；机制演示 `PASS`；交付契约 5 passed；最终精确树完整 pytest 256 passed in 80.85s；Python 3.11 compileall 通过；
+- 基线波动：production edit 前完整 pytest 首次得到 250 passed、1 failed，Task 8 Node 在最终 `Browser.close` 报 exit 13 / unsettled top-level await；focused 立即重跑为 1 passed，最终全套也未复现。本任务未修改该 runner，并把波动保留给独立评审；
+- 状态：实现者本地验证完成但 Task 9 仍待独立规格/质量评审；尚无 GitLab hosted job、GitHub Pages deployment 或公网 URL 通过记录，不能声称已发布。

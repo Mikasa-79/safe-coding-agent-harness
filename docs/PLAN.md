@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–8 已批准，下一项为 Task 9 交付配置；不同类型 Agent 冷启动经用户明确豁免
+> 当前状态：0.3.0 WebUI 交付配置已实现并完成本地验证，Task 9 等待独立评审；Task 10–11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
 
 ## 1. 计划入口
 
@@ -50,7 +50,7 @@
 | 6 | 已完成 | 真实/Mock 运行时工厂与工作区隔离；review round 1 修复 credentialed-process 测试隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 已完成并批准 | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
-| 9 | 待执行 | wheel、Pages 和 GitLab unit-test | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7；最终等 Task 8 |
+| 9 | 已实现，待独立评审 | 0.3.0 wheel、Pages 和 GitLab unit-test；本地交付契约 5 passed、完整 pytest 256 passed | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
 | 10 | 待执行 | API 驱动的端到端 Mock 闭环和冷安装 | test_web_integration.py | repair/approval/cancel/failure | Task 8、9 |
 | 11 | 待执行 | 文档、最终评审、PR 和远端证据 | README、docs | 全验证矩阵 | Task 10 |
 
@@ -164,3 +164,14 @@ main CI after PR #4: PASS
 - fix round 2 以真实 Chrome 确定性复现取消 POST 在投递前 `TypeError`、随后同代同 session 权威 `awaiting_approval` 已恢复但控件仍锁死的 N1 RED；新增 cancel-specific recovery marker，仅在该失败后的有效非终态 session view 释放取消锁，实际 approval 与 cancel retry 均可执行，同时保持 action ownership、generation 隔离与 terminal silence；N2/N3 deferred Minor 未修改；
 - 1280=`292/908` 双栏，899=`292/527`、821=`292/449`，820/769/768/390 单栏，全部无横向 overflow；批准/拒绝后焦点进入可见 status；资产 10 passed、资产+API 59 passed、完整 pytest 251 passed；
 - 第二轮 scoped re-review 以 tracked gate 与额外真实 Chrome 探针确认 N1 已解决，正常非终态取消 ownership、旧代次隔离和 terminal silence 均保持，无新 Critical/Important，Visual/Quality/Task 8 APPROVED；控制端复验 251 passed、compileall、Node syntax、Task 8 diff/跟踪卫生和三档截图目视均通过；Task 8 M1/M2/N2/N3 保持 deferred Minor，下一项为 Task 9。
+
+## 14. WebUI Task 9 交付配置验证（2026-08-08）
+
+- package version 已更新为 `0.3.0`，保留 `safe-harness` 并新增 `safe-harness-web = safe_harness.web_server:main`；四类 `web_assets` 扩展名均显式声明为 package data；
+- `tests/test_delivery_config.py` 不只读取 source tree：它实际构建 wheel、检查四个精确 archive path 与两个 console entry、使用 `--no-index --target` 安装，再从隔离 target 导入版本和资源；
+- strict TDD 记录包括 source version `0.2.0` RED、实际 `0.2.0` wheel 名 RED、缺少 GitLab 配置 RED、GitLab-only 后缺少 Pages RED，以及既有 GitHub tests workflow 缺 wheel 资产检查 RED；最终交付契约 `5 passed`；
+- 新增 GitLab `unit-test` job；Pages 在测试、机制演示、确定性 catalog 重生成与 `git diff --exit-code` 后，只上传共享 `src/safe_harness/web_assets`，并采用计划指定的 action majors；既有 Tests workflow 在构建后列出 wheel 并逐项失败检查四个资产；
+- clean wheel 为 `safe_coding_agent_harness-0.3.0-py3-none-any.whl`（51,213 bytes，SHA-256 `C739221055C5FCFA431A41ACC133E6D13E6BBD3AEB74A4EF8C640CCF7E3DD81E`）；Python 3.11 `-S` 的隔离 no-index 安装、资源读取与 Web CLI help 均通过；
+- catalog 重生成无 diff，SHA-256 保持 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`；机制演示 `PASS`，最终精确树完整 pytest `256 passed in 80.85s`，Python 3.11 compileall 通过；
+- 初始 pre-edit 全套基线出现一次 Node `Browser.close` unsettled top-level await（250 passed、1 failed）；立即 focused 重跑通过，Task 9 完成后全套通过，未修改 Task 8。该非复现波动如实保留供独立评审；
+- 当前仅声明“已实现并完成本地验证”：尚无 GitLab hosted job、GitHub Pages deployment 或公网 URL 通过记录，Task 9 必须先经独立规格/质量评审，再进入 Task 10。

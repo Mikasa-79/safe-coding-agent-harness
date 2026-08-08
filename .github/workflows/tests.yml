@@ -34,3 +34,15 @@ jobs:
 
       - name: Build distributable wheel
         run: python -m pip wheel . --no-deps --wheel-dir dist
+
+      - name: Verify Web assets in wheel
+        shell: bash
+        run: |
+          python -m zipfile -l dist/*.whl | tee wheel-contents.txt
+          for asset in \
+            safe_harness/web_assets/index.html \
+            safe_harness/web_assets/styles.css \
+            safe_harness/web_assets/app.js \
+            safe_harness/web_assets/scenarios.json; do
+            grep -F -- "$asset" wheel-contents.txt
+          done

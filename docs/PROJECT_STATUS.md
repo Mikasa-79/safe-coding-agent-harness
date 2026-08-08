@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-08
-> 当前阶段：0.2.0 Harness 基线稳定；WebUI Task 1–8 已批准，下一项为 Task 9 交付配置；不同类型 Agent 冷启动已由用户明确豁免
+> 当前阶段：0.3.0 WebUI 交付配置已实现并完成本地验证，Task 9 等待独立评审；Task 10–11 尚待执行；不同类型 Agent 冷启动已由用户明确豁免
 
 ## 文档维护约定
 
@@ -44,19 +44,20 @@
 | 0.2.0 过程文档 | 已完成 | 旧阶段的 `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 已形成基线；新合规阶段需继续追加或重构 |
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
-| WebUI | 生产前端已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；完整 WebUI 仍需 Task 9–11 交付、集成与最终审查 |
-| WebUI 实施计划 | Task 1–8 已批准 | 11 个 Task、120+ 个细步骤；Task 8 经两轮修复与独立 scoped re-review 批准，下一项为 Task 9 交付配置 |
+| WebUI | 前端与本地交付配置已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；0.3.0 wheel/Pages/GitLab 配置已本地验证，仍需 Task 9 独立评审、Task 10–11 集成与最终审查 |
+| WebUI 实施计划 | Task 1–8 已批准，Task 9 待评审 | 11 个 Task、120+ 个细步骤；Task 9 本地交付契约 5 passed、完整 pytest 256 passed，尚未获得独立批准 |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
 | WebUI Task 3：安全事件投影 | 已完成 | 浏览器只接收白名单化、脱敏、有界且 JSON 可序列化的事件；审批投影不会泄露 write content |
 | WebUI Task 4：确定性演示场景 | 已完成 | 五个真实 Mock/Harness 场景可重复生成 canonical JSON；独立复审批准，完整测试 127 passed |
 | WebUI Task 5：会话状态机 | 已完成 | 单活动会话、一次性审批、协作取消与后台 worker 生命周期通过两轮独立修复审查；完整测试 150 passed |
 | WebUI Task 7：回环 HTTP API | 已完成 | loopback/token/Host/Origin/JSON/framing/deadline/静态服务边界通过三轮独立安全修复审查；完整测试 241 passed |
 | WebUI Task 8：原生双模式前端 | 已完成并批准 | 人工裁定的双栏与确定焦点保持；LOCAL 取消投递失败由权威 session view 恢复 approval/cancel retry，并由 non-skippable Chrome gate 覆盖 ownership、代次隔离和单调终态；第二轮复审批准，控制端完整测试 251 passed |
+| WebUI Task 9：打包与交付配置 | 已实现，待独立评审 | 0.3.0 wheel 包含四项共享资产和两个 CLI；GitLab `unit-test`、Pages 与 GitHub wheel-asset gate 已配置；本地 256 passed，尚无 hosted deployment 证据 |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
-| 正式分发 | 部分完成 | wheel 可构建和冷启动，但尚未发布到正式包索引 |
-| 课程 CI 补充 | 未完成 | GitHub Actions 已有；仍需 `.gitlab-ci.yml` 中名为 `unit-test` 的 job |
+| 正式分发 | 部分完成 | 0.3.0 wheel 已构建并通过隔离 no-index 安装，但尚未发布到正式包索引 |
+| 课程 CI 补充 | 已配置，待托管验证 | `.gitlab-ci.yml` 已包含 `unit-test`；GitHub Tests 与 Pages workflow 已强化，但尚无本次远端运行/部署通过记录 |
 
 ## 3. 已完成的主要实现
 
@@ -282,9 +283,9 @@ finish -> completed
 3. 冷启动已在 MSYS2 Python 3.14.3 上通过，但尚未人工覆盖标准 Windows Python；Linux/Python 3.11 由 CI 覆盖。
 4. 课程通用要求现以未跟踪文件 `通用要求.md` 提供，尚未决定是否归档进仓库 `docs`；不得擅自提交或丢弃。
 5. 当前 `.env.local` 是明文文件，不满足课程要求的操作系统安全凭据存储、隐藏录入、状态、更新与清除流程。
-6. wheel 已能构建和干净安装，但尚未发布到正式包索引；README 也尚未覆盖目标机器上的安全 Key 配置。
-7. GitHub Actions 已通过，但课程清单还要求 `.gitlab-ci.yml` 的 `unit-test` job。
-8. WebUI 生产实现和 GitHub Pages URL 尚未完成；不同类型 Agent 冷启动经用户豁免但仍未满足课程过程要求；Open Design Task 1 过程证据已完成并获批。
+6. 0.3.0 wheel 已能构建和隔离 no-index 安装，但尚未发布到正式包索引；README 也尚未覆盖目标机器上的安全 Key 配置。
+7. `.gitlab-ci.yml` 的 `unit-test`、GitHub Tests wheel gate 与 Pages workflow 已配置，但尚无本次 hosted CI/deployment 通过记录。
+8. WebUI 生产实现与本地交付配置已完成，但 GitHub Pages 公网 URL 尚未产生；不同类型 Agent 冷启动经用户豁免但仍未满足课程过程要求。
 9. 最终 REFLECTION 必须由学生本人撰写；现有文档需要按课程字数和学术规范重新处理。
 
 ## 6. 待完成任务与优先级
@@ -299,14 +300,14 @@ finish -> completed
 - [x] 用户选择 Subagent-Driven 执行模式；已开始建立 `.worktrees/` 隔离工作区并启用任务级双阶段评审。
 - [x] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代、人工修改与 1280/768/390 响应式证据，并于 2026-08-06 获用户明确批准。
 - [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。（2026-08-07 用户明确豁免；保持未勾选，不作为完成证据。）
-- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–8 已批准；Task 9–11 尚待执行。）
+- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–8 已批准；Task 9 已实现、待独立评审；Task 10–11 尚待执行。）
 - [ ] 发布 GitHub Pages，提供无需 Key 的公开 DEMO URL。
 
 ### P0：课程通用强制缺口
 
 - [ ] 单独设计并实现操作系统安全凭据存储、隐藏录入、状态、更新和清除。
 - [ ] 选择并完成正式包分发，验证从发布产物冷启动。
-- [ ] 增加 `.gitlab-ci.yml`，包含名为 `unit-test` 的 job，并保留通过记录。
+- [ ] 增加 `.gitlab-ci.yml`，包含名为 `unit-test` 的 job，并保留通过记录。（配置已增加；尚无 GitLab hosted 通过记录。）
 - [ ] 由学生本人完成 1500–2500 字 `REFLECTION.md`，AI 辅助范围须如实标注。
 
 ### P0：最终机制成立所必需
@@ -483,6 +484,18 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - Chrome 151/CDP 实测 1280 为 `292px 908px` 双栏/事件 `78px 786px`，768 为 `736px` 单栏/事件 `78px 614px`，390 为 `358px` 单栏/`336px` 事件卡；另由 tracked gate 精确覆盖 899/821/820/769 边界且全部无横向 overflow；批准/拒绝后焦点均转移到可见 `status-output`；资产 10 passed、资产+Task 7 API 59 passed、完整 pytest 251 passed；
 - 第二轮 scoped re-review 以真实 Chrome 复验失败取消恢复、重试互斥、正常非终态取消锁、旧代次隔离与 terminal silence，判定 N1 已解决、无新 Critical/Important，Visual/Quality/Task 8 均 APPROVED；N2/N3/M1/M2 继续作为 deferred Minor；
 - 控制端重新运行完整 pytest：251 passed in 59.80s；Python 3.11 compileall、两个 Node syntax check、`git diff --check 9fce6fa..ebe9588`、跟踪范围与三档截图目视均通过。`index.html` 只提交一个 well-formed 空 `safe-harness-token` meta；未修改 Task 9 packaging、设计源、`REFLECTION.md` 或凭据；下一项为 Task 9。
+
+## 16. WebUI Task 9 验证（2026-08-08）
+
+- 将包版本更新为 `0.3.0`，保留 `safe-harness` 并新增 `safe-harness-web`；显式将 `web_assets/*.html`、`*.css`、`*.js`、`*.json` 纳入 wheel；
+- 新增的交付测试实际构建并打开 wheel，检查四个精确资产路径、版本和两个 entry point；随后 `--no-index --target` 隔离安装，并从该 target 读取资源，解决 Task 4 延后的 package-data / installed-artifact finding；
+- packaging RED：source version 为 `0.2.0`；实际 wheel RED：产物名为 `safe_coding_agent_harness-0.2.0-py3-none-any.whl`；最小 metadata 实现后 source/resource/CLI/wheel/install 三项 GREEN；
+- CI RED 依次为缺少 `.gitlab-ci.yml`、GitLab-only 后缺少 Pages、现有 Tests workflow 缺 wheel listing；修正断言顺序并完成 mutation proof 后，最终 `tests/test_delivery_config.py` 为 `5 passed in 7.91s`；
+- GitLab job 名固定为 `unit-test` 并只运行安装、离线 pytest 与确定性机制演示；Pages 在同样验证及 canonical catalog diff 后只上传共享 asset root；Tests workflow 在 wheel build 后列出并逐项查验四个资产；配置不引用项目 secret；
+- clean wheel：`safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,213 bytes，SHA-256 `C739221055C5FCFA431A41ACC133E6D13E6BBD3AEB74A4EF8C640CCF7E3DD81E`；四项资产均位于 `safe_harness/web_assets/`；
+- Python 3.11 `-S`、no-index target smoke 证明导入来自隔离安装目录，版本/四项资源/CLI help 全部通过；catalog 重生成无 diff且 SHA-256 保持 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`；机制演示 `PASS`；
+- 最终精确树完整 pytest 为 `256 passed in 80.85s`，Python 3.11 compileall 通过。pre-edit 基线曾出现一次 Task 8 Node 在 `Browser.close` 的 exit 13 / unsettled top-level await（250 passed、1 failed），focused 重跑立即通过且两次最终全套均未复现；没有为隐藏该波动而修改 Task 8；
+- 本节只记录实现者本地证据。Task 9 仍等待独立规格/质量评审；GitLab hosted `unit-test`、Pages deployment 和公网 URL 均无通过证据，不得描述为已发布。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
