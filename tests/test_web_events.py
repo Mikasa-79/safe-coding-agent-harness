@@ -128,6 +128,55 @@ def test_project_event_projects_the_complete_tool_data_allowlist() -> None:
     }
 
 
+@pytest.mark.parametrize(("field", "unsafe_line", "expected_line"), [
+    (
+        "stdout",
+        "rootdir: C:\\Users\\alice\\Workspace Project",
+        "rootdir: [REDACTED]",
+    ),
+    (
+        "stdout",
+        "rootdir: /home/alice/Workspace Project",
+        "rootdir: [REDACTED]",
+    ),
+    (
+        "stderr",
+        "failure at \\\\server\\share\\workspace\\test_app.py:12",
+        "failure at [REDACTED]",
+    ),
+    (
+        "stderr",
+        "failure at /home/alice/workspace/test_app.py:12",
+        "failure at [REDACTED]",
+    ),
+])
+def test_project_event_redacts_absolute_path_suffixes_in_tool_output(
+    field: str,
+    unsafe_line: str,
+    expected_line: str,
+) -> None:
+    projected = project_event({
+        "event": "tool_result",
+        "data": {
+            field: f"useful preface\n{unsafe_line}\nrelative: tests/test_app.py\n",
+        },
+    })
+
+    assert projected["data"][field] == (
+        f"useful preface\n{expected_line}\nrelative: tests/test_app.py\n"
+    )
+
+
+def test_projected_output_path_redaction_remains_bounded() -> None:
+    projected = project_event({
+        "event": "tool_result",
+        "data": {"stdout": "x" * 7998 + " /"},
+    })
+
+    assert len(projected["data"]["stdout"]) == 8000
+    assert "/" not in projected["data"]["stdout"]
+
+
 @pytest.mark.parametrize(("field", "value"), [
     ("exit_code", True),
     ("error_type", 1),

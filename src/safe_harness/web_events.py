@@ -24,6 +24,7 @@ _STRING_FIELDS = frozenset({
 _INTEGER_FIELDS = frozenset({"step", "count"})
 _BOOLEAN_FIELDS = frozenset({"ok", "enabled"})
 _TOOL_STRING_FIELDS = frozenset({"error_type", "stdout", "stderr"})
+_TOOL_OUTPUT_FIELDS = frozenset({"stdout", "stderr"})
 _TOOL_INTEGER_FIELDS = frozenset({"exit_code"})
 _TOOL_BOOLEAN_FIELDS = frozenset({"stdout_truncated", "stderr_truncated", "truncated"})
 _COMMAND_BOUNDARY_CHARS = frozenset("'\"=:(),<;[{|&>")
@@ -61,19 +62,37 @@ def _safe_command(value: str) -> str:
     return _safe_text(value)
 
 
+def _safe_output(value: str) -> str:
+    safe_value = _safe_text(value)
+    lines: list[str] = []
+    for line in safe_value.splitlines(keepends=True):
+        content = line.rstrip("\r\n")
+        ending = line[len(content):]
+        path_start = _absolute_path_start(content)
+        if path_start is None:
+            lines.append(line)
+        else:
+            lines.append(f"{content[:path_start]}[REDACTED]{ending}")
+    return "".join(lines)[:MAX_WEB_TEXT_CHARS]
+
+
 def _contains_absolute_command_path(value: str) -> bool:
+    return _absolute_path_start(value) is not None
+
+
+def _absolute_path_start(value: str) -> int | None:
     for index, character in enumerate(value):
         if not _is_command_boundary(value, index):
             continue
         if character in {"/", "\\"}:
-            return True
+            return index
         if (
             character.isascii()
             and character.isalpha()
             and value[index + 1:index + 3] in {":/", ":\\"}
         ):
-            return True
-    return False
+            return index
+    return None
 
 
 def _is_command_boundary(value: str, index: int) -> bool:
@@ -103,7 +122,9 @@ def _project_tool_data(data: object) -> dict[str, Any]:
     for field in _TOOL_STRING_FIELDS:
         value = data.get(field)
         if isinstance(value, str):
-            projected[field] = _safe_text(value)
+            projected[field] = (
+                _safe_output(value) if field in _TOOL_OUTPUT_FIELDS else _safe_text(value)
+            )
     for field in _TOOL_INTEGER_FIELDS:
         value = data.get(field)
         if type(value) is int:

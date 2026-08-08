@@ -548,10 +548,20 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 
 - 执行边界：只新增 `tests/test_web_integration.py`、同步三份状态文档并保留 ignored implementer report；未修改 production、设计源、`REFLECTION.md`、凭据、CI 或 Task 11 文件；
 - repair 首次运行事实：bare `python` 指向无 pytest 的 MSYS Python，未收集测试，属于解释器选择错误而非 RED；项目 venv 的第一次行为运行在原 production baseline 上 `1 passed in 1.09s`，所以按 brief 记为 characterization coverage，不伪造 RED；
-- repair 合同：真实 `WebApplication`/`SessionManager`/`LocalRuntimeFactory` 使用 temp workspace/policy/missing env，从实际 index HTML 解析 injected token，鉴权 POST `test-repair` 后以 cursor 轮询得到 `run_tests false -> read_file -> write_file -> run_tests true -> finished completed`；序号连续，外层 sentinel 不变，投影无 token/绝对路径/write content；
+- repair 合同：真实 `WebApplication`/`SessionManager`/`LocalRuntimeFactory` 使用 temp workspace/policy/missing env，从实际 index HTML 解析 injected token，鉴权 POST `test-repair` 后以 cursor 轮询得到 `run_tests false -> read_file -> write_file -> run_tests true -> finished completed`；序号连续且外层 sentinel 不变；初始“无绝对路径”断言只排除外层 `tmp_path`，没有检查真实 demo runtime 路径；
 - approval 首次运行：批准节点 `1 passed in 0.15s`、拒绝节点 `1 passed in 0.21s`，均未改 production；每个分支使用全新 app/manager/runtime，决定前无 `tool_result`，批准后恰好一个结果并完成，拒绝后 `approval_rejected`/denied 且无工具结果；
-- cancellation/failure 首次运行：活动工具步骤取消节点 `1 passed in 0.11s`，经鉴权 cancel 后释放工具并在下一 Harness 边界得到 cancelled；throwing LLM 节点 `1 passed in 0.11s`，得到 failed 与单一固定、有界 ERROR，未投影 traceback、fake secret 或 workspace 路径。两个 controllable fake runtime 均由真实 Harness 驱动并 exactly-once close；
-- 稳定性：所有 polling 使用单调 5 秒 deadline 与 10ms condition checks，terminal view 后再做一次 cursor drain；阻塞工具在 `finally` 中释放。最终 focused integration 为 `5 passed in 1.07s`；未发现 genuine adapter RED，因此无需 production correction；
+- cancellation/failure 首次运行：活动工具步骤取消节点 `1 passed in 0.11s`，经鉴权 cancel 后释放工具并在下一 Harness 边界得到 cancelled；throwing LLM 节点 `1 passed in 0.11s`，得到 failed 与单一固定、有界 ERROR。初始 exactly-once close 断言没有先 join worker，独立审查因此不接受其 cleanup 证明；
+- 初始稳定性：polling 使用单调 5 秒 deadline 与 10ms condition checks，terminal view 后再做 cursor drain，但没有等待 worker/close completion。初始 focused integration 为 `5 passed in 1.07s`；当时未发现 adapter RED，随后独立审查实际发现 I1 production 投影缺陷与 I2 测试同步缺陷；
 - 完整验证：最终精确树 pytest `262 passed in 70.29s`；deterministic mechanism demo `PASS`；Python 3.11 compileall 通过；canonical catalog 重生成 diff 为空且 SHA-256 保持 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`；
 - clean wheel：从不存在的干净 `dist/` 构建 `safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,213 bytes，SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`；全新 Python 3.11 OS-temp venv no-index/no-deps 安装后版本为 0.3.0，Web CLI help 成功，安装的 index asset 为 True；临时目录先解析与列出后删除，最终 `Test-Path=False`；
-- 状态：Task 10 已实现并完成本地验证，等待独立规格/质量评审；Task 11、远端 GitLab/Pages/public URL、deferred Minors 与整分支审查仍未执行或声明完成。
+- 状态：Task 10 初始实现提交 `aa37909` 后独立评审判定 NOT APPROVED；两项 Important 进入 fix round 1，Task 11、远端 GitLab/Pages/public URL、deferred Minors 与整分支审查仍未执行或声明完成。
+
+### Task SP-20：WebUI Task 10 review fix round 1/5（2026-08-08）
+
+- review reception：初审两项 Important 均成立。I1 的真实 repair stdout 包含 isolated demo runtime 的绝对 `rootdir`，而初始测试只排除外层 pytest `tmp_path`；I2 的 SessionManager worker 先发布 terminal、随后才 close，初始 API poll 可在 cleanup 前返回。Minor distinctive write-payload string assertion按指令 deferred；
+- I1 integration RED：新断言从真实鉴权 stream 的 stdout/stderr 提取 `rootdir:`，以 `PurePosixPath` 与 `PureWindowsPath` 独立分类；baseline 两次 pytest 均返回随机 `C:\...\safe-harness-test-repair-*`，focused 节点 `1 failed`；
+- I1 projection RED/GREEN：Windows/POSIX/UNC 的 stdout/stderr 四项先 `4 failed`；最小 production 修复复用既有 absolute-path boundary scanner，在中央 tool-output projection 中只把命中位置至该行结尾替换为 `[REDACTED]`，保留安全前缀、相对路径行与换行，四项及真实 integration 均通过；
+- bounded RED/GREEN：路径替换可能把精确 8000 字符输出扩为 8009，新节点先失败；在 replacement 后再次施加 `MAX_WEB_TEXT_CHARS` 后通过，秘密脱敏与确定性序列化上限保持；
+- I2 deterministic RED/GREEN：runtime close 由 Event barrier 阻塞时，baseline terminal poll 返回且 `wait_called=False`；helper 现于同一单调 deadline 内调用 manager wait/join、核对 settled status、断言命名 worker 不存活，awaiting approval 也先 join initial worker。cancel/failure 在 close 次数旁显式重复 no-worker 断言；未修改 production lifecycle ordering；
+- focused 回归：关键七节点 7 passed；`tests/test_web_events.py tests/test_web_sessions.py tests/test_web_integration.py` 为 99 passed；integration 为 6 passed；最终精确树 full pytest `268 passed in 70.09s`；
+- 状态：fix round 1 本地实现完成，等待 scoped re-review。未修改 Minor、SessionManager production、设计源、`REFLECTION.md`、凭据、CI 或 Task 11；未执行或声明任何远端动作。

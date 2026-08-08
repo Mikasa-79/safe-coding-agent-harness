@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.3.0 WebUI Task 1–9 已批准；Task 10 端到端集成验证已实现并完成本地验证，等待独立评审；Task 11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
+> 当前状态：0.3.0 WebUI Task 1–9 已批准；Task 10 fix round 1 已解决两项 Important 并完成本地验证，等待 scoped re-review；Task 11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
 
 ## 1. 计划入口
 
@@ -51,7 +51,7 @@
 | 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 已完成并批准 | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
 | 9 | 已完成并批准（本地配置） | 0.3.0 wheel、Pages 和 GitLab unit-test；两轮复审修复 Node/Chromium/sandbox runtime，控制端完整 pytest 257 passed；远端部署证据待推送后验证 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
-| 10 | 已实现，待独立评审 | API 驱动的端到端 Mock 闭环和冷安装；focused 5 passed、完整 pytest 262 passed，无 production 修复 | test_web_integration.py | repair/approval/cancel/failure 均为 baseline 直接 PASS 的 characterization coverage | Task 8、9 |
+| 10 | fix round 1 已完成，待 scoped re-review | API 驱动闭环、中央 runtime-path 安全投影与 worker cleanup join；focused 6 passed、相关 99 passed、完整 pytest 268 passed | test_web_integration.py、test_web_events.py、web_events.py | 初始 characterization 后，review I1/I2 均有 genuine RED/GREEN | Task 8、9 |
 | 11 | 待执行 | 文档、最终评审、PR 和远端证据 | README、docs | 全验证矩阵 | Task 10 |
 
 Task 2 与 Task 3 可在独立 worktree 中并行；其余任务按依赖顺序推进。正式执行前必须调用 superpowers:using-git-worktrees。
@@ -201,9 +201,16 @@ main CI after PR #4: PASS
 
 ## 15. WebUI Task 10 端到端集成验证（2026-08-08）
 
-- 真实 `WebApplication` + `SessionManager` + `LocalRuntimeFactory` 使用 temp workspace/policy/missing env；测试从实际 index 响应解析注入 token，经鉴权 session POST 与有界 cursor polling 观察失败测试、读取、写入、通过测试、completed finish 的精确语义顺序，同时证明外层 sentinel 与安全投影边界不变；
+- 真实 `WebApplication` + `SessionManager` + `LocalRuntimeFactory` 使用 temp workspace/policy/missing env；测试从实际 index 响应解析注入 token，经鉴权 session POST 与有界 cursor polling 观察失败测试、读取、写入、通过测试、completed finish 的精确语义顺序。初始测试证明外层 sentinel 不变，但只排除无关外层 `tmp_path`，未覆盖真实 isolated runtime stdout 路径；
 - human-approval 的批准与拒绝分支使用两个全新 session/app/manager：决定前没有工具结果；批准恰好执行一次并完成，拒绝产生 `approval_rejected`/denied 且不执行工具；
-- controlled fake runtime 的活动工具步骤取消最终为 cancelled；throwing LLM 最终为 failed，只投影单一固定、有界 ERROR，不含 traceback、fake secret 或绝对路径；runtime close 次数均为一；
+- controlled fake runtime 的活动工具步骤取消最终为 cancelled；throwing LLM 最终为 failed，只投影单一固定、有界 ERROR。初始 terminal poll 未调用 `SessionManager.wait`，因此紧随其后的 close 次数断言没有同步 worker 完成；
 - strict TDD 事实：首个 repair 集成节点在未改 production 的 baseline 上立即 PASS；随后 approval approve/reject、cancel、failure 节点也各自在第一次行为运行直接 PASS。依 brief 不伪造 RED、不修改 production 制造失败，五项均作为现有跨层合同的 characterization/integration coverage；
 - 验证：focused integration 5 passed；最终精确树完整 pytest `262 passed in 70.29s`；机制演示 PASS；Python 3.11 compileall 与 canonical catalog regenerate/no-diff 通过；clean 0.3.0 wheel 构建及全新 Python 3.11 no-index venv 的版本/Web help/安装资源 smoke 通过并安全清理；
-- 当前门禁：Task 10 已实现并完成本地验证，仍需独立规格/质量评审后才能标记批准；Task 11 文档、远端证据、整分支审查与 PR handoff 尚待执行。
+- 当前门禁：初始独立评审发现两项 Important，均已在 fix round 1 按 genuine RED/GREEN 修复；Task 10 必须通过 scoped re-review 后才能标记批准。Task 11 文档、远端证据、整分支审查与 PR handoff 尚待执行。
+
+## 16. WebUI Task 10 review fix round 1（2026-08-08）
+
+- I1：真实 repair regression 从实际 stdout/stderr 提取 `rootdir:` 并跨平台识别绝对路径，baseline 两次 pytest 均泄露随机 isolated runtime path；中央 projector 现在对 stdout/stderr 逐行保留安全前缀与相对行、仅替换绝对路径后缀，并在替换后再次强制 8000 字符上限；
+- I2：Event barrier 证明 terminal API view 可先于 runtime close；integration poll helper 现在在原单调 deadline 内调用 `SessionManager.wait`，核对 settled status 与无存活 session worker。awaiting approval 也先 join initial worker；cancel/failure 的 close/no-worker 断言已同步；production lifecycle 顺序未改；
+- RED/GREEN：I1 真实 integration 为 `1 failed -> passed`，stdout/stderr 投影为 `4 failed -> passed`，replacement-bound 为 `8009 != 8000 -> passed`；I2 cleanup barrier 为 `wait_called=False -> passed`；关键节点 7 passed，相关 projection/session/integration 99 passed，focused integration 6 passed；
+- 完整回归：最终精确树 pytest `268 passed in 70.09s`；初审 Minor（distinctive write payload string 断言）按 scope deferred，等待 scoped re-review。

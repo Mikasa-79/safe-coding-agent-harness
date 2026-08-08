@@ -3,7 +3,7 @@ import threading
 import time
 from collections.abc import Callable
 from html.parser import HTMLParser
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 import safe_harness
@@ -15,7 +15,7 @@ from safe_harness.models import Action, ActionKind, ToolResult
 from safe_harness.tools import ToolDispatcher
 from safe_harness.web_api import WebApplication, WebRequest
 from safe_harness.web_runtime import LocalRuntimeFactory, RuntimeHandle
-from safe_harness.web_sessions import SessionManager
+from safe_harness.web_sessions import SessionManager, SessionView
 
 
 _HOST = "127.0.0.1:8765"
@@ -54,10 +54,19 @@ class _ThrowingLLM:
 
 
 class _FakeRuntimeFactory:
-    def __init__(self, workspace: Path, llm: Any, tools: Any) -> None:
+    def __init__(
+        self,
+        workspace: Path,
+        llm: Any,
+        tools: Any,
+        close_entered: threading.Event | None = None,
+        close_release: threading.Event | None = None,
+    ) -> None:
         self.workspace = workspace
         self.llm = llm
         self.tools = tools
+        self.close_entered = close_entered
+        self.close_release = close_release
         self.close_calls = 0
 
     def safe_config(self) -> dict[str, Any]:
@@ -102,9 +111,25 @@ class _FakeRuntimeFactory:
         )
 
         def close() -> None:
+            if self.close_entered is not None:
+                self.close_entered.set()
+            if self.close_release is not None and not self.close_release.wait(5):
+                raise RuntimeError("integration test did not release runtime cleanup")
             self.close_calls += 1
 
         return RuntimeHandle(task, harness, self.workspace.name, close)
+
+
+class _CleanupObservedSessionManager(SessionManager):
+    def __init__(self, factory: _FakeRuntimeFactory, close_release: threading.Event) -> None:
+        super().__init__(factory)
+        self.close_release = close_release
+        self.wait_called = threading.Event()
+
+    def wait(self, session_id: str, timeout_seconds: float) -> SessionView:
+        self.wait_called.set()
+        self.close_release.set()
+        return super().wait(session_id, timeout_seconds)
 
 
 def _application(tmp_path: Path) -> tuple[WebApplication, SessionManager]:
@@ -170,6 +195,7 @@ def _injected_token(app: WebApplication) -> str:
 
 def _poll_terminal(
     app: WebApplication,
+    manager: SessionManager,
     session_id: str,
     token: str,
     timeout_seconds: float = 5.0,
@@ -206,6 +232,12 @@ def _poll_terminal(
             )
             assert tail_status == 200
             events.extend(tail_payload["events"])
+            settled = manager.wait(
+                session_id,
+                timeout_seconds=max(0.0, deadline - time.monotonic()),
+            )
+            assert settled.status == session["status"]
+            assert not _session_worker_is_alive(session_id)
             return session, events
         time.sleep(0.01)
     raise AssertionError(f"session {session_id} did not become terminal within {timeout_seconds}s")
@@ -213,6 +245,7 @@ def _poll_terminal(
 
 def _poll_status(
     app: WebApplication,
+    manager: SessionManager,
     session_id: str,
     token: str,
     expected: set[str],
@@ -229,10 +262,39 @@ def _poll_status(
         )
         assert status == 200
         if last_session["status"] in expected:
+            settled = manager.wait(
+                session_id,
+                timeout_seconds=max(0.0, deadline - time.monotonic()),
+            )
+            assert settled.status == last_session["status"]
+            assert not _session_worker_is_alive(session_id)
             return last_session
         time.sleep(0.01)
     raise AssertionError(
         f"session {session_id} did not reach {sorted(expected)}; last={last_session}"
+    )
+
+
+def _pytest_rootdirs(events: list[dict[str, Any]]) -> list[str]:
+    outputs = (
+        event.get("data", {}).get(field, "")
+        for event in events
+        if event.get("event") == "tool_result" and event.get("action") == "run_tests"
+        for field in ("stdout", "stderr")
+    )
+    return [
+        line.removeprefix("rootdir:").strip()
+        for output in outputs
+        for line in output.splitlines()
+        if line.startswith("rootdir:")
+    ]
+
+
+def _session_worker_is_alive(session_id: str) -> bool:
+    expected_name = f"web-session-{session_id}"
+    return any(
+        worker.name == expected_name and worker.is_alive()
+        for worker in threading.enumerate()
     )
 
 
@@ -251,7 +313,7 @@ def test_scripted_repair_runs_through_authenticated_api(tmp_path: Path) -> None:
     )
     assert status == 201
 
-    final, events = _poll_terminal(app, created["session_id"], token)
+    final, events = _poll_terminal(app, _manager, created["session_id"], token)
     serialized_events = json.dumps(events)
     semantic_events = [
         (event["event"], event.get("action"), event.get("ok"), event.get("status"))
@@ -270,6 +332,14 @@ def test_scripted_repair_runs_through_authenticated_api(tmp_path: Path) -> None:
     assert [event["sequence"] for event in events] == list(range(1, len(events) + 1))
     assert marker.read_text(encoding="utf-8") == "original"
     assert str(tmp_path.resolve()) not in serialized_events
+    rootdirs = _pytest_rootdirs(events)
+    assert rootdirs, "real pytest output did not expose a rootdir field to verify"
+    assert all(
+        not PurePosixPath(rootdir).is_absolute()
+        and not PureWindowsPath(rootdir).is_absolute()
+        and not rootdir.startswith("\\")
+        for rootdir in rootdirs
+    ), rootdirs
     assert token not in serialized_events
     assert '"content"' not in serialized_events
 
@@ -289,7 +359,7 @@ def test_human_approval_executes_once_only_after_authenticated_approval(
     assert status == 201
     session_id = created["session_id"]
 
-    pending = _poll_status(app, session_id, token, {"awaiting_approval"})
+    pending = _poll_status(app, _manager, session_id, token, {"awaiting_approval"})
     before_status, before_payload = _json_request(
         app,
         "GET",
@@ -312,7 +382,7 @@ def test_human_approval_executes_once_only_after_authenticated_approval(
     )
     assert decision_status == 200
 
-    final, events = _poll_terminal(app, session_id, token)
+    final, events = _poll_terminal(app, _manager, session_id, token)
     tool_results = [event for event in events if event["event"] == "tool_result"]
     assert final["status"] == "completed"
     assert len(tool_results) == 1
@@ -335,7 +405,7 @@ def test_human_rejection_denies_without_executing_the_tool(tmp_path: Path) -> No
     assert status == 201
     session_id = created["session_id"]
 
-    pending = _poll_status(app, session_id, token, {"awaiting_approval"})
+    pending = _poll_status(app, _manager, session_id, token, {"awaiting_approval"})
     before_status, before_payload = _json_request(
         app,
         "GET",
@@ -359,7 +429,7 @@ def test_human_rejection_denies_without_executing_the_tool(tmp_path: Path) -> No
     assert decision_status == 200
     assert rejected["status"] == "denied"
 
-    final, events = _poll_terminal(app, session_id, token)
+    final, events = _poll_terminal(app, _manager, session_id, token)
     assert final["status"] == "denied"
     assert events[-1]["event"] == "approval_rejected"
     assert not any(event["event"] == "tool_result" for event in events)
@@ -402,11 +472,12 @@ def test_authenticated_cancel_during_an_active_tool_step_becomes_cancelled(
     finally:
         tools.release.set()
 
-    final, events = _poll_terminal(app, created["session_id"], token)
+    final, events = _poll_terminal(app, _manager, created["session_id"], token)
     assert final["status"] == "cancelled"
     assert [event["event"] for event in events].count("cancelled") == 1
     assert not any(event["event"] == "finished" for event in events)
     assert factory.close_calls == 1
+    assert not _session_worker_is_alive(created["session_id"])
 
 
 def test_throwing_llm_becomes_a_bounded_safe_api_error(tmp_path: Path) -> None:
@@ -427,7 +498,7 @@ def test_throwing_llm_becomes_a_bounded_safe_api_error(tmp_path: Path) -> None:
     )
     assert status == 201
 
-    final, events = _poll_terminal(app, created["session_id"], token)
+    final, events = _poll_terminal(app, _manager, created["session_id"], token)
     errors = [event for event in events if event["event"] == "error"]
     serialized = json.dumps(events)
 
@@ -441,3 +512,47 @@ def test_throwing_llm_becomes_a_bounded_safe_api_error(tmp_path: Path) -> None:
     assert "traceback" not in serialized.lower()
     assert str(tmp_path.resolve()) not in serialized
     assert factory.close_calls == 1
+    assert not _session_worker_is_alive(created["session_id"])
+
+
+def test_terminal_polling_waits_for_worker_cleanup(tmp_path: Path) -> None:
+    close_entered = threading.Event()
+    close_release = threading.Event()
+    factory = _FakeRuntimeFactory(
+        tmp_path,
+        _ThrowingLLM("controlled cleanup failure"),
+        ToolDispatcher(tmp_path),
+        close_entered,
+        close_release,
+    )
+    manager = _CleanupObservedSessionManager(factory, close_release)
+    app = WebApplication(
+        manager,
+        factory,
+        Path(safe_harness.__file__).with_name("web_assets"),
+    )
+    token = _injected_token(app)
+    status, created = _json_request(
+        app,
+        "POST",
+        "/api/v1/sessions",
+        token,
+        {"mode": "scripted", "scenario_id": "cleanup-race"},
+    )
+    assert status == 201
+    assert close_entered.wait(2), "runtime cleanup did not reach the controlled barrier"
+
+    try:
+        final, _events = _poll_terminal(
+            app,
+            manager,
+            created["session_id"],
+            token,
+        )
+
+        assert final["status"] == "failed"
+        assert manager.wait_called.is_set()
+        assert factory.close_calls == 1
+    finally:
+        close_release.set()
+        manager.wait(created["session_id"], timeout_seconds=2)
