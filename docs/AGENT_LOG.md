@@ -430,3 +430,15 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 范围：仅修 I1；M1/M2 保留在 controller 最终审查清单，不扩大实现或测试范围。
 - scoped re-review：I1 判定 `ADDRESSED`；污染环境 runtime 测试 9 passed，production diff 为空，新增 Critical/Important 为 0；
 - 控制端复验：污染环境 9 passed、完整 pytest 159 passed；Python 3.11 compileall、Task 6 范围 diff 检查与 clean-tree 检查通过；M1/M2 继续作为 deferred Minor 供最终整分支审查分级。
+
+### Task SP-10：WebUI Task 7 仅回环 HTTP API（2026-08-08）
+
+- 执行边界：只新增 `web_api.py`、`web_server.py` 及对应测试并同步三份状态文档；静态资产只消费共享 `web_assets` source，没有创建 Task 8 前端、Task 9 package 配置、凭据存储、设计工件或 `REFLECTION.md`；
+- RED 1 / GREEN 1：health/config 首先因 `safe_harness.web_api` 不存在而 collection error；最小冻结请求/响应、进程 token 和两条路由后节点 1 passed；
+- RED 2 / GREEN 2：Host/Origin/token/OPTIONS/media type/65536-byte/unknown-field 门禁在最小实现下 10 failed；统一安全门完成后 API 文件 18 passed；
+- RED 3 / GREEN 3：两种 create、get/events/audit、approval/cancel、400/404/409 与 cursor 共 13 failed；适配 `SessionManager` 并只序列化 `SessionView`/已投影事件后 33 passed；
+- RED 4 / GREEN 4：index 与三类允许资产均以 404 失败；实现四文件 allowlist、resolved-root 检查、只在响应中注入 token 和固定安全头后 41 passed；
+- RED 5 / GREEN 5：server 测试先因 `safe_harness.web_server` 不存在而 collection error；固定回环 server 与无 host CLI 后 2 passed；
+- 自审 RED/GREEN：config 恶意额外字段与重复 JSON key 为 2 failed 后通过；CLI policy/env 未 resolve 为 1 failed 后通过；真实 socket 的 PUT/PATCH/DELETE/TRACE 为 501 HTML（4 failed，OPTIONS working control passed）后统一为 405 JSON 且日志不含 URL；
+- 安全结果：token 仅内存生成且只从请求头读取，固定日志不记录 path/body/header；错误不回显请求；config 二次四字段 allowlist；HTML CSP 为批准值，token 不修改源文件；
+- GREEN/回归：`tests/test_web_api.py tests/test_web_server.py` 51 passed；完整 `pytest` 210 passed；后续仍由 Task 8 提供原生双模式前端、Task 9 负责 package-data/delivery。

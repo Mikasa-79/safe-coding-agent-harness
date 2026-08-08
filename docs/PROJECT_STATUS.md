@@ -436,6 +436,15 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - scoped re-review 判定 I1 为 `ADDRESSED`，污染环境下 runtime 测试 9 passed，production diff 为空，新增 Critical/Important 为 0；
 - 控制端复验：污染环境 9 passed、完整 pytest 159 passed、Python 3.11 compileall 与 `git diff --check db2f371..12e65f9` 均通过，工作树干净；M1/M2 继续作为 deferred Minor 交最终整分支审查。
 
+## 14. WebUI Task 7 验证（2026-08-08）
+
+- 仅回环 HTTP 服务固定绑定 `127.0.0.1`；CLI 提供 `--workspace`、`--policy`、`--env-file`、`--port`，不允许配置 host，启动输出仅含本地 URL 与 workspace basename；
+- 每个 `WebApplication` 在内存生成独立能力令牌；除 health 外所有 API 都只从 `X-Safe-Harness-Token` 请求头认证，并使用恒定时间比较；URL、日志、配置响应、错误响应与静态源文件均不保存或回显令牌；
+- 严格拒绝非 loopback Host、跨源 Origin、OPTIONS/PUT/PATCH/DELETE/TRACE、错误 route method、非 JSON media type、超过 65536 bytes、非法/重复/未知 JSON 字段和非法事件 cursor；
+- create/get/events/audit/approval/cancel 是唯一会话端点；`SessionNotFound`/`SessionConflict` 分别映射固定 404/409，未知异常只映射固定 500，不返回异常文本、认证头或 raw `RunState`；
+- 静态白名单只有四个共享 package-source 文件；HTML token 仅注入响应副本并带 CSP、nosniff、no-referrer、no-store，其他资产为 no-cache；路径穿越及非白名单文件返回 404；
+- TDD focused 测试 51 passed；完整 `pytest` 210 passed；没有实现 Task 8、Task 9、凭据存储、设计变更或 `REFLECTION.md`；下一优先项为 Task 8。
+
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
 远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。

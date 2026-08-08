@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–6 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 7
+> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–7 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 8
 
 ## 1. 计划入口
 
@@ -48,7 +48,7 @@
 | 4 | 已完成 | 五个真实 Mock 场景与确定性 JSON；review round 1 后 127 项完整 pytest 通过 | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
 | 5 | 已完成 | 单活动会话、审批和后台执行；review round 2 后 150 项完整 pytest 通过 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
 | 6 | 已完成 | 真实/Mock 运行时工厂与工作区隔离；review round 1 修复 credentialed-process 测试隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
-| 7 | 待执行 | 回环 HTTP API、请求令牌和静态服务 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
+| 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 待执行 | 原生双模式前端 | web_assets/index.html、styles.css、app.js | test_web_assets.py | Task 1、4、7 |
 | 9 | 待执行 | wheel、Pages 和 GitLab unit-test | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7；最终等 Task 8 |
 | 10 | 待执行 | API 驱动的端到端 Mock 闭环和冷安装 | test_web_integration.py | repair/approval/cancel/failure | Task 8、9 |
@@ -141,3 +141,12 @@ main CI after PR #4: PASS
 - review round 1 仅修测试隔离：三项 LLM 进程变量显式 neutralize，污染环境下 runtime 测试 9 passed；production 不变，M1/M2 留待最终审查清单。
 - scoped re-review 批准 I1 修复且无新 Critical/Important；控制端复验污染环境 9 passed、完整 pytest 159 passed、Python 3.11 compileall 和 Task 6 范围 diff 检查通过；M1/M2 作为 deferred Minor 交最终整分支审查。
 - 下一优先项：Task 7，回环 HTTP API、请求令牌和静态服务。
+
+## 12. WebUI Task 7 验证（2026-08-08）
+
+- 新增冻结的 `WebRequest`/`WebResponse`、`WebApplication` 和标准库 `ThreadingHTTPServer` 适配器；服务只绑定 `127.0.0.1`，CLI 不提供 `--host`；
+- health 为唯一公开 API；其余 `/api/` 路径必须通过请求头能力令牌，使用 `hmac.compare_digest`，令牌不进入 URL、日志、磁盘或 JSON 响应；
+- Host、Origin、method/route、`application/json`、64 KiB、重复/未知 JSON 字段与事件 cursor 均有严格门禁；错误只返回固定 `error.code/message`；
+- 会话 API 仅适配 create/get/events/audit/approval/cancel，状态码为 201/200/202/400/404/409；config 再执行四字段输出白名单；
+- 静态服务仅允许 `index.html`、`styles.css`、`app.js`、`scenarios.json`，token 只注入 HTML 响应副本；CSP、nosniff、no-referrer 与 cache policy 固定，resolved path 不得逃逸 asset root；
+- focused `tests/test_web_api.py tests/test_web_server.py` 为 51 passed，完整 `pytest` 为 210 passed；未实现 Task 8 前端或 Task 9 package-data；下一优先项为 Task 8。
