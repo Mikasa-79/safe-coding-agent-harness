@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–5 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 6
+> 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–6 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 7
 
 ## 1. 计划入口
 
@@ -47,7 +47,7 @@
 | 3 | 已完成 | 安全 Web 事件投影；round 3 审查修复后 117 项完整 pytest 通过 | web_events.py | test_web_events.py | Task 1 + 豁免记录提交 |
 | 4 | 已完成 | 五个真实 Mock 场景与确定性 JSON；review round 1 后 127 项完整 pytest 通过 | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
 | 5 | 已完成 | 单活动会话、审批和后台执行；review round 2 后 150 项完整 pytest 通过 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
-| 6 | 待执行 | 真实/Mock 运行时工厂与工作区隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
+| 6 | 已完成 | 真实/Mock 运行时工厂与工作区隔离；159 项完整 pytest 通过 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 待执行 | 回环 HTTP API、请求令牌和静态服务 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 待执行 | 原生双模式前端 | web_assets/index.html、styles.css、app.js | test_web_assets.py | Task 1、4、7 |
 | 9 | 待执行 | wheel、Pages 和 GitLab unit-test | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7；最终等 Task 8 |
@@ -129,4 +129,12 @@ main CI after PR #4: PASS
 - 线程安全会话状态机支持单活动会话、一次性审批、协作取消、事件游标、20 条终态保留和后台 worker 生命周期；
 - 两轮独立修复审查解决审批锁/取消边界、worker 启动失败事务、close 异常视图一致性以及 readiness/failed 原子发布竞态；
 - 最终 scoped re-review 判定全部 Important 已解决且无新 Critical/Important；控制端复验完整 pytest 150 passed，compileall 与 Task 5 范围 diff 检查通过；
-- 下一优先项：Task 6，真实/Mock 运行时工厂与工作区隔离。
+- 下一优先项：Task 7，回环 HTTP API、请求令牌和静态服务。
+
+## 11. WebUI Task 6 验证（2026-08-08）
+
+- 真实 runtime 固定使用工厂构造时解析的 workspace，并在每次创建时加载一次 policy/settings，组装真实 LLM、治理、工具、记忆与审计组件；
+- scripted runtime 只使用 `create_demo_runtime` 的临时 fixture，handle 负责保持其生命周期并在 close 时清理，不接触启动 workspace；
+- 浏览器可见配置严格限于 workspace basename、LLM 是否完整配置及 1–50 步数边界，不包含凭据、端点或绝对路径；
+- session observer 与 AuditLogWriter 接收独立事件副本，异常仍由 AgentHarness 的既有 observer 隔离边界处理；
+- `tests/test_web_runtime.py tests/test_web_sessions.py` 为 32 passed，完整 pytest 为 159 passed；Task 7 仍未开始。

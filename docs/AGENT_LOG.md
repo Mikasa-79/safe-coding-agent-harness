@@ -410,3 +410,13 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - GREEN/回归：新节点 1 passed；I2 相关 7 nodes passed；Task 5 为 23 passed；完整 pytest 为 150 passed；close exactly once、安全失败投影、one-active、一次性审批与协作取消语义保持不变。
 - scoped re-review 2：I2 判定 `ADDRESSED`，I1/I3 无回退；修复 diff 新增 Critical/Important 为 0，Task 5 独立审查通过；
 - 控制端复验：完整 pytest 150 passed；`compileall -q src tests demos` 与 `git diff --check d2e5fbd..8f6fc72` 均通过，工作树干净。
+
+### Task SP-09：WebUI Task 6 本地 runtime 工厂（2026-08-08）
+
+- 执行边界：仅修改 `web_runtime.py`、新增其测试并同步状态文档；没有实现 Task 7+，没有修改 `pyproject.toml`、Task 9 package-data、设计工件、`REFLECTION.md` 或任何凭据；
+- TDD RED：安全配置先因缺少 `LocalRuntimeFactory` 导入失败；scripted 隔离先因缺少 `create_scripted` 失败；清理测试经存续期断言校正后证明无所有权引用会在 close 前丢失 fixture；真实构造、步数边界与 observer 组合共 4 项先因缺少 `create_real` 失败；缺配置分支与 `real_llm_configured` 委托分别以 `LLMRequestError` 和错误 True 结果失败；
+- 最小实现：工厂只在构造时解析启动 workspace；真实 runtime 每次创建加载一次 policy/settings，绑定 Guardrail、ToolDispatcher、MemoryStore、AuditLogWriter、取消回调与 1–50 步数边界，real close 为 no-op；
+- 隔离与清理：scripted runtime 不向 demo builder 传启动 workspace，只持有 demo close 的 bound method 以维持临时目录所有权，公开 `temporary demo`，终态 close 删除 fixture；真实用户 workspace 不被删除；
+- 秘密边界：`safe_config` 只公开四个允许字段，捕获安全的 `LLMRequestError` 并仅返回布尔状态；API key、base URL、model 与绝对 workspace 均不进入返回字典；
+- observer：session observer 与 AuditLogWriter 对每个事件分别浅拷贝；即使 session observer 抛错，审计仍接收事件，组合异常交回 AgentHarness 转成 `observer_error`，运行仍完成；
+- GREEN/回归：Task 6 配置、隔离、清理和真实构造各节点通过；`tests/test_web_runtime.py tests/test_web_sessions.py` 为 32 passed；完整 pytest 为 159 passed；下一项为 Task 7。
