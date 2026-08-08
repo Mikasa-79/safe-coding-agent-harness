@@ -1,4 +1,10 @@
-"""Deterministic offline Harness scenarios for the public Web demo."""
+"""Deterministic offline Harness scenarios for the public Web demo.
+
+Catalog regeneration is a development workflow: use an environment installed
+with ``.[dev]`` and with the brief-mandated ``python`` command on ``PATH``.
+Public/runtime delivery consumes the committed JSON. Package-data configuration
+and installed-wheel resource verification belong to delivery Task 9.
+"""
 from __future__ import annotations
 
 from collections.abc import Callable

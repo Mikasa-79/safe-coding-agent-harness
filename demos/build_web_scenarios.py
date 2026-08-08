@@ -1,4 +1,9 @@
-"""Generate the deterministic public Web demo scenario catalog."""
+"""Generate the deterministic public Web demo scenario catalog.
+
+This development command requires ``.[dev]`` and the brief-mandated ``python``
+command on ``PATH``. Public/runtime delivery consumes the committed JSON;
+package-data and installed-wheel resource verification are owned by Task 9.
+"""
 from __future__ import annotations
 
 import argparse

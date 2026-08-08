@@ -370,3 +370,13 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 复用：`demos/mechanism_demo.py` 改用共享 calculator fixture，原有打印行和断言保持不变；
 - 验证：场景与机制测试 9 passed；完整 pytest 125 passed；机制演示输出 `deterministic mechanism demo: PASS`；
 - 下一项：Task 5，单活动会话、审批和后台执行。
+
+#### 独立审查修复（round 1，2026-08-08）
+
+- 人工裁决：I1 不扩展为 base-install 可再生成；Task 4 生成器明确属于安装 `.[dev]` 且提供 `python` PATH 命令的开发流程，公网/运行时消费提交 JSON。I2 的 package-data 配置和 installed-wheel resource 验证保持在 Task 9，本轮不修改 `pyproject.toml`；
+- I3 补测：移除只依赖 module-scoped catalog 的行为证明，直接创建并 `try/finally` 关闭 runtime，覆盖不同 workspace/真实组件、repair 精确动作链、DENY 零工具结果、独立审批完成/拒绝分支、同 fixture memory seed/新 Harness 加载及 MAX_STEPS；
+- I3 负向证明：临时在 DENY 前插入安全 read，新增断言以出现 `tool_result` 失败；临时删除审批 `finish`，新增断言以批准分支落入 `max_steps` 而失败；两处 mutation 随后恢复；
+- I4 补测：提交 JSON 与 `json.dumps(..., ensure_ascii=False, indent=2, sort_keys=True) + "\n"` 的 UTF-8 bytes 精确相等，并真实调用 generator 临时输出；显式断言 LF/no-CR/单一末尾换行；
+- I4 负向证明：合法 JSON 的非 canonical 双空格仍可解析但 byte test 失败；临时关闭 `sort_keys` 时 source canonical test 通过、generator CLI byte test 失败；mutation 随后恢复；
+- 验证：`tests/test_web_scenarios.py` 10 passed；场景与机制测试 11 passed；完整 pytest 127 passed；机制演示、generator byte equality 与 compileall 均为 `PASS`；
+- 范围：仅修改 Task 4 测试、模块/生成器说明与三份状态文档；没有修改运行语义、`pyproject.toml`、Task 5+、设计工件、`REFLECTION.md` 或凭据。

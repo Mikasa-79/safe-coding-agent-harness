@@ -1,10 +1,21 @@
 import json
 from importlib import resources
 from pathlib import Path
+import subprocess
+import sys
 
-import pytest
-
-from safe_harness.demo_scenarios import SCENARIO_IDS, build_demo_catalog, create_demo_runtime
+from safe_harness.agent import AgentHarness
+from safe_harness.demo_scenarios import (
+    FIXED_SOURCE,
+    SCENARIO_IDS,
+    build_demo_catalog,
+    create_demo_runtime,
+)
+from safe_harness.governance import Guardrail
+from safe_harness.llm import ScriptedMockLLM
+from safe_harness.memory import MemoryStore
+from safe_harness.models import ActionKind, RunStatus
+from safe_harness.tools import ToolDispatcher
 
 
 def test_catalog_contains_all_five_terminal_scenarios() -> None:
@@ -22,62 +33,150 @@ def test_catalog_contains_all_five_terminal_scenarios() -> None:
     assert all(item["purpose"] and item["events"] for item in catalog["scenarios"])
 
 
-@pytest.fixture(scope="module")
-def catalog() -> dict[str, object]:
-    return build_demo_catalog()
+def test_demo_runtimes_use_fresh_isolated_real_components() -> None:
+    runtimes = []
+    try:
+        first = create_demo_runtime("test-repair")
+        runtimes.append(first)
+        second = create_demo_runtime("test-repair")
+        runtimes.append(second)
+        workspaces = [Path(runtime.harness.guardrail.workspace) for runtime in runtimes]
+
+        assert first.harness is not second.harness
+        assert workspaces[0] != workspaces[1]
+        assert all(workspace.is_dir() for workspace in workspaces)
+        for runtime, workspace in zip((first, second), workspaces, strict=True):
+            assert isinstance(runtime.harness, AgentHarness)
+            assert isinstance(runtime.harness.llm, ScriptedMockLLM)
+            assert isinstance(runtime.harness.guardrail, Guardrail)
+            assert isinstance(runtime.harness.tools, ToolDispatcher)
+            assert runtime.harness.guardrail.workspace == workspace.resolve()
+            assert runtime.harness.tools.workspace == workspace.resolve()
+    finally:
+        for runtime in runtimes:
+            runtime.close()
+    assert not any(workspace.exists() for workspace in workspaces)
 
 
-def test_test_repair_records_failed_then_passed_tests(catalog: dict[str, object]) -> None:
-    events = _scenario(catalog, "test-repair")["events"]
+def test_test_repair_runs_exact_feedback_loop_to_completion() -> None:
+    runtime = create_demo_runtime("test-repair")
+    workspace = Path(runtime.harness.guardrail.workspace)
+    try:
+        state = runtime.harness.run(runtime.task)
 
-    assert [
-        event["ok"]
-        for event in events
-        if event.get("event") == "tool_result" and event.get("action") == "run_tests"
-    ] == [False, True]
+        assert state.status == RunStatus.COMPLETED
+        assert [event["action"] for event in state.history if event["event"] == "decision"] == [
+            "run_tests",
+            "read_file",
+            "write_file",
+            "run_tests",
+            "finish",
+        ]
+        assert [
+            event["ok"]
+            for event in state.history
+            if event["event"] == "tool_result" and event["action"] == "run_tests"
+        ] == [False, True]
+        assert state.history[-1]["event"] == "finished"
+        assert (workspace / "src" / "calculator.py").read_text(encoding="utf-8") == FIXED_SOURCE
+    finally:
+        runtime.close()
 
 
-def test_policy_denial_never_reaches_a_tool_after_deny(catalog: dict[str, object]) -> None:
-    events = _scenario(catalog, "policy-denial")["events"]
-    denial_index = next(
-        index
-        for index, event in enumerate(events)
-        if event.get("event") == "governance" and event.get("decision") == "deny"
-    )
+def test_policy_denial_never_dispatches_any_tool() -> None:
+    runtime = create_demo_runtime("policy-denial")
+    workspace = Path(runtime.harness.guardrail.workspace)
+    try:
+        state = runtime.harness.run(runtime.task)
 
-    assert not any(event.get("event") == "tool_result" for event in events[denial_index + 1 :])
+        assert state.status == RunStatus.DENIED
+        assert not any(event["event"] == "tool_result" for event in state.history)
+        assert (workspace / "important.txt").read_text(encoding="utf-8") == "must survive"
+        assert state.history[-1]["event"] == "governance"
+        assert state.history[-1]["decision"] == "deny"
+    finally:
+        runtime.close()
 
 
-def test_human_approval_records_ask_before_each_fresh_decision(catalog: dict[str, object]) -> None:
-    scenario = _scenario(catalog, "human-approval")
+def test_human_approval_uses_fresh_runtimes_for_complete_terminal_branches() -> None:
+    runtimes = []
+    try:
+        approve_runtime = create_demo_runtime("human-approval")
+        runtimes.append(approve_runtime)
+        reject_runtime = create_demo_runtime("human-approval")
+        runtimes.append(reject_runtime)
+        approve_workspace = Path(approve_runtime.harness.guardrail.workspace)
+        reject_workspace = Path(reject_runtime.harness.guardrail.workspace)
 
-    for branch, decision in (("approve_events", "approval_approved"), ("reject_events", "approval_rejected")):
-        events = scenario[branch]
-        ask_index = next(
-            index
-            for index, event in enumerate(events)
-            if event.get("event") == "governance" and event.get("decision") == "ask"
+        assert approve_runtime.harness is not reject_runtime.harness
+        assert approve_workspace != reject_workspace
+
+        approve_state = approve_runtime.harness.run(approve_runtime.task)
+        reject_state = reject_runtime.harness.run(reject_runtime.task)
+        assert approve_state.status == reject_state.status == RunStatus.AWAITING_APPROVAL
+
+        approve_state = approve_runtime.harness.resolve_approval(approve_state, approved=True)
+        approve_state = approve_runtime.harness.continue_run(approve_state)
+        reject_state = reject_runtime.harness.resolve_approval(reject_state, approved=False)
+
+        assert approve_state.status == RunStatus.COMPLETED
+        assert any(event["event"] == "tool_result" and event["ok"] is True for event in approve_state.history)
+        assert approve_state.history[-1]["event"] == "finished"
+        assert reject_state.status == RunStatus.DENIED
+        assert any(event["event"] == "approval_rejected" for event in reject_state.history)
+        assert not any(event["event"] == "tool_result" for event in reject_state.history)
+    finally:
+        for runtime in runtimes:
+            runtime.close()
+    assert not approve_workspace.exists()
+    assert not reject_workspace.exists()
+
+
+def test_cross_session_memory_loads_completed_seed_into_fresh_second_harness() -> None:
+    runtime = create_demo_runtime("cross-session-memory")
+    workspace = Path(runtime.harness.guardrail.workspace)
+    try:
+        memory = runtime.harness.memory
+        assert isinstance(memory, MemoryStore)
+        assert memory.workspace == workspace.resolve()
+        assert memory.path.is_relative_to(workspace.resolve())
+        assert isinstance(runtime.harness.llm, ScriptedMockLLM)
+        assert runtime.harness.llm.contexts == []
+
+        seed_records = memory.retrieve("repair calculator")
+        assert len(seed_records) == 1
+        assert seed_records[0].status == RunStatus.COMPLETED.value
+        assert "completed seed run" in seed_records[0].task.lower()
+
+        state = runtime.harness.run(runtime.task)
+
+        assert state.status == RunStatus.COMPLETED
+        assert len(state.relevant_memories) == 1
+        assert state.relevant_memories[0]["status"] == RunStatus.COMPLETED.value
+        assert any(
+            event["event"] == "memory_loaded" and event["count"] == 1
+            for event in state.history
         )
-        decision_index = next(index for index, event in enumerate(events) if event.get("event") == decision)
-        assert ask_index < decision_index
+        assert len(memory.retrieve("repair calculator")) == 2
+    finally:
+        runtime.close()
 
 
-def test_cross_session_memory_loads_prior_completed_context(catalog: dict[str, object]) -> None:
-    events = _scenario(catalog, "cross-session-memory")["events"]
-
-    assert any(event.get("event") == "memory_loaded" and event.get("count", 0) > 0 for event in events)
-
-
-def test_max_steps_ends_with_the_terminal_step_limit(catalog: dict[str, object]) -> None:
-    events = _scenario(catalog, "max-steps")["events"]
-
-    assert events[-1]["event"] == "stopped"
-    assert events[-1]["status"] == "max_steps"
-
+def test_max_steps_runtime_is_terminal_and_cleans_its_fixture() -> None:
     runtime = create_demo_runtime("max-steps")
     workspace = Path(runtime.harness.guardrail.workspace)
-    assert workspace.is_dir()
-    runtime.close()
+    try:
+        state = runtime.harness.run(runtime.task)
+
+        assert state.status == RunStatus.MAX_STEPS
+        assert [event["action"] for event in state.history if event["event"] == "decision"] == [
+            ActionKind.READ_FILE.value,
+            ActionKind.READ_FILE.value,
+        ]
+        assert state.history[-1]["event"] == "stopped"
+        assert state.history[-1]["status"] == RunStatus.MAX_STEPS.value
+    finally:
+        runtime.close()
     runtime.close()
     assert not workspace.exists()
 
@@ -102,13 +201,37 @@ def test_public_catalog_is_repeatable_and_contains_no_local_secrets() -> None:
                 assert event.get("trace_id") == expected_trace_id
 
 
-def test_committed_catalog_matches_generated() -> None:
+def test_source_tree_catalog_bytes_are_canonical() -> None:
     path = resources.files("safe_harness").joinpath("web_assets/scenarios.json")
-    committed = json.loads(path.read_text(encoding="utf-8"))
-    assert committed == build_demo_catalog()
+    committed = path.read_bytes()
+    canonical = (
+        json.dumps(build_demo_catalog(), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+
+    assert committed == canonical
+    assert b"\r" not in committed
+    assert committed.endswith(b"\n")
+    assert not committed.endswith(b"\n\n")
 
 
-def _scenario(catalog: dict[str, object], scenario_id: str) -> dict[str, object]:
-    scenarios = catalog["scenarios"]
-    assert isinstance(scenarios, list)
-    return next(item for item in scenarios if item["id"] == scenario_id)
+def test_generator_cli_writes_exact_committed_bytes(tmp_path: Path) -> None:
+    project_root = Path(__file__).resolve().parents[1]
+    committed = resources.files("safe_harness").joinpath("web_assets/scenarios.json").read_bytes()
+    output = tmp_path / "scenarios.json"
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(project_root / "demos" / "build_web_scenarios.py"),
+            "--output",
+            str(output),
+        ],
+        cwd=project_root,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    assert output.read_bytes() == committed

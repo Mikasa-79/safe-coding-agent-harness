@@ -380,6 +380,14 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - 完整 `pytest`：125 passed；`demos/mechanism_demo.py`：`deterministic mechanism demo: PASS`；
 - 下一优先项：Task 5，单活动会话、审批和后台执行。
 
+### Task 4 review round 1（2026-08-08）
+
+- 直接 runtime 测试覆盖 fresh/distinct workspace 与真实组件身份、repair 精确动作链和完成态、DENY 前后零工具分发、独立审批分支、fixture-local completed seed memory 与 MAX_STEPS；
+- 逐字节测试覆盖 canonical sorted JSON、UTF-8、LF/no-CR、恰好一个末尾换行，并通过临时输出真实调用生成器；
+- Task 4 再生成是 `.[dev]` 开发流程，并要求 `PATH` 中存在场景规定的 `python` 命令；公网/运行时读取提交 JSON，不承诺 zero-dependency base install 可执行生成器；
+- package-data 声明和 installed-wheel resource 验证由 Task 9 负责，本轮没有修改 `pyproject.toml` 或包元数据；
+- review round 1 后场景与机制测试 11 passed，完整 `pytest` 127 passed，机制演示与 compileall 均为 `PASS`；Task 5 仍为下一项。
+
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
 远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。

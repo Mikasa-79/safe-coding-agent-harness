@@ -45,7 +45,7 @@
 | 冷启动门禁 | 已豁免/未满足 | Claude Code 2.1.92 未登录，未读取规格或产生 diff；用户于 2026-08-07 决定跳过 | SPEC_PROCESS、SPEC、PLAN | 无有效 Agent 反馈 | Task 1 |
 | 2 | 已完成 | Harness 协作式取消；52 项完整 pytest 通过 | models.py、agent.py | test_web_cancellation.py | Task 1 + 豁免记录提交 |
 | 3 | 已完成 | 安全 Web 事件投影；round 3 审查修复后 117 项完整 pytest 通过 | web_events.py | test_web_events.py | Task 1 + 豁免记录提交 |
-| 4 | 已完成 | 五个真实 Mock 场景与确定性 JSON；125 项完整 pytest 通过 | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
+| 4 | 已完成 | 五个真实 Mock 场景与确定性 JSON；review round 1 后 127 项完整 pytest 通过 | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
 | 5 | 下一项 | 单活动会话、审批和后台执行 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
 | 6 | 待执行 | 真实/Mock 运行时工厂与工作区隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 待执行 | 回环 HTTP API、请求令牌和静态服务 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
@@ -114,3 +114,11 @@ main CI after PR #4: PASS
 - 生成器与提交的 `scenarios.json` 相等且可重复生成；`tests/test_web_scenarios.py tests/test_mechanism_demo.py` 为 9 passed；
 - 完整 `pytest` 为 125 passed，确定性机制演示继续输出 `PASS`；
 - 下一优先项：Task 5，单活动会话、审批和后台执行。
+
+### Task 4 review round 1（2026-08-08）
+
+- 直接 runtime 测试现证明不同临时 workspace、真实 Harness 组件、五个场景的完整动作/终态/隔离/清理语义；
+- 提交目录现以 canonical UTF-8 bytes 比较，并由测试真实调用生成器输出路径，断言 LF、无 CR、恰好一个末尾换行和逐字节相等；
+- 目录再生成明确是安装 `.[dev]` 且 `PATH` 提供 `python` 命令的开发流程；不声称 zero-dependency base install 可再生成；公网和运行时交付消费已提交 JSON；
+- package-data 配置与 installed-wheel resource 验证仍严格归 Task 9，Task 4 不修改 `pyproject.toml`；
+- review round 1 后 focused tests 为 11 passed，完整 `pytest` 为 127 passed；Task 5 仍为下一项。
