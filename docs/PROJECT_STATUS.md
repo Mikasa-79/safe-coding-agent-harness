@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
-> 更新日期：2026-08-07
-> 当前阶段：0.2.0 Harness 基线稳定；WebUI Task 1–3 已完成；不同类型 Agent 冷启动已由用户明确豁免，下一项为 Task 4（五个真实 Mock 场景与确定性 JSON）
+> 更新日期：2026-08-08
+> 当前阶段：0.2.0 Harness 基线稳定；WebUI Task 1–4 已完成；不同类型 Agent 冷启动已由用户明确豁免，下一项为 Task 5（单活动会话、审批和后台执行）
 
 ## 文档维护约定
 
@@ -45,9 +45,10 @@
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
 | WebUI | 视觉合同已批准 | GitHub Pages DEMO + 本地 LIVE 双模式设计已批准；Task 1 静态原型/设计系统完成，尚无生产实现代码 |
-| WebUI 实施计划 | Task 3 已完成 | 11 个 Task、120+ 个细步骤；冷启动门禁已豁免但未满足，下一项为 Task 4 |
+| WebUI 实施计划 | Task 4 已完成 | 11 个 Task、120+ 个细步骤；冷启动门禁已豁免但未满足，下一项为 Task 5 |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
 | WebUI Task 3：安全事件投影 | 已完成 | 浏览器只接收白名单化、脱敏、有界且 JSON 可序列化的事件；审批投影不会泄露 write content |
+| WebUI Task 4：确定性演示场景 | 已完成 | 五个真实 Mock/Harness 场景可重复生成 canonical JSON；独立复审批准，完整测试 127 passed |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
@@ -387,6 +388,8 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - Task 4 再生成是 `.[dev]` 开发流程，并要求 `PATH` 中存在场景规定的 `python` 命令；公网/运行时读取提交 JSON，不承诺 zero-dependency base install 可执行生成器；
 - package-data 声明和 installed-wheel resource 验证由 Task 9 负责，本轮没有修改 `pyproject.toml` 或包元数据；
 - review round 1 后场景与机制测试 11 passed，完整 `pytest` 127 passed，机制演示与 compileall 均为 `PASS`；Task 5 仍为下一项。
+- 独立 scoped re-review 判定 I3/I4 均已解决、I1/I2 按用户选择的 A 方案完成范围裁决，新增 Critical/Important 均为 0；
+- 控制端重新运行完整 `pytest`：127 passed；生成文件与提交 JSON 逐字节相等，SHA-256 均为 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`，且无 CR、恰好一个末尾 LF；机制演示、compileall 与任务范围 `git diff --check` 均通过。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 

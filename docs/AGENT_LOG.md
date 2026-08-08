@@ -380,3 +380,5 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - I4 负向证明：合法 JSON 的非 canonical 双空格仍可解析但 byte test 失败；临时关闭 `sort_keys` 时 source canonical test 通过、generator CLI byte test 失败；mutation 随后恢复；
 - 验证：`tests/test_web_scenarios.py` 10 passed；场景与机制测试 11 passed；完整 pytest 127 passed；机制演示、generator byte equality 与 compileall 均为 `PASS`；
 - 范围：仅修改 Task 4 测试、模块/生成器说明与三份状态文档；没有修改运行语义、`pyproject.toml`、Task 5+、设计工件、`REFLECTION.md` 或凭据。
+- 独立 scoped re-review：I3/I4 均判定 `ADDRESSED`；I1/I2 按用户选择的 A 方案判定 `RESOLVED BY HUMAN SCOPE RULING`；新增 Critical/Important 为 0，Task 4 获得批准；
+- 控制端复验：完整 `pytest` 为 127 passed；fresh generator 与提交 JSON 逐字节一致（SHA-256 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`、CR 0、单一末尾 LF）；机制演示、compileall 与 `git diff --check 57b2171..11fa7b3` 均通过。

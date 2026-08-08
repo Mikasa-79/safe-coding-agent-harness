@@ -1,6 +1,6 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
-> 最近更新：2026-08-07
+> 最近更新：2026-08-08
 >
 > 当前状态：0.2.0 Harness 基线稳定；WebUI Task 1–4 已完成；不同类型 Agent 冷启动经用户明确豁免，下一项为 Task 5
 
@@ -122,3 +122,4 @@ main CI after PR #4: PASS
 - 目录再生成明确是安装 `.[dev]` 且 `PATH` 提供 `python` 命令的开发流程；不声称 zero-dependency base install 可再生成；公网和运行时交付消费已提交 JSON；
 - package-data 配置与 installed-wheel resource 验证仍严格归 Task 9，Task 4 不修改 `pyproject.toml`；
 - review round 1 后 focused tests 为 11 passed，完整 `pytest` 为 127 passed；Task 5 仍为下一项。
+- 独立 scoped re-review 已批准：I3/I4 均为 `ADDRESSED`，I1/I2 按用户选择的 A 方案完成范围裁决，新增 Critical/Important 为 0；控制端复验 127 passed，canonical JSON 字节、机制演示、compileall 和任务范围 diff 检查均通过。
