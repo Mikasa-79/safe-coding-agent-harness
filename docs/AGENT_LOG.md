@@ -442,3 +442,13 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 自审 RED/GREEN：config 恶意额外字段与重复 JSON key 为 2 failed 后通过；CLI policy/env 未 resolve 为 1 failed 后通过；真实 socket 的 PUT/PATCH/DELETE/TRACE 为 501 HTML（4 failed，OPTIONS working control passed）后统一为 405 JSON 且日志不含 URL；
 - 安全结果：token 仅内存生成且只从请求头读取，固定日志不记录 path/body/header；错误不回显请求；config 二次四字段 allowlist；HTML CSP 为批准值，token 不修改源文件；
 - GREEN/回归：`tests/test_web_api.py tests/test_web_server.py` 51 passed；完整 `pytest` 210 passed；后续仍由 Task 8 提供原生双模式前端、Task 9 负责 package-data/delivery。
+
+#### 独立安全审查修复（round 1，2026-08-08）
+
+- systematic debugging 根因：I1/I2 位于 `HTTPMessage` 到应用请求的 adapter 边界，singleton cardinality/framing 在 dict collapse 或空 body 降级中丢失；I3 位于标准库有限 `do_*` 动态分派；I4 位于 dispatch catch 之前的 untrusted parse；I5 是 force-add 绕过 `.superpowers/sdd/.gitignore`；
+- I1 RED/GREEN：恶意值后跟合法值的重复 Host/Origin/token 三项均错误返回 200；改为 `get_all` 预检后 3/3 返回固定 403 且不回显；
+- I2 RED/GREEN：duplicate、`+1`、`1_0`、negative、malformed Content-Length、Transfer-Encoding、65537、short EOF、header/body slow client 共 10 项全部失败；修复后全部通过；补充 5000 位 Content-Length 确定性 handler abort RED 后以 decimal string cap 比较映射 413；
+- I3 RED/GREEN：PROPFIND 与 CONNECT 均为 501 HTML；通用 `do_*` fallback 后均为无 CORS 的固定 405 JSON；
+- I4 RED/GREEN：`http://[`、非字符串 header name/value、mode list 与 5000 位 JSON integer 共 5 项均抛异常；显式类型校验、mode guard、JSON ValueError 与外层解析边界后 5/5 固定 400，socket 端到端不 abort 或回显；
+- I5 RED/GREEN：`git ls-files --stage` 先确认 ignored report blob 被跟踪；`git rm --cached` 后 tracked `.superpowers` 为空且本地 report 文件仍存在；
+- 保留边界：token/loopback/CORS、SessionNotFound/Conflict、静态 allowlist 与 CSP 均未回退；M1/M2/M3 明确保留 deferred；review focused 75 passed，完整 pytest 234 passed。

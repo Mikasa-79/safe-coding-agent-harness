@@ -445,6 +445,15 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - 静态白名单只有四个共享 package-source 文件；HTML token 仅注入响应副本并带 CSP、nosniff、no-referrer、no-store，其他资产为 no-cache；路径穿越及非白名单文件返回 404；
 - TDD focused 测试 51 passed；完整 `pytest` 210 passed；没有实现 Task 8、Task 9、凭据存储、设计变更或 `REFLECTION.md`；下一优先项为 Task 8。
 
+### Task 7 review round 1（2026-08-08）
+
+- I1：HTTP adapter 在转换字典前检查 singleton cardinality，要求恰好一个 Host，Origin/token 至多一个；重复的合法末值不再覆盖前值；
+- I2：拒绝 Transfer-Encoding、duplicate/missing-for-POST/malformed/negative Content-Length；只接受 ASCII decimal，以字符串比较实施 65536 cap，exact read 且 short EOF 固定 400；socket 从 header 解析前即设置 5 秒有界 timeout；
+- I3：任意语法有效但不支持的 method 经通用 `do_*` fallback 进入应用门禁，PROPFIND/CONNECT 与既有动词统一返回 405 JSON；
+- I4：method/target/header/body 显式类型校验，target/JSON/schema 解析由外层安全边界收口；`http://[`、非字符串 header、mode list、5000 位 JSON/Content-Length 整数均不再 abort handler；
+- I5：误跟踪的本地 `.superpowers/.../task-7-report.md` 已从 Git index 删除，本地 ignored 协调报告仍保留，review 工件也不进入产品提交；
+- review focused 为 75 passed，完整 pytest 为 234 passed；M1/M2/M3 按审查登记继续 deferred，本轮未实现。
+
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
 远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。

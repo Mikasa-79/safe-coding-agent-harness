@@ -291,6 +291,58 @@ def test_json_requests_reject_duplicate_fields(app: WebApplication) -> None:
     _assert_error(response, 400, "invalid_request")
 
 
+def test_malformed_request_target_returns_fixed_json_error(app: WebApplication) -> None:
+    response = app.handle(WebRequest(
+        "GET", "http://[", {"host": "localhost"}, b""
+    ))
+
+    _assert_error(response, 400, "invalid_request")
+
+
+@pytest.mark.parametrize("headers", [
+    {object(): "do-not-reflect"},
+    {"host": ["localhost", "do-not-reflect"]},
+])
+def test_non_string_header_names_and_values_return_fixed_json_error(
+    app: WebApplication,
+    headers: dict[object, object],
+) -> None:
+    response = app.handle(WebRequest("GET", "/api/v1/health", headers, b""))
+
+    _assert_error(response, 400, "invalid_request")
+    assert b"do-not-reflect" not in response.body
+
+
+def test_non_string_mode_returns_fixed_json_error(app: WebApplication) -> None:
+    response = app.handle(_request(
+        app,
+        "POST",
+        "/api/v1/sessions",
+        body=b'{"mode":[],"scenario_id":"do-not-reflect"}',
+        headers={"content-type": "application/json"},
+    ))
+
+    _assert_error(response, 400, "invalid_request")
+    assert b"do-not-reflect" not in response.body
+
+
+def test_oversized_json_integer_returns_fixed_json_error(app: WebApplication) -> None:
+    response = app.handle(_request(
+        app,
+        "POST",
+        "/api/v1/sessions",
+        body=(
+            b'{"mode":"real","task":"do-not-reflect","max_steps":'
+            + b"9" * 5000
+            + b"}"
+        ),
+        headers={"content-type": "application/json"},
+    ))
+
+    _assert_error(response, 400, "invalid_request")
+    assert b"do-not-reflect" not in response.body
+
+
 @pytest.mark.parametrize(("body", "status"), [
     (b'{"mode":"real","task":"repair tests","max_steps":8}', "awaiting_approval"),
     (b'{"mode":"scripted","scenario_id":"test-repair"}', "awaiting_approval"),

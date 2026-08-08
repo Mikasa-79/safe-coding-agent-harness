@@ -5,9 +5,10 @@ import hmac
 import json
 import re
 import secrets
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from .web_sessions import SessionConflict, SessionNotFound, SessionView
@@ -60,6 +61,24 @@ class WebApplication:
         self.request_token = secrets.token_urlsafe(32)
 
     def handle(self, request: WebRequest) -> WebResponse:
+        try:
+            return self._handle_untrusted(request)
+        except (AttributeError, TypeError, ValueError, UnicodeError, OverflowError):
+            return _error(400, "invalid_request", "request is invalid")
+
+    def _handle_untrusted(self, request: WebRequest) -> WebResponse:
+        if (
+            not isinstance(request.method, str)
+            or not isinstance(request.target, str)
+            or not isinstance(request.headers, Mapping)
+            or not isinstance(request.body, bytes)
+        ):
+            return _error(400, "invalid_request", "request is invalid")
+        if any(
+            not isinstance(name, str) or not isinstance(value, str)
+            for name, value in request.headers.items()
+        ):
+            return _error(400, "invalid_request", "request is invalid")
         headers = {name.lower(): value for name, value in request.headers.items()}
         host = headers.get("host", "")
         if _LOCAL_HOST.fullmatch(host) is None:
@@ -213,7 +232,7 @@ def _error(status: int, code: str, message: str) -> WebResponse:
 def _parse_json_object(body: bytes) -> dict[str, Any] | None:
     try:
         value = json.loads(body, object_pairs_hook=_unique_json_object)
-    except (UnicodeDecodeError, json.JSONDecodeError, _DuplicateJsonField):
+    except (UnicodeDecodeError, ValueError):
         return None
     if not isinstance(value, dict):
         return None
@@ -241,6 +260,8 @@ def _public_config(config: Mapping[str, Any]) -> dict[str, Any]:
 def _valid_payload(route_name: str, payload: Mapping[str, Any]) -> bool:
     if route_name == "create":
         mode = payload.get("mode")
+        if not isinstance(mode, str):
+            return False
         expected = {
             "real": {"mode", "task", "max_steps"},
             "scripted": {"mode", "scenario_id"},

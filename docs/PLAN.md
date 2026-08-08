@@ -149,4 +149,4 @@ main CI after PR #4: PASS
 - Host、Origin、method/route、`application/json`、64 KiB、重复/未知 JSON 字段与事件 cursor 均有严格门禁；错误只返回固定 `error.code/message`；
 - 会话 API 仅适配 create/get/events/audit/approval/cancel，状态码为 201/200/202/400/404/409；config 再执行四字段输出白名单；
 - 静态服务仅允许 `index.html`、`styles.css`、`app.js`、`scenarios.json`，token 只注入 HTML 响应副本；CSP、nosniff、no-referrer 与 cache policy 固定，resolved path 不得逃逸 asset root；
-- focused `tests/test_web_api.py tests/test_web_server.py` 为 51 passed，完整 `pytest` 为 210 passed；未实现 Task 8 前端或 Task 9 package-data；下一优先项为 Task 8。
+- focused `tests/test_web_api.py tests/test_web_server.py` 在 review round 1 后为 75 passed，完整 `pytest` 为 234 passed；五项 Important 已按 strict TDD 修复，M1/M2/M3 维持 deferred；未实现 Task 8 前端或 Task 9 package-data；下一优先项为 Task 8。

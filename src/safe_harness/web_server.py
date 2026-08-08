@@ -2,18 +2,31 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from .web_api import MAX_REQUEST_BODY_BYTES, WebApplication, WebRequest
+from .web_api import MAX_REQUEST_BODY_BYTES, WebApplication, WebRequest, WebResponse
 from .web_runtime import LocalRuntimeFactory
 from .web_sessions import SessionManager
 
 
+REQUEST_TIMEOUT_SECONDS = 5.0
+
+
 def _handler_for(application: WebApplication) -> type[BaseHTTPRequestHandler]:
     class LocalWebHandler(BaseHTTPRequestHandler):
+        def __getattr__(self, name: str) -> Any:
+            if name.startswith("do_"):
+                return self._handle_request
+            raise AttributeError(name)
+
+        def setup(self) -> None:
+            self.request.settimeout(REQUEST_TIMEOUT_SECONDS)
+            super().setup()
+
         def do_GET(self) -> None:
             self._handle_request()
 
@@ -39,14 +52,27 @@ def _handler_for(application: WebApplication) -> type[BaseHTTPRequestHandler]:
             self._handle_request()
 
         def _handle_request(self) -> None:
-            body = self._read_bounded_body()
+            headers, content_length, header_error = self._validated_headers()
+            if header_error is not None:
+                self._write_response(header_error)
+                return
+            body, body_error = self._read_exact_body(content_length)
+            if body_error is not None:
+                self._write_response(body_error)
+                return
+            if body is None:
+                self.close_connection = True
+                return
             request = WebRequest(
                 method=self.command,
                 target=self.path,
-                headers={name: value for name, value in self.headers.items()},
+                headers=headers,
                 body=body,
             )
-            response = application.handle(request)
+            self._write_response(application.handle(request))
+
+        def _write_response(self, response: WebResponse) -> None:
+            self.close_connection = True
             self.send_response(response.status)
             for name, value in response.headers.items():
                 self.send_header(name, value)
@@ -56,23 +82,86 @@ def _handler_for(application: WebApplication) -> type[BaseHTTPRequestHandler]:
             if self.command != "HEAD":
                 self.wfile.write(response.body)
 
-        def _read_bounded_body(self) -> bytes:
-            raw_length = self.headers.get("Content-Length")
-            if raw_length is None:
-                return b""
+        def _validated_headers(
+            self,
+        ) -> tuple[dict[str, str], int, WebResponse | None]:
+            host_values = self.headers.get_all("Host", [])
+            if len(host_values) != 1:
+                return {}, 0, _fixed_error(
+                    403, "invalid_host", "request host is not allowed"
+                )
+            origin_values = self.headers.get_all("Origin", [])
+            if len(origin_values) > 1:
+                return {}, 0, _fixed_error(
+                    403, "invalid_origin", "request origin is not allowed"
+                )
+            token_values = self.headers.get_all("X-Safe-Harness-Token", [])
+            if len(token_values) > 1:
+                return {}, 0, _fixed_error(403, "forbidden", "request is forbidden")
+            if self.headers.get_all("Transfer-Encoding", []):
+                return {}, 0, _framing_error()
+            length_values = self.headers.get_all("Content-Length", [])
+            if len(length_values) > 1:
+                return {}, 0, _framing_error()
+            if not length_values:
+                if self.command == "POST":
+                    return {}, 0, _framing_error()
+                content_length = 0
+            else:
+                raw_length = length_values[0]
+                if not raw_length.isascii() or not raw_length.isdecimal():
+                    return {}, 0, _framing_error()
+                normalized_length = raw_length.lstrip("0") or "0"
+                maximum_length = str(MAX_REQUEST_BODY_BYTES)
+                if (
+                    len(normalized_length) > len(maximum_length)
+                    or (
+                        len(normalized_length) == len(maximum_length)
+                        and normalized_length > maximum_length
+                    )
+                ):
+                    return {}, 0, _fixed_error(
+                        413, "request_too_large", "request body is too large"
+                    )
+                content_length = int(normalized_length, 10)
+            return (
+                {name: value for name, value in self.headers.items()},
+                content_length,
+                None,
+            )
+
+        def _read_exact_body(
+            self, content_length: int,
+        ) -> tuple[bytes | None, WebResponse | None]:
             try:
-                content_length = int(raw_length, 10)
-            except ValueError:
-                return b""
-            if content_length <= 0:
-                return b""
-            return self.rfile.read(min(content_length, MAX_REQUEST_BODY_BYTES + 1))
+                body = self.rfile.read(content_length)
+            except TimeoutError:
+                return None, None
+            if len(body) != content_length:
+                return None, _framing_error()
+            return body, None
 
         def log_message(self, format: str, *args: Any) -> None:
             del format, args
             sys.stderr.write("safe-harness local HTTP request\n")
 
     return LocalWebHandler
+
+
+def _fixed_error(status: int, code: str, message: str) -> WebResponse:
+    return WebResponse(
+        status,
+        {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"},
+        json.dumps(
+            {"error": {"code": code, "message": message}},
+            separators=(",", ":"),
+            sort_keys=True,
+        ).encode("utf-8"),
+    )
+
+
+def _framing_error() -> WebResponse:
+    return _fixed_error(400, "invalid_request", "request framing is invalid")
 
 
 def serve(workspace: Path, policy_path: Path, env_file: Path, port: int) -> None:
