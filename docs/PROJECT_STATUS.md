@@ -428,6 +428,12 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - `max_steps` 的 0 和 51 均以精确消息拒绝；focused runtime/session 测试 32 passed，完整 `pytest` 159 passed；
 - 未实现 Task 7+，未修改 `pyproject.toml`、package-data、设计工件、`REFLECTION.md` 或凭据；下一优先项为 Task 7。
 
+### Task 6 review round 1（2026-08-08）
+
+- 修复 Important I1：所有依赖测试 env file 的 settings 路径显式清理 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 与 `LLM_MODEL` 进程覆盖，credentialed process 不再改变测试结论；
+- 审查污染命令先稳定复现两项 False/True 差异，修复后两节点 2 passed，污染环境下整个 runtime 测试 9 passed；
+- production 语义无变更；M1/M2 作为 Minor 留在最终审查清单，本轮不扩大范围。
+
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
 远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。

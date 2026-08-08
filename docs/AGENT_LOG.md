@@ -420,3 +420,11 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 秘密边界：`safe_config` 只公开四个允许字段，捕获安全的 `LLMRequestError` 并仅返回布尔状态；API key、base URL、model 与绝对 workspace 均不进入返回字典；
 - observer：session observer 与 AuditLogWriter 对每个事件分别浅拷贝；即使 session observer 抛错，审计仍接收事件，组合异常交回 AgentHarness 转成 `observer_error`，运行仍完成；
 - GREEN/回归：Task 6 配置、隔离、清理和真实构造各节点通过；`tests/test_web_runtime.py tests/test_web_sessions.py` 为 32 passed；完整 pytest 为 159 passed；下一项为 Task 7。
+
+#### Task 6 独立审查修复（round 1，2026-08-08）
+
+- Important I1 根因：`load_settings()` 按设计以 `os.environ` 覆盖 env file；两个缺配置测试以及其他 env-file 来源测试未清理三项进程变量，在有凭据的 shell/CI 中不具备确定性；
+- 污染 RED：显式设置 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`LLM_MODEL` 后运行两项缺配置节点，稳定 `2 failed`，均为期望 False、实际 True；
+- 最小测试修复：使用 `monkeypatch.delenv(..., raising=False)` 显式清理三项变量，并覆盖所有实际从测试 env file 加载 settings 的路径；production 零修改；
+- 污染 GREEN：两项审查节点 `2 passed`，整个 `tests/test_web_runtime.py` 为 `9 passed`；
+- 范围：仅修 I1；M1/M2 保留在 controller 最终审查清单，不扩大实现或测试范围。

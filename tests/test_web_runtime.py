@@ -12,7 +12,11 @@ from safe_harness.tools import ToolDispatcher
 from safe_harness.web_runtime import LocalRuntimeFactory
 
 
-def test_safe_config_never_returns_credentials_or_absolute_workspace(tmp_path: Path) -> None:
+def test_safe_config_never_returns_credentials_or_absolute_workspace(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_process_llm_settings(monkeypatch)
     env_file = tmp_path / ".env.local"
     env_file.write_text(
         "OPENAI_API_KEY=sk-not-a-real-secret-123456789\n"
@@ -34,7 +38,11 @@ def test_safe_config_never_returns_credentials_or_absolute_workspace(tmp_path: P
     assert str(tmp_path.resolve()) not in str(config)
 
 
-def test_safe_config_reports_missing_llm_configuration_without_raising(tmp_path: Path) -> None:
+def test_safe_config_reports_missing_llm_configuration_without_raising(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_process_llm_settings(monkeypatch)
     factory = LocalRuntimeFactory(tmp_path, Path("config/policy.json"), tmp_path / "missing.env")
 
     config = factory.safe_config()
@@ -47,7 +55,11 @@ def test_safe_config_reports_missing_llm_configuration_without_raising(tmp_path:
     }
 
 
-def test_real_llm_status_uses_the_safe_configuration_result(tmp_path: Path) -> None:
+def test_real_llm_status_uses_the_safe_configuration_result(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_process_llm_settings(monkeypatch)
     factory = LocalRuntimeFactory(tmp_path, Path("config/policy.json"), tmp_path / "missing.env")
 
     assert factory.real_llm_configured() is False
@@ -78,8 +90,11 @@ def test_scripted_runtime_close_removes_its_temporary_workspace(tmp_path: Path) 
     assert not fixture_workspace.exists()
 
 
-def test_real_runtime_wires_workspace_components_and_copied_observers(tmp_path: Path) -> None:
-    policy_path, env_file = _write_runtime_config(tmp_path)
+def test_real_runtime_wires_workspace_components_and_copied_observers(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    policy_path, env_file = _write_runtime_config(tmp_path, monkeypatch)
     observed: list[dict[str, object]] = []
 
     def observe(event: dict[str, object]) -> None:
@@ -121,16 +136,23 @@ def test_real_runtime_wires_workspace_components_and_copied_observers(tmp_path: 
 
 
 @pytest.mark.parametrize("max_steps", [0, 51])
-def test_real_runtime_rejects_steps_outside_web_limit(tmp_path: Path, max_steps: int) -> None:
-    policy_path, env_file = _write_runtime_config(tmp_path)
+def test_real_runtime_rejects_steps_outside_web_limit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    max_steps: int,
+) -> None:
+    policy_path, env_file = _write_runtime_config(tmp_path, monkeypatch)
     factory = LocalRuntimeFactory(tmp_path, policy_path, env_file)
 
     with pytest.raises(ValueError, match="^max_steps must be between 1 and 50$"):
         factory.create_real("task", max_steps, lambda event: None, lambda: False)
 
 
-def test_real_runtime_preserves_observer_failure_isolation(tmp_path: Path) -> None:
-    policy_path, env_file = _write_runtime_config(tmp_path)
+def test_real_runtime_preserves_observer_failure_isolation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    policy_path, env_file = _write_runtime_config(tmp_path, monkeypatch)
 
     def failing_observer(event: dict[str, object]) -> None:
         raise RuntimeError("session observer failed")
@@ -158,7 +180,11 @@ def test_real_runtime_preserves_observer_failure_isolation(tmp_path: Path) -> No
     ]
 
 
-def _write_runtime_config(tmp_path: Path) -> tuple[Path, Path]:
+def _write_runtime_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[Path, Path]:
+    _clear_process_llm_settings(monkeypatch)
     policy_path = tmp_path / "policy.json"
     policy_path.write_text(
         json.dumps({
@@ -182,3 +208,9 @@ def _write_runtime_config(tmp_path: Path) -> tuple[Path, Path]:
         encoding="utf-8",
     )
     return policy_path, env_file
+
+
+def _clear_process_llm_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
