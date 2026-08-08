@@ -201,10 +201,11 @@ class SessionManager:
                 with self._lock:
                     if record.worker is worker:
                         record.worker = None
-                    if record.worker_ready is not None:
-                        record.worker_ready.set()
+                    worker_ready = record.worker_ready
                 self._fail_record(record, exc)
                 self._close_if_terminal(record)
+                if worker_ready is not None:
+                    worker_ready.set()
                 return self.get(session_id)
             with self._lock:
                 if record.worker_ready is not None:

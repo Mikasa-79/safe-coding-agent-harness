@@ -400,3 +400,11 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 修复：审批执行移到 manager lock 外并由 `approval_in_progress` 协调取消；初始创建失败移除记录并 close，续跑由 readiness gate 保护 `wait` 且 start 失败清 worker/安全失败/close；同步终态操作在 close 后返回 fresh view；
 - 保留语义：one-active 检查与插入仍原子；approval ID 先失效；无重复工具 dispatch；取消仍为协作式而非强杀；异常只发布固定消息与类名；runtime close 恰好一次；
 - GREEN/回归：Task 5 测试 22 passed，完整 pytest 149 passed；范围仍止于 Task 5，未修改 Task 6+、`pyproject.toml`、设计工件、`REFLECTION.md` 或凭据。
+
+#### 独立审查修复（round 2，2026-08-08）
+
+- rereview 裁决：I1/I3 已解决且禁止回退；唯一 Important 是 continuation start-failure 先 set readiness、后 `_fail_record` 的状态发布竞态；
+- 系统化复现：用 Event 在 `_fail_record` 入口阻塞，start 失败后并发 `wait` 确定性返回 `running` 且内部 worker 已为 `None`；最终 resolver 才发布 failed 并 close 一次；
+- TDD RED：`test_wait_during_continuation_start_failure_never_returns_running_without_worker` 不使用 sleep，以 `expected failed, got running` 失败；
+- 最小修复：保留 worker/gate 身份检查；start 失败时先清 worker，再完成失败投影与 terminal cleanup，最后才 set 捕获的 readiness gate；waiter 因而只能看到 started worker 或最终 failed；
+- GREEN/回归：新节点 1 passed；I2 相关 7 nodes passed；Task 5 为 23 passed；完整 pytest 为 150 passed；close exactly once、安全失败投影、one-active、一次性审批与协作取消语义保持不变。

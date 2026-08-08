@@ -622,3 +622,86 @@ def test_wait_during_continuation_start_never_joins_an_unstarted_worker(
     assert resolve_errors == []
     assert wait_errors == []
     assert waited_views[0].status == "completed"
+
+
+def test_wait_during_continuation_start_failure_never_returns_running_without_worker(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tools = BlockingToolDispatcher()
+    tools.release.set()
+    llm = ScriptedMockLLM([
+        Action(ActionKind.RUN_COMMAND, {"command": "python --version"}),
+        Action(ActionKind.FINISH),
+    ])
+    factory = FakeRuntimeFactory(tmp_path, real_llm=llm, real_tools=tools)
+    manager = SessionManager(factory)
+    created = manager.create_real("approval", max_steps=5)
+    pending = manager.wait(created.session_id, timeout_seconds=2)
+    assert pending.pending_approval is not None
+
+    real_thread = threading.Thread
+    failure_projection_entered = threading.Event()
+    allow_failure_projection = threading.Event()
+    original_fail_record = manager._fail_record
+
+    def delayed_fail_record(record: Any, exc: Exception) -> None:
+        failure_projection_entered.set()
+        if not allow_failure_projection.wait(5):
+            raise RuntimeError("test did not release failure projection")
+        original_fail_record(record, exc)
+
+    class StartFailingThread:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        def start(self) -> None:
+            raise RuntimeError("thread start failed")
+
+        def join(self, timeout: float | None = None) -> None:
+            raise RuntimeError("cannot join thread before it is started")
+
+        def is_alive(self) -> bool:
+            return False
+
+    resolve_errors = []
+    wait_errors = []
+    waited_views = []
+    wait_done = threading.Event()
+
+    def resolve() -> None:
+        try:
+            manager.resolve_approval(
+                created.session_id,
+                pending.pending_approval["approval_id"],
+                approved=True,
+            )
+        except Exception as exc:
+            resolve_errors.append(exc)
+
+    def wait_for_session() -> None:
+        try:
+            waited_views.append(manager.wait(created.session_id, timeout_seconds=2))
+        except Exception as exc:
+            wait_errors.append(exc)
+        finally:
+            wait_done.set()
+
+    resolver = real_thread(target=resolve)
+    with monkeypatch.context() as patch:
+        patch.setattr(manager, "_fail_record", delayed_fail_record)
+        patch.setattr(web_sessions.threading, "Thread", StartFailingThread)
+        resolver.start()
+        assert failure_projection_entered.wait(1)
+        waiter = real_thread(target=wait_for_session)
+        waiter.start()
+        wait_done.wait(1)
+        allow_failure_projection.set()
+        resolver.join(2)
+        waiter.join(2)
+
+    assert resolve_errors == []
+    assert wait_errors == []
+    assert waited_views[0].status == "failed"
+    assert factory.close_calls == ["approval"]
+    assert manager.events(created.session_id, after_sequence=0)[-1]["event"] == "error"

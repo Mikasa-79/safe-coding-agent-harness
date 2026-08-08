@@ -409,6 +409,13 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - 确定性 RED：I1 两项均因并发调用在 0.2 秒内未返回失败；I2 校正注入层后为 3 failed/1 working control，另以 mutation 证明 start 进行中若无 readiness 则 `wait` 会提前 join 并失败；I3 deny/cancel 均以返回快照和存储状态不一致失败；
 - GREEN/回归：`tests/test_web_sessions.py`：22 passed；完整 `pytest`：149 passed；无 Task 6+、`pyproject.toml`、设计工件、`REFLECTION.md` 或凭据变更。
 
+### Task 5 review round 2（2026-08-08）
+
+- I1/I3 保持已解决；本轮仅修复 I2 残留：续跑 `start()` 失败曾先打开 readiness、后发布 failed，使并发 waiter 可返回 `worker=None/status=running`；
+- 确定性 Event 探针与 RED 均在 `_fail_record` 前阻塞，不使用 sleep：实际观察 `wait_status_before_failure=running`、`worker=None`，测试以期望 failed、实际 running 失败；
+- 修复将失败事务顺序调整为：锁内清除 unstarted worker 并捕获 gate，完成 safe failed 投影与 exactly-once terminal close，最后打开该 gate；worker/gate 身份循环保持不变；
+- GREEN/回归：I2 相关 7 nodes passed；`tests/test_web_sessions.py`：23 passed；完整 `pytest`：150 passed；无 Task 6+ 或 package/config 范围变化。
+
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
 远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。
