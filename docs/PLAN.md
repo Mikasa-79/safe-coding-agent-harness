@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.3.0 WebUI Task 1–9 已批准，下一项为 Task 10 端到端集成验证；Task 11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
+> 当前状态：0.3.0 WebUI Task 1–9 已批准；Task 10 端到端集成验证已实现并完成本地验证，等待独立评审；Task 11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
 
 ## 1. 计划入口
 
@@ -51,7 +51,7 @@
 | 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 已完成并批准 | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
 | 9 | 已完成并批准（本地配置） | 0.3.0 wheel、Pages 和 GitLab unit-test；两轮复审修复 Node/Chromium/sandbox runtime，控制端完整 pytest 257 passed；远端部署证据待推送后验证 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
-| 10 | 待执行 | API 驱动的端到端 Mock 闭环和冷安装 | test_web_integration.py | repair/approval/cancel/failure | Task 8、9 |
+| 10 | 已实现，待独立评审 | API 驱动的端到端 Mock 闭环和冷安装；focused 5 passed、完整 pytest 262 passed，无 production 修复 | test_web_integration.py | repair/approval/cancel/failure 均为 baseline 直接 PASS 的 characterization coverage | Task 8、9 |
 | 11 | 待执行 | 文档、最终评审、PR 和远端证据 | README、docs | 全验证矩阵 | Task 10 |
 
 Task 2 与 Task 3 可在独立 worktree 中并行；其余任务按依赖顺序推进。正式执行前必须调用 superpowers:using-git-worktrees。
@@ -198,3 +198,12 @@ main CI after PR #4: PASS
 - 第二轮 scoped re-review 通过当前 Debian package metadata 与 removal mutation 确认 `chromium-sandbox` 显式安装有效，I1 ADDRESSED，新增 Critical/Important 为 0；Task 9 本地打包与交付配置 APPROVED；
 - 控制端复验完整 pytest `257 passed in 67.97s`、机制演示 `PASS`、Python 3.11 compileall、canonical catalog 无漂移、Task 9 diff/跟踪卫生均通过；
 - M1 wheel shell substring、M2 Browser.close 波动与 M3 README 版本继续 deferred；GitLab hosted、Pages deployment 与公网 URL 必须在人工授权 push/merge 后核验，当前不宣称远端成功；下一项为 Task 10。
+
+## 15. WebUI Task 10 端到端集成验证（2026-08-08）
+
+- 真实 `WebApplication` + `SessionManager` + `LocalRuntimeFactory` 使用 temp workspace/policy/missing env；测试从实际 index 响应解析注入 token，经鉴权 session POST 与有界 cursor polling 观察失败测试、读取、写入、通过测试、completed finish 的精确语义顺序，同时证明外层 sentinel 与安全投影边界不变；
+- human-approval 的批准与拒绝分支使用两个全新 session/app/manager：决定前没有工具结果；批准恰好执行一次并完成，拒绝产生 `approval_rejected`/denied 且不执行工具；
+- controlled fake runtime 的活动工具步骤取消最终为 cancelled；throwing LLM 最终为 failed，只投影单一固定、有界 ERROR，不含 traceback、fake secret 或绝对路径；runtime close 次数均为一；
+- strict TDD 事实：首个 repair 集成节点在未改 production 的 baseline 上立即 PASS；随后 approval approve/reject、cancel、failure 节点也各自在第一次行为运行直接 PASS。依 brief 不伪造 RED、不修改 production 制造失败，五项均作为现有跨层合同的 characterization/integration coverage；
+- 验证：focused integration 5 passed；最终精确树完整 pytest `262 passed in 70.29s`；机制演示 PASS；Python 3.11 compileall 与 canonical catalog regenerate/no-diff 通过；clean 0.3.0 wheel 构建及全新 Python 3.11 no-index venv 的版本/Web help/安装资源 smoke 通过并安全清理；
+- 当前门禁：Task 10 已实现并完成本地验证，仍需独立规格/质量评审后才能标记批准；Task 11 文档、远端证据、整分支审查与 PR handoff 尚待执行。

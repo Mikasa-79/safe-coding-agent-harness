@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-08
-> 当前阶段：0.3.0 WebUI Task 1–9 已批准，下一项为 Task 10 端到端集成验证；Task 11 尚待执行；不同类型 Agent 冷启动已由用户明确豁免
+> 当前阶段：0.3.0 WebUI Task 1–9 已批准；Task 10 端到端集成验证已实现并完成本地验证，等待独立评审；Task 11 尚待执行；不同类型 Agent 冷启动已由用户明确豁免
 
 ## 文档维护约定
 
@@ -44,8 +44,8 @@
 | 0.2.0 过程文档 | 已完成 | 旧阶段的 `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 已形成基线；新合规阶段需继续追加或重构 |
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
-| WebUI | 前端与本地交付配置已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；0.3.0 wheel/Pages/GitLab 配置已本地验证，仍需 Task 9 独立评审、Task 10–11 集成与最终审查 |
-| WebUI 实施计划 | Task 1–9 已批准 | 11 个 Task、120+ 个细步骤；Task 9 经两轮 CI runtime 修复与 scoped re-review 批准，下一项为 Task 10 端到端集成验证 |
+| WebUI | 前端、本地交付与集成覆盖已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；0.3.0 wheel/Pages/GitLab 配置与 Task 10 本地端到端闭环已验证，仍需 Task 10 独立评审和 Task 11 最终审查/远端证据 |
+| WebUI 实施计划 | Task 10 已实现，待独立评审 | 11 个 Task、120+ 个细步骤；Task 1–9 已批准，Task 10 实现者验证为完整 pytest 262 passed，Task 11 尚待执行 |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
 | WebUI Task 3：安全事件投影 | 已完成 | 浏览器只接收白名单化、脱敏、有界且 JSON 可序列化的事件；审批投影不会泄露 write content |
 | WebUI Task 4：确定性演示场景 | 已完成 | 五个真实 Mock/Harness 场景可重复生成 canonical JSON；独立复审批准，完整测试 127 passed |
@@ -53,6 +53,7 @@
 | WebUI Task 7：回环 HTTP API | 已完成 | loopback/token/Host/Origin/JSON/framing/deadline/静态服务边界通过三轮独立安全修复审查；完整测试 241 passed |
 | WebUI Task 8：原生双模式前端 | 已完成并批准 | 人工裁定的双栏与确定焦点保持；LOCAL 取消投递失败由权威 session view 恢复 approval/cancel retry，并由 non-skippable Chrome gate 覆盖 ownership、代次隔离和单调终态；第二轮复审批准，控制端完整测试 251 passed |
 | WebUI Task 9：打包与交付配置 | 已完成并批准（本地配置） | 0.3.0 wheel/Pages 已配置；GitLab `unit-test` 显式安装 Node/Chromium/Chromium sandbox 并以 non-root 执行 non-skippable browser suite；第二轮复审批准，控制端 257 passed；hosted/container/Pages 部署证据仍待推送后验证 |
+| WebUI Task 10：本地端到端闭环 | 已实现并完成本地验证，待独立评审 | 真实 `WebApplication`/`SessionManager`/`LocalRuntimeFactory` 的鉴权修复与审批闭环、受控取消及安全失败均由 API 集成测试覆盖；focused 5 passed、完整 pytest 262 passed、clean 0.3.0 wheel smoke 通过；无需生产修复 |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
@@ -300,7 +301,7 @@ finish -> completed
 - [x] 用户选择 Subagent-Driven 执行模式；已开始建立 `.worktrees/` 隔离工作区并启用任务级双阶段评审。
 - [x] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代、人工修改与 1280/768/390 响应式证据，并于 2026-08-06 获用户明确批准。
 - [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。（2026-08-07 用户明确豁免；保持未勾选，不作为完成证据。）
-- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–9 已批准；Task 10–11 尚待执行。）
+- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–9 已批准；Task 10 已实现并完成本地验证、待独立评审；Task 11 尚待执行。）
 - [ ] 发布 GitHub Pages，提供无需 Key 的公开 DEMO URL。
 
 ### P0：课程通用强制缺口
@@ -519,6 +520,16 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - 第二轮 scoped re-review 判定 I1 ADDRESSED：显式 `chromium-sandbox` 在 `--no-install-recommends` 下仍会安装，删除该包的 mutation 被 contract 精确捕获；Node/Chromium discovery、non-root `gosu`、HOME/checkout ownership、pytest→demo 顺序及正常 sandbox 均无回退；无新 Critical/Important，Task 9 APPROVED；
 - 控制端重新运行完整 pytest：`257 passed in 67.97s`；确定性机制演示 `PASS`；Python 3.11 compileall、canonical scenario 重生成 diff、`git diff --check 498ad12..e21687a`、跟踪范围及临时产物检查均通过；
 - Task 9 M1（wheel shell 子串匹配）、M2（一次性 Browser.close exit-13 波动）与 M3（README 当前版本）继续交最终 whole-branch/Task 11 审查；本地未安装 Docker，GitLab hosted job、Pages deployment 与公网 URL 仍无远端成功证据。下一项为 Task 10。
+
+## 17. WebUI Task 10 本地端到端集成验证（2026-08-08）
+
+- 新增 `tests/test_web_integration.py` 五项集成覆盖：真实 `WebApplication`、`SessionManager` 与 `LocalRuntimeFactory` 从实际 index HTML 提取注入 token，经鉴权 POST/游标轮询完成 `test-repair`；外层临时 workspace sentinel 保持原值，API 事件不含 token、绝对路径或 write content；
+- 修复闭环、批准、拒绝、活动工具步骤取消和 throwing LLM 安全失败五个边界在未修改 production 的 baseline 上首次行为运行均直接通过，因此如实记为 characterization/integration coverage，没有伪造 RED，也没有为制造失败而改动 adapter；
+- 两个审批测试各自使用全新的 app/manager/runtime：决定前均无 `tool_result`；批准后恰好一个 `run_command` 结果并 completed，拒绝后得到 `approval_rejected`/denied 且始终无工具结果；
+- 受控 fake runtime 只替换运行时依赖与工具时序，仍运行真实 Harness：活动工具期间经鉴权 API 请求取消，释放步骤后得到单一 cancelled 事件；throwing LLM 得到 failed 与单一固定、有界 ERROR 投影，不含 traceback、fake secret 或 workspace 路径；两者 runtime 均 exactly-once close；
+- 条件轮询使用 5 秒单调 deadline、10ms 检查间隔与 terminal 后最终 cursor drain；阻塞工具由 `finally` 释放。focused integration 为 5 passed，最终精确树完整 pytest 为 `262 passed in 70.29s`；机制演示 `PASS`、Python 3.11 compileall、canonical catalog 重生成/no-diff 均通过；
+- 从不存在的干净 `dist/` 构建 51,213-byte 0.3.0 wheel（SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`）。全新 Python 3.11 OS-temp venv 以 no-index/no-deps 安装，`safe-harness --version` 为 0.3.0、Web CLI help 成功、安装资源 `index.html` 为 True；临时目录先解析/检查后删除并确认不存在；
+- Task 10 当前为实现者本地验证完成、待独立规格/质量评审；未修改 production、设计源、`REFLECTION.md`、凭据或远端配置，也未声称 GitLab hosted/Pages/public URL 成功。Task 11 仍待执行。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 

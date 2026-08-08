@@ -543,3 +543,15 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 既有 `node`/`chromium` discovery、root apt/pip、non-root `gosu nobody`、HOME/checkout ownership、pytest→demo 顺序及无 `--no-sandbox` 边界保持；M1/M2/M3 无严重度升级并继续 deferred；
 - 控制端用项目 Python 3.14.3 虚拟环境重新运行完整 pytest：257 passed in 67.97s；机制演示 PASS；系统 Python 3.11 compileall、场景重生成 diff、Task 9 range diff、跟踪 `.superpowers`/wheel/build 产物检查均通过；
 - Task 9 仅标记本地打包/交付配置批准；未运行 Docker、GitLab hosted job、Pages deployment 或公网 URL，远端成功仍待人工授权推送后的 Task 11 证据。下一项为 Task 10。
+
+### Task SP-19：WebUI Task 10 本地端到端集成验证（2026-08-08）
+
+- 执行边界：只新增 `tests/test_web_integration.py`、同步三份状态文档并保留 ignored implementer report；未修改 production、设计源、`REFLECTION.md`、凭据、CI 或 Task 11 文件；
+- repair 首次运行事实：bare `python` 指向无 pytest 的 MSYS Python，未收集测试，属于解释器选择错误而非 RED；项目 venv 的第一次行为运行在原 production baseline 上 `1 passed in 1.09s`，所以按 brief 记为 characterization coverage，不伪造 RED；
+- repair 合同：真实 `WebApplication`/`SessionManager`/`LocalRuntimeFactory` 使用 temp workspace/policy/missing env，从实际 index HTML 解析 injected token，鉴权 POST `test-repair` 后以 cursor 轮询得到 `run_tests false -> read_file -> write_file -> run_tests true -> finished completed`；序号连续，外层 sentinel 不变，投影无 token/绝对路径/write content；
+- approval 首次运行：批准节点 `1 passed in 0.15s`、拒绝节点 `1 passed in 0.21s`，均未改 production；每个分支使用全新 app/manager/runtime，决定前无 `tool_result`，批准后恰好一个结果并完成，拒绝后 `approval_rejected`/denied 且无工具结果；
+- cancellation/failure 首次运行：活动工具步骤取消节点 `1 passed in 0.11s`，经鉴权 cancel 后释放工具并在下一 Harness 边界得到 cancelled；throwing LLM 节点 `1 passed in 0.11s`，得到 failed 与单一固定、有界 ERROR，未投影 traceback、fake secret 或 workspace 路径。两个 controllable fake runtime 均由真实 Harness 驱动并 exactly-once close；
+- 稳定性：所有 polling 使用单调 5 秒 deadline 与 10ms condition checks，terminal view 后再做一次 cursor drain；阻塞工具在 `finally` 中释放。最终 focused integration 为 `5 passed in 1.07s`；未发现 genuine adapter RED，因此无需 production correction；
+- 完整验证：最终精确树 pytest `262 passed in 70.29s`；deterministic mechanism demo `PASS`；Python 3.11 compileall 通过；canonical catalog 重生成 diff 为空且 SHA-256 保持 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`；
+- clean wheel：从不存在的干净 `dist/` 构建 `safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,213 bytes，SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`；全新 Python 3.11 OS-temp venv no-index/no-deps 安装后版本为 0.3.0，Web CLI help 成功，安装的 index asset 为 True；临时目录先解析与列出后删除，最终 `Test-Path=False`；
+- 状态：Task 10 已实现并完成本地验证，等待独立规格/质量评审；Task 11、远端 GitLab/Pages/public URL、deferred Minors 与整分支审查仍未执行或声明完成。
