@@ -391,3 +391,12 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 自审 RED：安全 error 事件因缺少 trace 失败；cursor 读取因浅拷贝允许外部篡改内部工具 data 失败；分别增加安全 trace 与深拷贝后通过；
 - 实现：`RLock` 保护全部共享字段，活动检查/插入原子化；每次执行使用 daemon worker，协作取消使用 `Event`；一次性审批 ID 在 Harness 调用前失效；事件安全投影后连续编号；终态 runtime 恰好关闭一次，等待审批不关闭；
 - GREEN/回归：`tests/test_web_sessions.py` 为 13 passed；完整 `pytest` 为 140 passed；后续仍需 Task 6 提供真实/脚本 runtime factory，Task 7 才接入 HTTP API。
+
+#### 独立审查修复（round 1，2026-08-08）
+
+- 系统化复现：阻塞审批工具时，cancel 无法登记且续跑未看到取消；初始 Thread start 失败留下 running ghost、零 close 且 wait 抛出未启动 join 错误，续跑 start 失败保留不可 join worker；close 抛错时 deny/cancel 返回旧终态而存储状态为 failed；
+- 单一根因：I1 是 Harness/tool 与续跑 start 被全局 manager lock 包围；I2 是 worker 在成功 start 前发布且无创建事务回滚/readiness；I3 是同步终态方法在 close 前缓存返回视图；
+- TDD RED：I1 的 get/cancel 并发测试为 2 failed；I2 首次注入暴露 subprocess reader-thread 串扰后，将 fake 下移至即时工具边界，得到 initial construct/start 与 continuation start 共 3 failed、constructor working control 1 passed；移除 readiness 等待的 mutation 使并发 `wait` 提前 join 未启动线程；I3 deny/cancel 为 2 failed；
+- 修复：审批执行移到 manager lock 外并由 `approval_in_progress` 协调取消；初始创建失败移除记录并 close，续跑由 readiness gate 保护 `wait` 且 start 失败清 worker/安全失败/close；同步终态操作在 close 后返回 fresh view；
+- 保留语义：one-active 检查与插入仍原子；approval ID 先失效；无重复工具 dispatch；取消仍为协作式而非强杀；异常只发布固定消息与类名；runtime close 恰好一次；
+- GREEN/回归：Task 5 测试 22 passed，完整 pytest 149 passed；范围仍止于 Task 5，未修改 Task 6+、`pyproject.toml`、设计工件、`REFLECTION.md` 或凭据。

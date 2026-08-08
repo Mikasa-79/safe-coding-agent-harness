@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import secrets
 import threading
+import time
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -50,8 +51,10 @@ class _SessionRecord:
     pending_approval: dict[str, Any] | None = None
     events: list[dict[str, Any]] = field(default_factory=list)
     worker: threading.Thread | None = None
+    worker_ready: threading.Event | None = None
     cancel_event: threading.Event | None = None
     closed: bool = False
+    approval_in_progress: bool = False
 
 
 class SessionManager:
@@ -77,26 +80,47 @@ class SessionManager:
     def _create(self, build_runtime: Any) -> SessionView:
         session_id = secrets.token_urlsafe(18)
         cancel_event = threading.Event()
+        runtime: RuntimeHandle | None = None
+        record: _SessionRecord | None = None
 
         def observer(event: dict[str, Any]) -> None:
             self._record_event(session_id, event)
 
-        with self._lock:
-            if any(record.status in {"running", "awaiting_approval"} for record in self._sessions.values()):
-                raise SessionConflict("another session is active")
-            self._evict_oldest_terminal()
-            runtime = build_runtime(observer, cancel_event.is_set)
-            now = _timestamp()
-            record = _SessionRecord(session_id, runtime, now, now, cancel_event=cancel_event)
-            worker = threading.Thread(
-                target=self._run_initial,
-                args=(record,),
-                daemon=True,
-                name=f"web-session-{session_id}",
-            )
-            record.worker = worker
-            self._sessions[session_id] = record
-        worker.start()
+        try:
+            with self._lock:
+                if any(
+                    current.status in {"running", "awaiting_approval"}
+                    for current in self._sessions.values()
+                ):
+                    raise SessionConflict("another session is active")
+                self._evict_oldest_terminal()
+                runtime = build_runtime(observer, cancel_event.is_set)
+                now = _timestamp()
+                record = _SessionRecord(session_id, runtime, now, now, cancel_event=cancel_event)
+                worker = threading.Thread(
+                    target=self._run_initial,
+                    args=(record,),
+                    daemon=True,
+                    name=f"web-session-{session_id}",
+                )
+                record.worker = worker
+                record.worker_ready = threading.Event()
+                self._sessions[session_id] = record
+                worker.start()
+                record.worker_ready.set()
+        except SessionError:
+            raise
+        except Exception:
+            if runtime is not None:
+                with self._lock:
+                    self._sessions.pop(session_id, None)
+                    if record is not None:
+                        record.closed = True
+                try:
+                    runtime.close()
+                except Exception:
+                    pass
+            raise
         return self.get(session_id)
 
     def get(self, session_id: str) -> SessionView:
@@ -111,11 +135,24 @@ class SessionManager:
             ])
 
     def wait(self, session_id: str, timeout_seconds: float) -> SessionView:
-        with self._lock:
-            record = self._record_for(session_id)
-            worker = record.worker
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            with self._lock:
+                record = self._record_for(session_id)
+                worker_ready = record.worker_ready
+                worker = record.worker
+            if (
+                worker_ready is not None
+                and not worker_ready.wait(max(0.0, deadline - time.monotonic()))
+            ):
+                raise TimeoutError("session is still running")
+            with self._lock:
+                record = self._record_for(session_id)
+                if record.worker_ready is worker_ready:
+                    worker = record.worker
+                    break
         if worker is not None:
-            worker.join(timeout_seconds)
+            worker.join(max(0.0, deadline - time.monotonic()))
             if worker.is_alive():
                 raise TimeoutError("session is still running")
         return self.get(session_id)
@@ -135,7 +172,11 @@ class SessionManager:
                 record.pending_approval = None
                 if record.state is None:
                     raise SessionConflict("approval is no longer pending")
-                state = record.runtime.harness.resolve_approval(record.state, approved)
+                record.approval_in_progress = True
+                state = record.state
+            state = record.runtime.harness.resolve_approval(state, approved)
+            with self._lock:
+                record.approval_in_progress = False
                 self._apply_state_locked(record, state)
                 if state.status == RunStatus.RUNNING:
                     worker = threading.Thread(
@@ -145,7 +186,7 @@ class SessionManager:
                         name=f"web-session-{session_id}",
                     )
                     record.worker = worker
-                    worker.start()
+                    record.worker_ready = threading.Event()
                 view = self._view(record)
         except SessionError:
             raise
@@ -153,14 +194,34 @@ class SessionManager:
             self._fail_record(record, exc)
             self._close_if_terminal(record)
             return self.get(session_id)
-        if worker is None:
+        if worker is not None:
+            try:
+                worker.start()
+            except Exception as exc:
+                with self._lock:
+                    if record.worker is worker:
+                        record.worker = None
+                    if record.worker_ready is not None:
+                        record.worker_ready.set()
+                self._fail_record(record, exc)
+                self._close_if_terminal(record)
+                return self.get(session_id)
+            with self._lock:
+                if record.worker_ready is not None:
+                    record.worker_ready.set()
+        else:
             self._close_if_terminal(record)
+            return self.get(session_id)
         return view
 
     def cancel(self, session_id: str) -> SessionView:
         try:
             with self._lock:
                 record = self._record_for(session_id)
+                if record.approval_in_progress:
+                    if record.cancel_event is not None:
+                        record.cancel_event.set()
+                    return self._view(record)
                 if record.status == RunStatus.RUNNING.value:
                     if record.cancel_event is not None:
                         record.cancel_event.set()
@@ -178,7 +239,7 @@ class SessionManager:
             self._close_if_terminal(record)
             return self.get(session_id)
         self._close_if_terminal(record)
-        return view
+        return self.get(session_id)
 
     def _run_initial(self, record: _SessionRecord) -> None:
         self._run_worker(record, lambda: record.runtime.harness.run(record.runtime.task))
@@ -222,6 +283,7 @@ class SessionManager:
         with self._lock:
             record.status = RunStatus.FAILED.value
             record.pending_approval = None
+            record.approval_in_progress = False
             self._append_projected_locked(record, safe_error)
             record.updated_at = _timestamp()
 

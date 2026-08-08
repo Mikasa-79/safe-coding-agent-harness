@@ -401,6 +401,14 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - `tests/test_web_sessions.py`：13 passed；完整 `pytest`：140 passed；
 - 未实现 Task 6+，未修改设计工件、`REFLECTION.md`、凭据、`pyproject.toml` 或 Task 9 package-data 责任；下一优先项为 Task 6 runtime factory。
 
+### Task 5 review round 1（2026-08-08）
+
+- I1：审批 ID 仍在锁内一次性消费，但 Harness/tool 在锁外运行；内部 `approval_in_progress` 保持排他过渡，期间 `get` 可读取，`cancel` 可设置协作事件，续跑在下一 Harness 边界进入 cancelled 而不发起第二次 LLM 决策；
+- I2：初始 worker constructor/start 纳入可回滚创建事务，失败时移除记录并 close 一次；续跑 worker 使用 readiness gate，constructor/start 失败均映射安全 failed、清除不可 join worker 并 close 一次；
+- I3：拒绝与待审批取消在 terminal close 后重新读取 `SessionView`，close 失败时公共返回值、`get` 和 cursor error 统一为 failed；
+- 确定性 RED：I1 两项均因并发调用在 0.2 秒内未返回失败；I2 校正注入层后为 3 failed/1 working control，另以 mutation 证明 start 进行中若无 readiness 则 `wait` 会提前 join 并失败；I3 deny/cancel 均以返回快照和存储状态不一致失败；
+- GREEN/回归：`tests/test_web_sessions.py`：22 passed；完整 `pytest`：149 passed；无 Task 6+、`pyproject.toml`、设计工件、`REFLECTION.md` 或凭据变更。
+
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
 远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。

@@ -5,11 +5,12 @@ import threading
 from typing import Any
 
 import pytest
+import safe_harness.web_sessions as web_sessions
 
 from safe_harness.agent import AgentHarness
 from safe_harness.governance import Guardrail
 from safe_harness.llm import ScriptedMockLLM
-from safe_harness.models import Action, ActionKind
+from safe_harness.models import Action, ActionKind, ToolResult
 from safe_harness.tools import ToolDispatcher
 from safe_harness.web_runtime import RuntimeHandle
 from safe_harness.web_sessions import SessionConflict, SessionManager, SessionNotFound
@@ -22,7 +23,7 @@ class BlockingLLM:
 
     def decide(self, context: dict[str, Any]) -> Action:
         self.entered.set()
-        if not self.release.wait(2):
+        if not self.release.wait(5):
             raise RuntimeError("test did not release BlockingLLM")
         return Action(ActionKind.FINISH)
 
@@ -35,10 +36,30 @@ class FailingLLM:
         raise RuntimeError(self.message)
 
 
+class BlockingToolDispatcher:
+    def __init__(self) -> None:
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def execute(self, action: Action) -> ToolResult:
+        self.entered.set()
+        if not self.release.wait(2):
+            raise RuntimeError("test did not release BlockingToolDispatcher")
+        return ToolResult(True, "blocked tool completed")
+
+
 class FakeRuntimeFactory:
-    def __init__(self, workspace: Path, real_llm: Any | None = None) -> None:
+    def __init__(
+        self,
+        workspace: Path,
+        real_llm: Any | None = None,
+        real_tools: Any | None = None,
+        close_error: Exception | None = None,
+    ) -> None:
         self.workspace = workspace
         self.real_llm = real_llm
+        self.real_tools = real_tools
+        self.close_error = close_error
         self.close_calls: list[str] = []
         self.last_should_cancel: Callable[[], bool] | None = None
 
@@ -91,16 +112,21 @@ class FakeRuntimeFactory:
         harness = AgentHarness(
             llm,
             Guardrail(self.workspace),
-            ToolDispatcher(self.workspace),
+            self.real_tools or ToolDispatcher(self.workspace),
             max_steps=max_steps,
             observer=observer,
             should_cancel=should_cancel,
         )
+        def close() -> None:
+            self.close_calls.append(task)
+            if self.close_error is not None:
+                raise self.close_error
+
         return RuntimeHandle(
             task,
             harness,
             self.workspace.name,
-            lambda: self.close_calls.append(task),
+            close,
         )
 
 
@@ -334,3 +360,265 @@ def test_cursor_events_do_not_expose_mutable_internal_data(factory: FakeRuntimeF
     stored = manager.events(created.session_id, after_sequence=0)
     stored_result = next(event for event in stored if event["event"] == "tool_result")
     assert stored_result["data"]["stdout"] != "tampered"
+
+
+def test_get_remains_responsive_while_an_approved_tool_is_running(tmp_path: Path) -> None:
+    manager, tools, _, created, approval_id = _blocking_approval_session(tmp_path)
+    resolve_done = threading.Event()
+    get_done = threading.Event()
+    returned_views = []
+
+    resolver = threading.Thread(
+        target=lambda: (manager.resolve_approval(created.session_id, approval_id, True), resolve_done.set()),
+    )
+    resolver.start()
+    assert tools.entered.wait(1)
+    reader = threading.Thread(
+        target=lambda: (returned_views.append(manager.get(created.session_id)), get_done.set()),
+    )
+    reader.start()
+
+    try:
+        assert get_done.wait(1)
+        assert returned_views[0].session_id == created.session_id
+    finally:
+        tools.release.set()
+        resolver.join(2)
+        reader.join(2)
+    assert resolve_done.is_set()
+
+
+def test_cancel_during_approved_tool_is_seen_at_the_next_harness_boundary(
+    tmp_path: Path,
+) -> None:
+    manager, tools, llm, created, approval_id = _blocking_approval_session(tmp_path)
+    cancel_done = threading.Event()
+    resolver = threading.Thread(
+        target=lambda: manager.resolve_approval(created.session_id, approval_id, True),
+    )
+    resolver.start()
+    assert tools.entered.wait(1)
+    canceller = threading.Thread(
+        target=lambda: (manager.cancel(created.session_id), cancel_done.set()),
+    )
+    canceller.start()
+
+    try:
+        assert cancel_done.wait(1)
+    finally:
+        tools.release.set()
+        resolver.join(2)
+        canceller.join(2)
+
+    final = manager.wait(created.session_id, timeout_seconds=2)
+    assert final.status == "cancelled"
+    assert len(llm.contexts) == 1
+
+
+def _blocking_approval_session(
+    tmp_path: Path,
+) -> tuple[SessionManager, BlockingToolDispatcher, ScriptedMockLLM, Any, str]:
+    tools = BlockingToolDispatcher()
+    llm = ScriptedMockLLM([
+        Action(ActionKind.RUN_COMMAND, {"command": "python --version"}),
+        Action(ActionKind.FINISH),
+    ])
+    manager = SessionManager(FakeRuntimeFactory(tmp_path, real_llm=llm, real_tools=tools))
+    created = manager.create_real("approval task", max_steps=5)
+    pending = manager.wait(created.session_id, timeout_seconds=2)
+    assert pending.pending_approval is not None
+    return manager, tools, llm, created, pending.pending_approval["approval_id"]
+
+
+@pytest.mark.parametrize("failure_stage", ["construct", "start"])
+def test_initial_worker_startup_failure_closes_runtime_without_ghost_session(
+    factory: FakeRuntimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    failure_stage: str,
+) -> None:
+    manager = SessionManager(factory)
+    with monkeypatch.context() as patch:
+        _make_thread_creation_fail(patch, failure_stage)
+        with pytest.raises(RuntimeError, match=f"^thread {failure_stage} failed$"):
+            manager.create_scripted("broken")
+
+    assert factory.close_calls == ["broken"]
+    healthy = manager.create_scripted("healthy")
+    assert manager.wait(healthy.session_id, timeout_seconds=2).status == "completed"
+
+
+@pytest.mark.parametrize("failure_stage", ["construct", "start"])
+def test_continuation_worker_startup_failure_is_safe_and_joinable(
+    factory: FakeRuntimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    failure_stage: str,
+) -> None:
+    tools = BlockingToolDispatcher()
+    tools.release.set()
+    llm = ScriptedMockLLM([
+        Action(ActionKind.RUN_COMMAND, {"command": "python --version"}),
+        Action(ActionKind.FINISH),
+    ])
+    runtime_factory = FakeRuntimeFactory(factory.workspace, real_llm=llm, real_tools=tools)
+    manager = SessionManager(runtime_factory)
+    created = manager.create_real("approval", max_steps=5)
+    pending = manager.wait(created.session_id, timeout_seconds=2)
+    assert pending.pending_approval is not None
+
+    with monkeypatch.context() as patch:
+        _make_thread_creation_fail(patch, failure_stage)
+        failed = manager.resolve_approval(
+            created.session_id,
+            pending.pending_approval["approval_id"],
+            approved=True,
+        )
+
+    assert failed.status == "failed"
+    assert manager.wait(created.session_id, timeout_seconds=0).status == "failed"
+    assert runtime_factory.close_calls == ["approval"]
+    error = manager.events(created.session_id, after_sequence=0)[-1]
+    assert error["event"] == "error"
+    assert error["reason"] == "session execution failed"
+    assert error["data"]["error_type"] == "RuntimeError"
+
+
+def _make_thread_creation_fail(
+    monkeypatch: pytest.MonkeyPatch,
+    failure_stage: str,
+) -> None:
+    if failure_stage == "construct":
+        def fail_construction(*args: Any, **kwargs: Any) -> None:
+            raise RuntimeError("thread construct failed")
+
+        monkeypatch.setattr(web_sessions.threading, "Thread", fail_construction)
+        return
+
+    class StartFailingThread:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        def start(self) -> None:
+            raise RuntimeError("thread start failed")
+
+        def join(self, timeout: float | None = None) -> None:
+            raise RuntimeError("cannot join thread before it is started")
+
+        def is_alive(self) -> bool:
+            return False
+
+    monkeypatch.setattr(web_sessions.threading, "Thread", StartFailingThread)
+
+
+@pytest.mark.parametrize("terminal_operation", ["deny", "cancel"])
+def test_close_failure_returns_the_final_failed_session_view(
+    tmp_path: Path,
+    terminal_operation: str,
+) -> None:
+    secret = "private close detail"
+    factory = FakeRuntimeFactory(tmp_path, close_error=OSError(secret))
+    manager = SessionManager(factory)
+    created = manager.create_scripted("approval")
+    pending = manager.wait(created.session_id, timeout_seconds=2)
+    assert pending.pending_approval is not None
+
+    if terminal_operation == "deny":
+        returned = manager.resolve_approval(
+            created.session_id,
+            pending.pending_approval["approval_id"],
+            approved=False,
+        )
+    else:
+        returned = manager.cancel(created.session_id)
+
+    stored = manager.get(created.session_id)
+    assert returned == stored
+    assert returned.status == "failed"
+    assert factory.close_calls == ["approval"]
+    error = manager.events(created.session_id, after_sequence=0)[-1]
+    assert error["event"] == "error"
+    assert error["data"]["error_type"] == "OSError"
+    assert secret not in json.dumps(error)
+
+
+def test_wait_during_continuation_start_never_joins_an_unstarted_worker(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tools = BlockingToolDispatcher()
+    tools.release.set()
+    llm = ScriptedMockLLM([
+        Action(ActionKind.RUN_COMMAND, {"command": "python --version"}),
+        Action(ActionKind.FINISH),
+    ])
+    manager = SessionManager(FakeRuntimeFactory(tmp_path, real_llm=llm, real_tools=tools))
+    created = manager.create_real("approval", max_steps=5)
+    pending = manager.wait(created.session_id, timeout_seconds=2)
+    assert pending.pending_approval is not None
+
+    real_thread = threading.Thread
+    start_entered = threading.Event()
+    allow_start = threading.Event()
+
+    class BlockingStartThread:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            self.inner = real_thread(*args, **kwargs)
+            self.started = False
+
+        def start(self) -> None:
+            start_entered.set()
+            if not allow_start.wait(5):
+                raise RuntimeError("test did not release worker start")
+            self.inner.start()
+            self.started = True
+
+        def join(self, timeout: float | None = None) -> None:
+            if not self.started:
+                raise RuntimeError("cannot join thread before it is started")
+            self.inner.join(timeout)
+
+        def is_alive(self) -> bool:
+            return self.inner.is_alive()
+
+    resolve_errors = []
+    wait_errors = []
+    waited_views = []
+    wait_entered = threading.Event()
+    wait_done = threading.Event()
+
+    def resolve() -> None:
+        try:
+            manager.resolve_approval(
+                created.session_id,
+                pending.pending_approval["approval_id"],
+                approved=True,
+            )
+        except Exception as exc:
+            resolve_errors.append(exc)
+
+    def wait_for_session() -> None:
+        wait_entered.set()
+        try:
+            waited_views.append(manager.wait(created.session_id, timeout_seconds=2))
+        except Exception as exc:
+            wait_errors.append(exc)
+        finally:
+            wait_done.set()
+
+    resolver = real_thread(target=resolve)
+    with monkeypatch.context() as patch:
+        patch.setattr(web_sessions.threading, "Thread", BlockingStartThread)
+        resolver.start()
+        assert start_entered.wait(1)
+        waiter = real_thread(target=wait_for_session)
+        waiter.start()
+        assert wait_entered.wait(1)
+        try:
+            assert not wait_done.wait(0.1)
+        finally:
+            allow_start.set()
+            resolver.join(2)
+            waiter.join(2)
+
+    assert resolve_errors == []
+    assert wait_errors == []
+    assert waited_views[0].status == "completed"
