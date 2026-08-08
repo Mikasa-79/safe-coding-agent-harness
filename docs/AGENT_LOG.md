@@ -490,3 +490,11 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 门禁强化：Chrome/Chromium/Edge 支持 `CHROME_PATH`、PATH 和 Windows/macOS known locations；四个核心行为 gate 缺浏览器或 Node 时明确失败，不再 skip。tracked `webui_fix_round_1_browser_check.mjs` 真实执行 production HTML/CSS/JS，仅在外部 fetch 边界提供完整可控响应；
 - 目视与截图：重新生成并逐张检查 1280/768/390 pending-approval 截图；Chrome 151/CDP 分别为 `292px 908px`/`78px 786px`、`736px`/`78px 614px`、`358px`/`336px`，三档 `scrollWidth == clientWidth == innerWidth`、overflow=[]、console exception=0；
 - GREEN/回归：layout+focus 2 passed；race+transport 2 passed；server-terminal focused 1 passed；assets 9 passed；assets+API 58 passed；完整 pytest 250 passed。Task 8 deferred M1 actual module scope、M2 catalog Retry 与 Task 7 deferred M2/M3 均未实现，等待 scoped re-review。
+
+### Task SP-13：WebUI Task 8 fix round 2/5（2026-08-08）
+
+- scoped rereview 只将 N1 评为新的 blocking Important：取消 POST 在投递前以 `TypeError` 失败后，自动 poll 得到当前代、同 session 的权威 `awaiting_approval`，但 `cancelling` 仍为 true，审批控件与再次取消均永久锁死；N2 connection card 与 N3 terminal modal/focus 维持 deferred Minor；
+- strict TDD RED：新增 tracked real-Chrome `cancel-recovery` transport，原 round 1 production 得到 `cancelling=true`、approval hidden/disabled、`retryIssued=false`，测试以行为断言失败而非 driver/setup 失败；
+- GREEN：cancel POST 的有效 transport catch 设置独立 `cancelRecoveryPending`；只有当前 generation/session 的后续权威非终态 view 才清除 marker 与 `cancelling`、恢复 pending approval 并启用“重试取消”，终态 view 则直接清 marker 并继续封闭全部动作；正常已投递 cancel 的非终态响应仍保持原 ownership，不提前解锁；
+- 浏览器测试实际提交一次恢复后的 approval，再发起第二次 cancel；证明 max active cancel=1、cancel 持有期间 approval/重复 cancel 不新增请求、cancelled 后 700ms request delta=0。既有布局、焦点、乱序隔离、transport 非权威错误和 server terminal gates 全部保持；
+- GREEN/回归：focused N1 1 passed；assets 10 passed；assets+API 59 passed；完整 pytest 251 passed。未修改 CSS/HTML、N2/N3、M1/M2、Task 7、Task 9、设计源、`REFLECTION.md` 或凭据，等待 scoped re-review。

@@ -369,6 +369,53 @@ def test_fix_round_one_browser_regressions_keep_transport_errors_non_authoritati
     assert result["consoleErrors"] == []
 
 
+def test_cancel_transport_failure_recovers_authoritative_actions_without_overlap(
+    tmp_path: Path,
+) -> None:
+    with _serve_demo_assets() as url:
+        result = _run_fix_round_one_browser_check(tmp_path, str(url), "cancel-recovery")
+
+    assert result["cancelRecovery"] == {
+        "afterRecovery": {
+            "cancelling": False,
+            "localStatus": "awaiting_approval",
+            "approvalHidden": False,
+            "approveDisabled": False,
+            "rejectDisabled": False,
+            "cancelDisabled": False,
+            "cancelLabel": "重试取消",
+            "restartDisabled": True,
+            "cancelCalls": 1,
+        },
+        "approvalCallsAfterRecovery": 1,
+        "retryIssued": True,
+        "retryOwnership": {
+            "cancelCalls": 2,
+            "activeCancelRequests": 1,
+            "maxActiveCancelRequests": 1,
+            "panelHidden": True,
+            "approveDisabled": True,
+            "rejectDisabled": True,
+            "cancelDisabled": True,
+            "approvalCallsAfterBlockedAttempts": 1,
+            "cancelCallsAfterBlockedAttempt": 2,
+        },
+        "afterTerminal": {
+            "localStatus": "cancelled",
+            "cancelling": False,
+            "panelHidden": True,
+            "approveDisabled": True,
+            "rejectDisabled": True,
+            "cancelDisabled": True,
+            "restartDisabled": False,
+            "terminalRequestDelta": 0,
+            "cancelCalls": 2,
+            "approvalCalls": 1,
+        },
+    }
+    assert result["consoleErrors"] == []
+
+
 _DEMO_BROWSER_CHECK = r"""
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";

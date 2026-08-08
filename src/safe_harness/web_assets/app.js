@@ -77,6 +77,7 @@ const uiState = {
   connectionError: false,
   approvalSubmitting: false,
   cancelling: false,
+  cancelRecoveryPending: false,
   auditEvents: [],
 };
 
@@ -327,6 +328,7 @@ function resetRunSurface() {
   uiState.auditEvents = [];
   uiState.pendingApproval = null;
   uiState.cancelling = false;
+  uiState.cancelRecoveryPending = false;
   uiState.approvalSubmitting = false;
   setApprovalControlsDisabled(false);
   elements.approvalPanel.hidden = true;
@@ -546,6 +548,11 @@ function handleSessionView(session, generation, expectedSessionId) {
   uiState.localStatus = nextStatus;
   uiState.connectionError = false;
   elements.restartButton.textContent = "重新开始";
+  if (uiState.cancelRecoveryPending && !TERMINAL_STATUSES.has(nextStatus)) {
+    uiState.cancelRecoveryPending = false;
+    uiState.cancelling = false;
+    elements.cancelButton.textContent = "重试取消";
+  }
   const pending = session.status === "awaiting_approval"
     && session.pending_approval
     && session.pending_approval.event === "approval_required"
@@ -562,6 +569,7 @@ function handleSessionView(session, generation, expectedSessionId) {
     invalidateLocalRequests();
     uiState.pendingApproval = null;
     uiState.cancelling = false;
+    uiState.cancelRecoveryPending = false;
     uiState.approvalSubmitting = false;
     elements.approvalPanel.hidden = true;
     setApprovalControlsDisabled(true);
@@ -683,6 +691,7 @@ async function cancelLocalSession() {
   const expectedSessionId = uiState.localSessionId;
   const generation = invalidateLocalRequests();
   uiState.cancelling = true;
+  uiState.cancelRecoveryPending = false;
   uiState.pendingApproval = null;
   elements.approvalPanel.hidden = true;
   setApprovalControlsDisabled(true);
@@ -710,6 +719,7 @@ async function cancelLocalSession() {
     }
   } catch (error) {
     if (!isCurrentLocalRequest(generation, expectedSessionId) || isAbortError(error)) return;
+    uiState.cancelRecoveryPending = true;
     handleConnectionError(error, generation, expectedSessionId);
     scheduleLocalPoll(generation, expectedSessionId);
   } finally {

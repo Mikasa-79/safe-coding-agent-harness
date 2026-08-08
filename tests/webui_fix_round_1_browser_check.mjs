@@ -309,6 +309,121 @@ function installFailureTransport(mode) {
   elements.startButton.disabled = false;
 }
 
+function installCancelFailureTransport() {
+  const state = {
+    createCount: 0,
+    eventCalls: 0,
+    sessionCalls: 0,
+    cancelCalls: 0,
+    approvalCalls: 0,
+    activeCancelRequests: 0,
+    maxActiveCancelRequests: 0,
+    secondCancelRelease: null,
+    requests: 0,
+  };
+  window.__transport = state;
+
+  const json = (payload, status = 200) => new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+  const pendingApproval = {
+    sequence: 2,
+    event: "approval_required",
+    approval_id: "approval-cancel-recovery",
+    action: "write_file",
+    target: "cancel-recovery-target",
+  };
+  const view = (status, pending = null) => ({
+    session_id: "cancel-recovery-session",
+    trace_id: "trace-cancel-recovery-session",
+    status,
+    step: 1,
+    workspace_label: "controlled workspace",
+    pending_approval: pending,
+    created_at: "2026-08-08T00:00:00+00:00",
+    updated_at: "2026-08-08T00:00:01+00:00",
+  });
+  const firstEvent = {
+    sequence: 1,
+    event: "tool_result",
+    step: 1,
+    action: "run_tests",
+    status: "running",
+    ok: true,
+    summary: "cancel-recovery-event-1",
+    data: { source: "controlled_transport" },
+  };
+
+  window.fetch = async (input, options = {}) => {
+    const url = String(input);
+    const method = String(options.method || "GET").toUpperCase();
+    state.requests += 1;
+    if (url === "api/v1/sessions" && method === "POST") {
+      state.createCount += 1;
+      return json(view("running"), 201);
+    }
+    const match = url.match(/^api\/v1\/sessions\/([^/?]+)(?:\/(events|approval|cancel))?/);
+    if (!match) throw new Error(`Unexpected controlled request: ${method} ${url}`);
+    const sessionId = decodeURIComponent(match[1]);
+    if (sessionId !== "cancel-recovery-session") throw new Error(`Unexpected session: ${sessionId}`);
+    const route = match[2] || "session";
+    if (route === "events") {
+      state.eventCalls += 1;
+      return json({
+        session_id: sessionId,
+        events: state.eventCalls === 1 ? [firstEvent] : [],
+      });
+    }
+    if (route === "session") {
+      state.sessionCalls += 1;
+      return json(view("awaiting_approval", pendingApproval));
+    }
+    if (route === "approval") {
+      state.approvalCalls += 1;
+      return json(view("running"));
+    }
+    if (route === "cancel") {
+      state.cancelCalls += 1;
+      state.activeCancelRequests += 1;
+      state.maxActiveCancelRequests = Math.max(
+        state.maxActiveCancelRequests,
+        state.activeCancelRequests,
+      );
+      if (state.cancelCalls === 1) {
+        state.activeCancelRequests -= 1;
+        throw new TypeError("cancel request failed before delivery");
+      }
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        const signal = options.signal;
+        const finish = (callback, value) => {
+          if (settled) return;
+          settled = true;
+          if (signal) signal.removeEventListener("abort", abort);
+          state.activeCancelRequests -= 1;
+          callback(value);
+        };
+        const abort = () => finish(reject, new DOMException("Aborted", "AbortError"));
+        if (signal?.aborted) {
+          abort();
+          return;
+        }
+        if (signal) signal.addEventListener("abort", abort, { once: true });
+        state.secondCancelRelease = () => finish(resolve, json(view("cancelled"), 202));
+      });
+    }
+    throw new Error(`Unhandled controlled route: ${route}`);
+  };
+
+  uiState.mode = "local";
+  elements.modeBadge.textContent = "LOCAL LIVE MODE";
+  elements.modeBadge.classList.add("local");
+  elements.sessionMode.value = "scripted";
+  updateInputMode();
+  elements.startButton.disabled = false;
+}
+
 async function installInPage(fn, argument) {
   const suffix = argument === undefined ? "()" : `(${JSON.stringify(argument)})`;
   await evaluate(`(${fn.toString()})${suffix}`);
@@ -428,8 +543,9 @@ try {
 
   let race = null;
   let terminalOnCreate = null;
+  let cancelRecovery = null;
   const transportFailures = [];
-  if (scope !== "design") {
+  if (scope === "lifecycle") {
   await reloadDemo();
   await installInPage(installRaceTransport);
   await evaluate("startLocalSession()");
@@ -519,10 +635,96 @@ try {
   };
   }
 
+  if (scope === "cancel-recovery") {
+    await reloadDemo();
+    await installInPage(installCancelFailureTransport);
+    await evaluate("startLocalSession()");
+    await waitFor('uiState.localStatus === "awaiting_approval" && !document.getElementById("approval-panel").hidden');
+    await evaluate('document.getElementById("cancel-button").click()');
+    await waitFor(`window.__transport.cancelCalls === 1
+      && uiState.localStatus === "awaiting_approval"
+      && uiState.connectionError === false`, 4000);
+
+    const afterRecovery = await evaluate(`(() => ({
+      cancelling: uiState.cancelling,
+      localStatus: uiState.localStatus,
+      approvalHidden: document.getElementById("approval-panel").hidden,
+      approveDisabled: document.getElementById("approve-button").disabled,
+      rejectDisabled: document.getElementById("reject-button").disabled,
+      cancelDisabled: document.getElementById("cancel-button").disabled,
+      cancelLabel: document.getElementById("cancel-button").textContent,
+      restartDisabled: document.getElementById("restart-button").disabled,
+      cancelCalls: window.__transport.cancelCalls,
+    }))()`);
+
+    await evaluate(`(() => {
+      document.getElementById("approve-button").click();
+      document.getElementById("approval-ack").click();
+      document.getElementById("approval-confirm").click();
+    })()`);
+    await waitFor(`window.__transport.approvalCalls === 1
+      && uiState.localStatus === "awaiting_approval"
+      && !document.getElementById("approval-panel").hidden`, 4000);
+    const approvalCallsAfterRecovery = await evaluate("window.__transport.approvalCalls");
+
+    await evaluate('document.getElementById("cancel-button").click()');
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const retryIssued = await evaluate("window.__transport.cancelCalls === 2");
+    let retryOwnership = null;
+    let afterTerminal = null;
+    if (retryIssued) {
+      retryOwnership = await evaluate(`(() => ({
+        cancelCalls: window.__transport.cancelCalls,
+        activeCancelRequests: window.__transport.activeCancelRequests,
+        maxActiveCancelRequests: window.__transport.maxActiveCancelRequests,
+        panelHidden: document.getElementById("approval-panel").hidden,
+        approveDisabled: document.getElementById("approve-button").disabled,
+        rejectDisabled: document.getElementById("reject-button").disabled,
+        cancelDisabled: document.getElementById("cancel-button").disabled,
+      }))()`);
+      await evaluate(`(() => {
+        decideApproval(true);
+        decideApproval(false);
+        cancelLocalSession();
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      retryOwnership.approvalCallsAfterBlockedAttempts = await evaluate("window.__transport.approvalCalls");
+      retryOwnership.cancelCallsAfterBlockedAttempt = await evaluate("window.__transport.cancelCalls");
+      await evaluate("window.__transport.secondCancelRelease()");
+      await waitFor('uiState.localStatus === "cancelled"');
+      const terminalRequestCount = await evaluate("window.__transport.requests");
+      await evaluate(`(() => {
+        cancelLocalSession();
+        decideApproval(true);
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      afterTerminal = await evaluate(`(() => ({
+        localStatus: uiState.localStatus,
+        cancelling: uiState.cancelling,
+        panelHidden: document.getElementById("approval-panel").hidden,
+        approveDisabled: document.getElementById("approve-button").disabled,
+        rejectDisabled: document.getElementById("reject-button").disabled,
+        cancelDisabled: document.getElementById("cancel-button").disabled,
+        restartDisabled: document.getElementById("restart-button").disabled,
+        terminalRequestDelta: window.__transport.requests - ${terminalRequestCount},
+        cancelCalls: window.__transport.cancelCalls,
+        approvalCalls: window.__transport.approvalCalls,
+      }))()`);
+    }
+    cancelRecovery = {
+      afterRecovery,
+      approvalCallsAfterRecovery,
+      retryIssued,
+      retryOwnership,
+      afterTerminal,
+    };
+  }
+
   process.stdout.write(JSON.stringify({
     viewports,
     focus: { approved: approvedFocus, rejected: rejectedFocus },
-    ...(scope === "design" ? {} : { race, transportFailures, terminalOnCreate }),
+    ...(scope === "lifecycle" ? { race, transportFailures, terminalOnCreate } : {}),
+    ...(scope === "cancel-recovery" ? { cancelRecovery } : {}),
     consoleErrors,
   }));
   await send("Browser.close");
