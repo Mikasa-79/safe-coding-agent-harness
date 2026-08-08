@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 import json
+import os
 from pathlib import Path
 import shutil
 import socket
@@ -87,18 +88,33 @@ def _free_loopback_port() -> int:
 
 
 def _chrome_path() -> Path | None:
-    candidates = (
+    configured = os.environ.get("CHROME_PATH")
+    discovered = tuple(
+        Path(executable)
+        for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge")
+        if (executable := shutil.which(name)) is not None
+    )
+    candidates = tuple(path for path in (Path(configured) if configured else None,) if path is not None) + discovered + (
         Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
         Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
+        Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+        Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+        Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+        Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"),
     )
     return next((path for path in candidates if path.is_file()), None)
 
 
-def _run_demo_browser_check(tmp_path: Path, url: str) -> dict[str, object]:
+def _require_browser_runtime() -> tuple[Path, str]:
     chrome = _chrome_path()
     node = shutil.which("node")
-    if chrome is None or node is None:
-        pytest.skip("Chrome and Node are required for the real-browser asset check")
+    assert chrome is not None, "Core WebUI regressions require Chrome, Chromium, or Edge; set CHROME_PATH"
+    assert node is not None, "Core WebUI regressions require Node to drive the DevTools protocol"
+    return chrome, node
+
+
+def _run_demo_browser_check(tmp_path: Path, url: str) -> dict[str, object]:
+    chrome, node = _require_browser_runtime()
     runner = tmp_path / "demo-browser-check.mjs"
     runner.write_text(_DEMO_BROWSER_CHECK, encoding="utf-8")
     completed = subprocess.run(
@@ -202,10 +218,7 @@ def _serve_local_app(tmp_path: Path) -> object:
 
 
 def _run_local_browser_check(tmp_path: Path, url: str) -> dict[str, object]:
-    chrome = _chrome_path()
-    node = shutil.which("node")
-    if chrome is None or node is None:
-        pytest.skip("Chrome and Node are required for the real-browser asset check")
+    chrome, node = _require_browser_runtime()
     runner = tmp_path / "local-browser-check.mjs"
     runner.write_text(_LOCAL_BROWSER_CHECK, encoding="utf-8")
     completed = subprocess.run(
@@ -245,6 +258,114 @@ def test_local_session_polling_approval_cancel_and_audit_use_real_endpoints(
     assert all(result["protectedRequestsHaveToken"])
     assert result["inspectedApiResponses"] > 0
     assert result["networkLeaks"] == []
+    assert result["consoleErrors"] == []
+
+
+def _run_fix_round_one_browser_check(tmp_path: Path, url: str, scope: str) -> dict[str, object]:
+    chrome, node = _require_browser_runtime()
+    runner = Path(__file__).with_name("webui_fix_round_1_browser_check.mjs")
+    completed = subprocess.run(
+        [node, str(runner), str(chrome), url, str(_free_loopback_port()), scope],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=55,
+    )
+    assert completed.returncode == 0, completed.stderr
+    return json.loads(completed.stdout)
+
+
+def test_fix_round_one_browser_regressions_cover_exact_responsive_layout(
+    tmp_path: Path,
+) -> None:
+    with _serve_demo_assets() as url:
+        result = _run_fix_round_one_browser_check(tmp_path, str(url), "design")
+
+    assert result["viewports"] == [
+        {"width": 1280, "grid": 1232, "columns": "292px 908px", "task": 292, "timeline": 908,
+         "review": 292, "eventCard": 786, "taskX": 24, "timelineX": 348, "reviewX": 24,
+         "stacked": False, "overflow": False},
+        {"width": 899, "grid": 851, "columns": "292px 527px", "task": 292, "timeline": 527,
+         "review": 292, "eventCard": 405, "taskX": 24, "timelineX": 348, "reviewX": 24,
+         "stacked": False, "overflow": False},
+        {"width": 821, "grid": 773, "columns": "292px 449px", "task": 292, "timeline": 449,
+         "review": 292, "eventCard": 327, "taskX": 24, "timelineX": 348, "reviewX": 24,
+         "stacked": False, "overflow": False},
+        {"width": 820, "grid": 788, "columns": "788px", "task": 788, "timeline": 788,
+         "review": 788, "eventCard": 666, "taskX": 16, "timelineX": 16, "reviewX": 16,
+         "stacked": True, "overflow": False},
+        {"width": 769, "grid": 737, "columns": "737px", "task": 737, "timeline": 737,
+         "review": 737, "eventCard": 615, "taskX": 16, "timelineX": 16, "reviewX": 16,
+         "stacked": True, "overflow": False},
+        {"width": 768, "grid": 736, "columns": "736px", "task": 736, "timeline": 736,
+         "review": 736, "eventCard": 614, "taskX": 16, "timelineX": 16, "reviewX": 16,
+         "stacked": True, "overflow": False},
+        {"width": 390, "grid": 358, "columns": "358px", "task": 358, "timeline": 358,
+         "review": 358, "eventCard": 336, "taskX": 16, "timelineX": 16, "reviewX": 16,
+         "stacked": True, "overflow": False},
+    ]
+
+
+def test_fix_round_one_browser_regressions_cover_post_decision_focus(
+    tmp_path: Path,
+) -> None:
+    with _serve_demo_assets() as url:
+        result = _run_fix_round_one_browser_check(tmp_path, str(url), "design")
+
+    assert result["focus"] == {
+        "approved": {"id": "status-output", "visible": True, "ring": True},
+        "rejected": {"id": "status-output", "visible": True, "ring": True},
+    }
+
+
+def test_fix_round_one_browser_regressions_cover_local_lifecycle(
+    tmp_path: Path,
+) -> None:
+    with _serve_demo_assets() as url:
+        result = _run_fix_round_one_browser_check(tmp_path, str(url), "lifecycle")
+
+    assert result["race"] == {
+        "maxActiveEventRequests": 1,
+        "approvalPostsAfterDuplicate": 1,
+        "restartTarget": "session-2-target",
+        "restartLastSequence": 1,
+        "cancelInterlock": {"panelHidden": True, "approveDisabled": True, "rejectDisabled": True},
+        "approvalPostsAfterCancelAttempt": 1,
+        "finalStatus": "执行已取消",
+        "terminalRequestDelta": 0,
+        "finalLastSequence": 1,
+    }
+
+
+def test_fix_round_one_browser_regressions_keep_transport_errors_non_authoritative(
+    tmp_path: Path,
+) -> None:
+    with _serve_demo_assets() as url:
+        result = _run_fix_round_one_browser_check(tmp_path, str(url), "lifecycle")
+
+    for failure in result["transportFailures"]:
+        assert failure == {
+            "mode": failure["mode"],
+            "initialStatus": "LOCAL LIVE MODE · 连接暂时中断",
+            "localStatus": "running",
+            "auditStatus": "status: running",
+            "startDisabled": True,
+            "retryEnabled": True,
+            "retryLabel": "重试连接",
+            "recoveredStatus": "执行完成",
+            "createCount": 1,
+        }
+    assert [failure["mode"] for failure in result["transportFailures"]] == [
+        "non-2xx", "invalid-json", "network-error",
+    ]
+    assert result["terminalOnCreate"] == {
+        "status": "执行完成",
+        "localStatus": "completed",
+        "startDisabled": False,
+        "eventCalls": 0,
+    }
     assert result["consoleErrors"] == []
 
 

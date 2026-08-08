@@ -471,11 +471,22 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 ### Task SP-11：WebUI Task 8 原生双模式前端（2026-08-08）
 
 - 执行边界：仅新增 `web_assets/index.html`、`styles.css`、`app.js` 与 `tests/test_web_assets.py`，同步状态文档；没有修改 Task 7 API、Task 9 package-data/CI、批准设计源、`REFLECTION.md` 或凭据；
-- 视觉合同：完整读取 Task 8 brief、DESIGN、Open Design prototype/process、三档批准截图、Task 4 canonical scenarios 和 Task 7 API contract；采用批准的 OKLCH/token/系统字体/紧凑密度，桌面 task/timeline/approval 三列且 timeline 最宽，768/390 按 timeline/task/approval 堆叠；
+- 初始视觉依据：完整读取 Task 8 brief、DESIGN、Open Design prototype/process、三档批准截图、Task 4 canonical scenarios 和 Task 7 API contract；初始提交采用批准 token/字体/密度但依 brief 实现桌面 task/timeline/approval 三列；独立审查随后确认其与批准双栏信息架构冲突，fix round 1 的人工 Option A 裁定与修复见 SP-12；
 - RED/GREEN 1：HTML test 首先因 `index.html` 缺失得到预期 `FileNotFoundError`；语义化 header/main/aside/section/ol/details/pre/form controls、稳定 IDs、aria-live、原生 dialog 与唯一空 token meta 后节点通过；
-- RED/GREEN 2：CSS test 首先因 `styles.css` 缺失得到预期 `FileNotFoundError`；精确 design tokens、状态文字+符号/形状+边框+颜色、三列/响应式布局、44px 控件、focus-visible 与 reduced-motion 后节点通过；
-- RED/GREEN 3：JS test 首先因 `app.js` 缺失得到预期 `FileNotFoundError`；九个精确函数、相对 endpoint、module-scoped token、安全 textContent 渲染、DEMO/LOCAL 状态机与 Blob 导出后节点通过；
+- RED/GREEN 2：CSS test 首先因 `styles.css` 缺失得到预期 `FileNotFoundError`；精确 design tokens、状态文字+符号/形状+边框+颜色、初始三列/响应式布局、44px 控件、focus-visible 与 reduced-motion 后节点通过；
+- RED/GREEN 3：JS test 首先因 `app.js` 缺失得到预期 `FileNotFoundError`；九个精确函数、相对 endpoint、top-level lexical token、安全 textContent 渲染、DEMO/LOCAL 状态机与 Blob 导出后节点通过；独立审查后明确真正 ES module scope 仍为 deferred M1；
 - 真实行为：Chrome 151/CDP 的 DEMO 测试验证五 ID、单 cursor、ASK 暂停、二次确认/ack、批准/拒绝分支、Blob 导出与零 session API；LOCAL 测试使用真实 loopback server 验证一次性 approval POST、约 500ms `after` cadence、token header、audit GET、暂停 cancel response 时精确 `waiting for current step`、最终 cancelled、多个 API response 无 Key/绝对路径且 console exception 为 0；
 - 目视 RED/GREEN：三档截图目视发现 disabled primary 在状态切换后仍短暂呈 ALLOW 绿色；computed-style 测试以 `False` RED，systematic debugging 证明 target selector 已命中但 160ms transition 产生中间色，disabled 立即切换 surface 后 GREEN；
 - 实际渲染：1280 三列 `260/648/260`，768 单列 `736`，390 单列 `358` 且事件卡 `336`；三档无横向 overflow；真实键盘 Enter/Tab/Space/Escape、dialog 初始/陷阱/返回焦点、可见 focus ring、所有确定性终态、reduced-motion `1e-05s` 均通过；
 - GREEN/回归：`tests/test_web_assets.py` 5 passed；`tests/test_web_assets.py tests/test_web_api.py` 54 passed；完整 pytest 246 passed；下一项为 Task 9。
+
+### Task SP-12：WebUI Task 8 fix round 1/5（2026-08-08）
+
+- 审查与裁定：完整读取 `task-8-review.md`、ledger、Task 8 brief、批准 DESIGN/完整 prototype、prior report，并按 receiving-code-review/systematic-debugging/TDD 执行；人工 Option A 明确批准 Open Design 的 `~292px` task/approval 组合侧栏 + 弹性 timeline 双栏覆盖 brief 的三栏语言，Task 8 未经复审前不进入 Task 9；
+- I3/I4 RED：tracked Chrome test 在原提交观察到 1280=`260/648/260`、timeline event card=`526`，而权威合同要求 `292/908`、event card=`786`；修为双栏并在 820px 提前堆叠后，1280/899/821/820/769/768/390 exact width 与连续无 overflow GREEN；
+- I5 RED：键盘确认批准后 active element 无 ID 且无 ring，键盘拒绝后焦点留在 hidden `reject-button`；为稳定可见 `status-output` 增加程序化焦点入口并在两条决定路径转移焦点后 GREEN；
+- I1 RED：controlled delayed/out-of-order transport 实测 max concurrent events=2、restart 被旧 session-1 target/cursor 4 回写、cancel 时审批仍 enabled 并产生第二次 approval POST、cancelled 被旧响应回退 awaiting_approval、terminal 后新增 3 requests；generation、AbortController、single in-flight poll、每次 await 后 identity check、cancel interlock 和 terminal invalidation 后全部 GREEN；
+- I2 RED：503 被 UI 合成为 Harness `failed`、Start 被重新启用、Retry 新建第二个 session；invalid JSON/network error 同路。独立 connection-error view 保留 server `running`、Start disabled、`重试连接` 恢复同一 session 后三类 GREEN；另以 fix-induced server-terminal-on-create RED 证明只有 session view 建立 terminal，修复后 `completed` 直接得到“执行完成”且零 event poll；
+- 门禁强化：Chrome/Chromium/Edge 支持 `CHROME_PATH`、PATH 和 Windows/macOS known locations；四个核心行为 gate 缺浏览器或 Node 时明确失败，不再 skip。tracked `webui_fix_round_1_browser_check.mjs` 真实执行 production HTML/CSS/JS，仅在外部 fetch 边界提供完整可控响应；
+- 目视与截图：重新生成并逐张检查 1280/768/390 pending-approval 截图；Chrome 151/CDP 分别为 `292px 908px`/`78px 786px`、`736px`/`78px 614px`、`358px`/`336px`，三档 `scrollWidth == clientWidth == innerWidth`、overflow=[]、console exception=0；
+- GREEN/回归：layout+focus 2 passed；race+transport 2 passed；server-terminal focused 1 passed；assets 9 passed；assets+API 58 passed；完整 pytest 250 passed。Task 8 deferred M1 actual module scope、M2 catalog Retry 与 Task 7 deferred M2/M3 均未实现，等待 scoped re-review。

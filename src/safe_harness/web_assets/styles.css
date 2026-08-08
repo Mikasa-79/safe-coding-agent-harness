@@ -123,9 +123,12 @@ h3 {
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 260px) minmax(520px, 1fr) minmax(220px, 260px);
-  grid-template-areas: "task timeline review";
-  gap: var(--space-8);
+  grid-template-columns: 292px minmax(0, 1fr);
+  grid-template-areas:
+    "task timeline"
+    "review timeline";
+  column-gap: var(--space-8);
+  row-gap: var(--space-6);
   width: min(1320px, calc(100% - 48px));
   margin: 0 auto;
   padding: 28px 0 48px;
@@ -637,14 +640,7 @@ textarea:disabled {
   box-shadow: var(--focus-ring);
 }
 
-@media (max-width: 1080px) and (min-width: 769px) {
-  .dashboard-grid {
-    grid-template-columns: minmax(190px, 220px) minmax(440px, 1fr) minmax(190px, 220px);
-    gap: var(--space-4);
-  }
-}
-
-@media (max-width: 768px) {
+@media (max-width: 820px) {
   .topbar,
   .dashboard-grid {
     width: calc(100% - 32px);
@@ -664,6 +660,12 @@ textarea:disabled {
   .review-panel {
     border-top: 1px solid var(--border);
     padding-top: var(--space-2);
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-grid {
+    padding-bottom: var(--space-8);
   }
 }
 

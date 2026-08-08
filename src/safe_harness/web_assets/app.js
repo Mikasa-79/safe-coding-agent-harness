@@ -70,6 +70,12 @@ const uiState = {
   lastSequence: 0,
   pendingApproval: null,
   pollTimer: null,
+  localGeneration: 0,
+  pollInFlight: false,
+  pollController: null,
+  actionController: null,
+  connectionError: false,
+  approvalSubmitting: false,
   cancelling: false,
   auditEvents: [],
 };
@@ -110,6 +116,10 @@ function setStatus(message) {
   elements.statusOutput.textContent = message;
 }
 
+function focusRunStatus() {
+  elements.statusOutput.focus();
+}
+
 function showState(kind, heading, description) {
   elements.stateView.hidden = false;
   elements.stateView.className = `state-view state-${kind}`;
@@ -117,6 +127,7 @@ function showState(kind, heading, description) {
     loading: "…",
     empty: "空",
     error: "错误",
+    connection_error: "连接",
     cancelled: "取消",
     max_steps: "上限",
   }[kind] || "状态";
@@ -255,6 +266,59 @@ function clearTimers() {
   uiState.pollTimer = null;
 }
 
+function abortRequest(controller) {
+  if (controller) controller.abort();
+}
+
+function invalidateLocalRequests() {
+  if (uiState.pollTimer !== null) window.clearTimeout(uiState.pollTimer);
+  uiState.pollTimer = null;
+  uiState.localGeneration += 1;
+  abortRequest(uiState.pollController);
+  abortRequest(uiState.actionController);
+  uiState.pollController = null;
+  uiState.actionController = null;
+  uiState.pollInFlight = false;
+  return uiState.localGeneration;
+}
+
+function isCurrentLocalRequest(generation, sessionId = null) {
+  return uiState.mode === "local"
+    && generation === uiState.localGeneration
+    && (sessionId === null || sessionId === uiState.localSessionId);
+}
+
+function isAbortError(error) {
+  return error && error.name === "AbortError";
+}
+
+function setApprovalControlsDisabled(disabled) {
+  elements.approveButton.disabled = disabled;
+  elements.rejectButton.disabled = disabled;
+}
+
+function scheduleLocalPoll(generation, sessionId, delay = 500) {
+  if (!isCurrentLocalRequest(generation, sessionId) || TERMINAL_STATUSES.has(uiState.localStatus)) return;
+  if (uiState.pollTimer !== null) window.clearTimeout(uiState.pollTimer);
+  uiState.pollTimer = window.setTimeout(() => {
+    uiState.pollTimer = null;
+    pollLocalSession(generation, sessionId);
+  }, delay);
+}
+
+function resumeLocalPolling() {
+  const generation = uiState.localGeneration;
+  const sessionId = uiState.localSessionId;
+  if (!isCurrentLocalRequest(generation, sessionId) || TERMINAL_STATUSES.has(uiState.localStatus)) return;
+  uiState.connectionError = false;
+  elements.restartButton.textContent = "重新开始";
+  elements.restartButton.disabled = true;
+  setStatus("LOCAL LIVE MODE · 正在恢复会话同步");
+  if (uiState.pollTimer !== null) window.clearTimeout(uiState.pollTimer);
+  uiState.pollTimer = null;
+  pollLocalSession(generation, sessionId);
+}
+
 function resetRunSurface() {
   clearTimers();
   clearElement(elements.timeline);
@@ -263,6 +327,8 @@ function resetRunSurface() {
   uiState.auditEvents = [];
   uiState.pendingApproval = null;
   uiState.cancelling = false;
+  uiState.approvalSubmitting = false;
+  setApprovalControlsDisabled(false);
   elements.approvalPanel.hidden = true;
   elements.auditOutput.textContent = "尚无可导出的事件。";
   elements.exportButton.disabled = true;
@@ -272,6 +338,7 @@ function resetRunSurface() {
 function startDemo() {
   const scenario = selectedScenario();
   if (!scenario) return;
+  invalidateLocalRequests();
   resetRunSurface();
   uiState.activeScenario = scenario;
   uiState.demoEvents = scenario.events;
@@ -377,43 +444,73 @@ async function startLocalSession() {
     payload = { mode: "scripted", scenario_id: scenario.id };
   }
 
+  const generation = invalidateLocalRequests();
   resetRunSurface();
+  uiState.localSessionId = null;
+  uiState.localStatus = null;
+  uiState.lastSequence = 0;
+  uiState.connectionError = false;
   elements.startButton.disabled = true;
   elements.restartButton.disabled = true;
+  elements.restartButton.textContent = "重新开始";
   elements.cancelButton.disabled = false;
   showState("loading", "正在启动本地会话", "仅连接当前回环服务器；治理和审批边界保持启用。");
   setStatus("LOCAL LIVE MODE · 正在创建受控会话");
+  const controller = new AbortController();
+  uiState.actionController = controller;
   try {
     const response = await fetch("api/v1/sessions", {
       method: "POST",
       headers: requestHeaders(true),
       body: JSON.stringify(payload),
+      signal: controller.signal,
     });
+    if (!isCurrentLocalRequest(generation)) return;
     const session = await readJsonResponse(response);
+    if (!isCurrentLocalRequest(generation)) return;
+    if (!session || typeof session.session_id !== "string" || typeof session.status !== "string") {
+      throw new Error("服务器返回了无效会话视图");
+    }
     uiState.localSessionId = session.session_id;
-    uiState.localStatus = session.status;
-    uiState.lastSequence = 0;
     elements.workspaceLabel.textContent = boundedText(session.workspace_label);
-    handleSessionView(session);
-    await pollLocalSession();
+    handleSessionView(session, generation, session.session_id);
+    if (isCurrentLocalRequest(generation, session.session_id) && !TERMINAL_STATUSES.has(uiState.localStatus)) {
+      await pollLocalSession(generation, session.session_id);
+    }
   } catch (error) {
-    handleRunError(error);
+    if (!isCurrentLocalRequest(generation) || isAbortError(error)) return;
+    handleConnectionError(error, generation, null);
+  } finally {
+    if (uiState.actionController === controller) uiState.actionController = null;
   }
 }
 
-async function pollLocalSession() {
-  if (!uiState.localSessionId || TERMINAL_STATUSES.has(uiState.localStatus)) return;
+async function pollLocalSession(
+  generation = uiState.localGeneration,
+  expectedSessionId = uiState.localSessionId,
+) {
+  if (!isCurrentLocalRequest(generation, expectedSessionId)
+      || !expectedSessionId
+      || TERMINAL_STATUSES.has(uiState.localStatus)
+      || uiState.pollInFlight) return;
   if (uiState.pollTimer !== null) window.clearTimeout(uiState.pollTimer);
   uiState.pollTimer = null;
-  const sessionId = encodeURIComponent(uiState.localSessionId);
+  const sessionId = encodeURIComponent(expectedSessionId);
+  const controller = new AbortController();
+  uiState.pollController = controller;
+  uiState.pollInFlight = true;
   try {
+    const afterSequence = uiState.lastSequence;
     const eventsResponse = await fetch(
-      `api/v1/sessions/${sessionId}/events?after=${uiState.lastSequence}`,
-      { cache: "no-store", headers: requestHeaders() },
+      `api/v1/sessions/${sessionId}/events?after=${afterSequence}`,
+      { cache: "no-store", headers: requestHeaders(), signal: controller.signal },
     );
+    if (!isCurrentLocalRequest(generation, expectedSessionId)) return;
     const eventPayload = await readJsonResponse(eventsResponse);
+    if (!isCurrentLocalRequest(generation, expectedSessionId)) return;
     if (Array.isArray(eventPayload.events)) {
       for (const event of eventPayload.events) {
+        if (!isCurrentLocalRequest(generation, expectedSessionId)) return;
         if (!event || !Number.isInteger(event.sequence) || event.sequence <= uiState.lastSequence) continue;
         renderEvent(event, event.sequence);
         uiState.lastSequence = event.sequence;
@@ -422,45 +519,75 @@ async function pollLocalSession() {
     const sessionResponse = await fetch(`api/v1/sessions/${sessionId}`, {
       cache: "no-store",
       headers: requestHeaders(),
+      signal: controller.signal,
     });
+    if (!isCurrentLocalRequest(generation, expectedSessionId)) return;
     const session = await readJsonResponse(sessionResponse);
-    handleSessionView(session);
+    if (!isCurrentLocalRequest(generation, expectedSessionId)) return;
+    handleSessionView(session, generation, expectedSessionId);
   } catch (error) {
-    handleRunError(error);
-    return;
+    if (!isCurrentLocalRequest(generation, expectedSessionId) || isAbortError(error)) return;
+    handleConnectionError(error, generation, expectedSessionId);
+  } finally {
+    if (uiState.pollController === controller) {
+      uiState.pollController = null;
+      uiState.pollInFlight = false;
+    }
   }
-  if (!TERMINAL_STATUSES.has(uiState.localStatus)) {
-    uiState.pollTimer = window.setTimeout(pollLocalSession, 500);
-  }
+  scheduleLocalPoll(generation, expectedSessionId);
 }
 
-function handleSessionView(session) {
-  uiState.localStatus = boundedText(session.status);
+function handleSessionView(session, generation, expectedSessionId) {
+  if (!isCurrentLocalRequest(generation, expectedSessionId)
+      || !session
+      || typeof session.status !== "string"
+      || TERMINAL_STATUSES.has(uiState.localStatus)) return false;
+  const nextStatus = boundedText(session.status);
+  uiState.localStatus = nextStatus;
+  uiState.connectionError = false;
+  elements.restartButton.textContent = "重新开始";
   const pending = session.status === "awaiting_approval"
     && session.pending_approval
     && session.pending_approval.event === "approval_required"
     ? session.pending_approval
     : null;
-  if (pending) showApproval(pending);
-  else if (!uiState.pendingApproval) elements.approvalPanel.hidden = true;
-
-  if (TERMINAL_STATUSES.has(uiState.localStatus)) {
-    clearTimers();
+  if (pending && !uiState.cancelling && !uiState.approvalSubmitting) showApproval(pending);
+  else {
     uiState.pendingApproval = null;
     elements.approvalPanel.hidden = true;
+  }
+
+  if (TERMINAL_STATUSES.has(uiState.localStatus)) {
+    const terminalStatus = uiState.localStatus;
+    invalidateLocalRequests();
+    uiState.pendingApproval = null;
+    uiState.cancelling = false;
+    uiState.approvalSubmitting = false;
+    elements.approvalPanel.hidden = true;
+    setApprovalControlsDisabled(true);
     elements.cancelButton.textContent = "取消执行";
     elements.cancelButton.disabled = true;
     elements.startButton.disabled = false;
     elements.restartButton.disabled = false;
-    setTerminalView(uiState.localStatus);
+    setTerminalView(terminalStatus);
   } else {
     setStatus(`LOCAL LIVE MODE · ${uiState.localStatus}`);
+    elements.startButton.disabled = true;
+    elements.restartButton.disabled = true;
     elements.cancelButton.disabled = uiState.cancelling;
+    setApprovalControlsDisabled(uiState.cancelling || uiState.approvalSubmitting);
   }
   updateAuditSummary(uiState.localStatus);
+  return true;
 }
 
 function showApproval(approval) {
+  if (uiState.mode === "local" && (
+    uiState.cancelling
+    || uiState.approvalSubmitting
+    || uiState.connectionError
+    || TERMINAL_STATUSES.has(uiState.localStatus)
+  )) return;
   uiState.pendingApproval = approval;
   const action = boundedText(approval.action) || "未命名操作";
   const target = boundedText(approval.target) || "未提供目标";
@@ -473,6 +600,7 @@ function showApproval(approval) {
   elements.confirmationAction.textContent = action;
   elements.confirmationTarget.textContent = target;
   elements.confirmationConsequence.textContent = consequence;
+  setApprovalControlsDisabled(false);
   elements.approvalPanel.hidden = false;
 }
 
@@ -492,10 +620,16 @@ function closeApprovalConfirmation(returnFocus = true) {
 }
 
 async function decideApproval(approved) {
-  if (!uiState.pendingApproval) return;
+  if (!uiState.pendingApproval
+      || uiState.cancelling
+      || uiState.approvalSubmitting
+      || (uiState.mode === "local" && uiState.connectionError)
+      || TERMINAL_STATUSES.has(uiState.localStatus)) return;
   const approval = uiState.pendingApproval;
   uiState.pendingApproval = null;
   elements.approvalPanel.hidden = true;
+  setApprovalControlsDisabled(true);
+  focusRunStatus();
   if (uiState.mode === "demo") {
     const branchName = approved ? "approve_events" : "reject_events";
     const statusName = approved ? "approve_status" : "reject_status";
@@ -513,39 +647,73 @@ async function decideApproval(approved) {
   }
 
   if (!uiState.localSessionId) return;
-  const sessionId = encodeURIComponent(uiState.localSessionId);
+  const expectedSessionId = uiState.localSessionId;
+  const generation = invalidateLocalRequests();
+  const sessionId = encodeURIComponent(expectedSessionId);
+  const controller = new AbortController();
+  uiState.actionController = controller;
+  uiState.approvalSubmitting = true;
   try {
     const response = await fetch(`api/v1/sessions/${sessionId}/approval`, {
       method: "POST",
       headers: requestHeaders(true),
       body: JSON.stringify({ approval_id: approval.approval_id, approved: approved === true }),
+      signal: controller.signal,
     });
+    if (!isCurrentLocalRequest(generation, expectedSessionId)) return;
     const session = await readJsonResponse(response);
-    handleSessionView(session);
-    if (!TERMINAL_STATUSES.has(uiState.localStatus)) await pollLocalSession();
+    if (!isCurrentLocalRequest(generation, expectedSessionId)) return;
+    uiState.approvalSubmitting = false;
+    handleSessionView(session, generation, expectedSessionId);
+    if (isCurrentLocalRequest(generation, expectedSessionId) && !TERMINAL_STATUSES.has(uiState.localStatus)) {
+      await pollLocalSession(generation, expectedSessionId);
+    }
   } catch (error) {
-    handleRunError(error);
+    if (!isCurrentLocalRequest(generation, expectedSessionId) || isAbortError(error)) return;
+    uiState.approvalSubmitting = false;
+    handleConnectionError(error, generation, expectedSessionId);
+    scheduleLocalPoll(generation, expectedSessionId);
+  } finally {
+    if (uiState.actionController === controller) uiState.actionController = null;
   }
 }
 
 async function cancelLocalSession() {
-  if (!uiState.localSessionId || TERMINAL_STATUSES.has(uiState.localStatus)) return;
+  if (!uiState.localSessionId || TERMINAL_STATUSES.has(uiState.localStatus) || uiState.cancelling) return;
+  const expectedSessionId = uiState.localSessionId;
+  const generation = invalidateLocalRequests();
   uiState.cancelling = true;
+  uiState.pendingApproval = null;
+  elements.approvalPanel.hidden = true;
+  setApprovalControlsDisabled(true);
+  closeApprovalConfirmation(false);
   elements.cancelButton.textContent = "waiting for current step";
   elements.cancelButton.disabled = true;
   setStatus("LOCAL LIVE MODE · waiting for current step");
-  const sessionId = encodeURIComponent(uiState.localSessionId);
+  focusRunStatus();
+  const sessionId = encodeURIComponent(expectedSessionId);
+  const controller = new AbortController();
+  uiState.actionController = controller;
   try {
     const response = await fetch(`api/v1/sessions/${sessionId}/cancel`, {
       method: "POST",
       headers: requestHeaders(true),
       body: "{}",
+      signal: controller.signal,
     });
+    if (!isCurrentLocalRequest(generation, expectedSessionId)) return;
     const session = await readJsonResponse(response);
-    handleSessionView(session);
-    if (!TERMINAL_STATUSES.has(uiState.localStatus)) await pollLocalSession();
+    if (!isCurrentLocalRequest(generation, expectedSessionId)) return;
+    handleSessionView(session, generation, expectedSessionId);
+    if (isCurrentLocalRequest(generation, expectedSessionId) && !TERMINAL_STATUSES.has(uiState.localStatus)) {
+      await pollLocalSession(generation, expectedSessionId);
+    }
   } catch (error) {
-    handleRunError(error);
+    if (!isCurrentLocalRequest(generation, expectedSessionId) || isAbortError(error)) return;
+    handleConnectionError(error, generation, expectedSessionId);
+    scheduleLocalPoll(generation, expectedSessionId);
+  } finally {
+    if (uiState.actionController === controller) uiState.actionController = null;
   }
 }
 
@@ -678,17 +846,30 @@ async function exportAudit() {
   }
 }
 
-function handleRunError(error) {
-  clearTimers();
-  uiState.localStatus = "failed";
-  uiState.pendingApproval = null;
+function handleConnectionError(error, generation, expectedSessionId) {
+  if (!isCurrentLocalRequest(generation, expectedSessionId)) return false;
+  uiState.connectionError = true;
   elements.approvalPanel.hidden = true;
-  elements.cancelButton.textContent = "取消执行";
-  elements.cancelButton.disabled = true;
-  elements.startButton.disabled = false;
-  elements.restartButton.disabled = false;
-  setTerminalView("failed");
-  updateAuditSummary("failed");
+  setApprovalControlsDisabled(true);
+  setStatus("LOCAL LIVE MODE · 连接暂时中断");
+  showState(
+    "connection_error",
+    "本地连接暂时中断",
+    "当前 Harness 会话状态未知；未声明新的执行终态。页面将继续安全重试。",
+  );
+  if (expectedSessionId) {
+    elements.startButton.disabled = true;
+    elements.restartButton.textContent = "重试连接";
+    elements.restartButton.disabled = false;
+    elements.cancelButton.disabled = uiState.cancelling;
+  } else {
+    elements.startButton.disabled = false;
+    elements.restartButton.textContent = "重新开始";
+    elements.restartButton.disabled = true;
+    elements.cancelButton.disabled = true;
+  }
+  updateAuditSummary(uiState.localStatus || "idle");
+  return true;
 }
 
 function toggleDemoPause() {
@@ -716,6 +897,7 @@ function bindInteractions() {
   elements.nextButton.addEventListener("click", advanceDemo);
   elements.restartButton.addEventListener("click", () => {
     if (uiState.mode === "demo") startDemo();
+    else if (uiState.connectionError && uiState.localSessionId) resumeLocalPolling();
     else startLocalSession();
   });
   elements.cancelButton.addEventListener("click", () => {
