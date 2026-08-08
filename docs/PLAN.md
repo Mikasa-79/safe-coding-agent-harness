@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-08
 >
-> 当前状态：0.3.0 WebUI 交付配置已实现并完成本地验证，Task 9 等待独立评审；Task 10–11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
+> 当前状态：0.3.0 WebUI Task 9 fix round 1 已实现并完成本地验证，等待 scoped re-review；Task 10–11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
 
 ## 1. 计划入口
 
@@ -50,7 +50,7 @@
 | 6 | 已完成 | 真实/Mock 运行时工厂与工作区隔离；review round 1 修复 credentialed-process 测试隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 已完成并批准 | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
-| 9 | 已实现，待独立评审 | 0.3.0 wheel、Pages 和 GitLab unit-test；本地交付契约 5 passed、完整 pytest 256 passed | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
+| 9 | fix round 1 已实现，待 scoped re-review | 0.3.0 wheel、Pages 和 GitLab unit-test；I1 Node/Chromium runtime provisioning 已修复，本地交付契约 6 passed、完整 pytest 257 passed | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
 | 10 | 待执行 | API 驱动的端到端 Mock 闭环和冷安装 | test_web_integration.py | repair/approval/cancel/failure | Task 8、9 |
 | 11 | 待执行 | 文档、最终评审、PR 和远端证据 | README、docs | 全验证矩阵 | Task 10 |
 
@@ -175,3 +175,12 @@ main CI after PR #4: PASS
 - catalog 重生成无 diff，SHA-256 保持 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`；机制演示 `PASS`，最终精确树完整 pytest `256 passed in 80.85s`，Python 3.11 compileall 通过；
 - 初始 pre-edit 全套基线出现一次 Node `Browser.close` unsettled top-level await（250 passed、1 failed）；立即 focused 重跑通过，Task 9 完成后全套通过，未修改 Task 8。该非复现波动如实保留供独立评审；
 - 当前仅声明“已实现并完成本地验证”：尚无 GitLab hosted job、GitHub Pages deployment 或公网 URL 通过记录，Task 9 必须先经独立规格/质量评审，再进入 Task 10。
+
+### Task 9 review fix round 1（2026-08-08）
+
+- 初始独立评审判定 Task 9 NOT APPROVED：唯一 blocking Important I1 是 `python:3.11-slim` 没有 non-skippable WebUI pytest 所需的 Node 与 Chromium，因此 full pytest 会先失败、确定性 demo 无法执行；M1 wheel substring grep、M2 `Browser.close` 波动、M3 README 0.2.0 均按指令保持 deferred；
+- 新增 GitLab runtime contract 后，原 `36ef1b9` 以 `GitLab unit-test must provision Node and Chromium before full pytest` 确定失败；实现后 focused 节点 `1 passed in 0.02s`，完整交付文件 `6 passed in 7.88s`；
+- `unit-test` 保持 `python:3.11-slim` 与原 job 名；pytest 前安装 Debian `nodejs`、`chromium`、`gosu` 并删除 apt lists。现有测试发现逻辑已接受 `chromium` 与 `node`；
+- 既有 Chromium runner 没有 `--no-sandbox`，因此 job 不以 root 执行浏览器测试：root 完成依赖安装后，准备/chown 临时 HOME 与 checkout，再用 `gosu nobody` 依次运行完整 `python -m pytest -q` 和 deterministic demo；没有修改或跳过 Task 8 gate；
+- 回归：完整 pytest `257 passed in 67.71s`，机制演示 `PASS`，Python 3.11 compileall 通过；workflow 仍无项目凭据、真实 LLM 或应用网络调用；
+- 本机没有 Docker，无法执行 `python:3.11-slim` 容器；GitLab hosted/container 成功仍未验证且不得宣称。fix round 1 只作为 I1 实现证据，Task 9 继续等待 scoped re-review。

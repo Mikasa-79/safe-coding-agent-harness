@@ -166,6 +166,42 @@ def test_course_and_pages_workflows_have_required_jobs() -> None:
     assert positions == sorted(positions)
 
 
+def test_gitlab_unit_test_provisions_browser_runtimes_before_pytest() -> None:
+    gitlab = (ROOT / ".gitlab-ci.yml").read_text(encoding="utf-8")
+    install_lines = [
+        line for line in gitlab.splitlines() if "apt-get install" in line
+    ]
+    assert install_lines, (
+        "GitLab unit-test must provision Node and Chromium before full pytest"
+    )
+    installed_packages = set(install_lines[0].split())
+    assert {"nodejs", "chromium", "gosu"} <= installed_packages
+    for required in (
+        "apt-get update",
+        "rm -rf /var/lib/apt/lists/*",
+        "install -d -o nobody -g nogroup /tmp/safe-harness-ci-home",
+        'chown -R nobody:nogroup "$CI_PROJECT_DIR"',
+        "gosu nobody env HOME=/tmp/safe-harness-ci-home python -m pytest -q",
+        "gosu nobody env HOME=/tmp/safe-harness-ci-home "
+        "python demos/mechanism_demo.py",
+    ):
+        assert required in gitlab
+
+    ordered_steps = (
+        "apt-get update",
+        "apt-get install",
+        "rm -rf /var/lib/apt/lists/*",
+        'python -m pip install -e ".[dev]"',
+        "install -d -o nobody -g nogroup /tmp/safe-harness-ci-home",
+        'chown -R nobody:nogroup "$CI_PROJECT_DIR"',
+        "gosu nobody env HOME=/tmp/safe-harness-ci-home python -m pytest -q",
+        "gosu nobody env HOME=/tmp/safe-harness-ci-home "
+        "python demos/mechanism_demo.py",
+    )
+    positions = [gitlab.index(step) for step in ordered_steps]
+    assert positions == sorted(positions)
+
+
 def test_github_tests_workflow_fails_for_missing_wheel_assets() -> None:
     workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(
         encoding="utf-8"

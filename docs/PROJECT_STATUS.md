@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-08
-> 当前阶段：0.3.0 WebUI 交付配置已实现并完成本地验证，Task 9 等待独立评审；Task 10–11 尚待执行；不同类型 Agent 冷启动已由用户明确豁免
+> 当前阶段：0.3.0 WebUI Task 9 fix round 1 已实现并完成本地验证，等待 scoped re-review；Task 10–11 尚待执行；不同类型 Agent 冷启动已由用户明确豁免
 
 ## 文档维护约定
 
@@ -45,14 +45,14 @@
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
 | WebUI | 前端与本地交付配置已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；0.3.0 wheel/Pages/GitLab 配置已本地验证，仍需 Task 9 独立评审、Task 10–11 集成与最终审查 |
-| WebUI 实施计划 | Task 1–8 已批准，Task 9 待评审 | 11 个 Task、120+ 个细步骤；Task 9 本地交付契约 5 passed、完整 pytest 256 passed，尚未获得独立批准 |
+| WebUI 实施计划 | Task 1–8 已批准，Task 9 fix round 1 待复审 | 11 个 Task、120+ 个细步骤；Task 9 I1 runtime provisioning 已本地修复，交付契约 6 passed、完整 pytest 257 passed，尚未获得独立批准 |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
 | WebUI Task 3：安全事件投影 | 已完成 | 浏览器只接收白名单化、脱敏、有界且 JSON 可序列化的事件；审批投影不会泄露 write content |
 | WebUI Task 4：确定性演示场景 | 已完成 | 五个真实 Mock/Harness 场景可重复生成 canonical JSON；独立复审批准，完整测试 127 passed |
 | WebUI Task 5：会话状态机 | 已完成 | 单活动会话、一次性审批、协作取消与后台 worker 生命周期通过两轮独立修复审查；完整测试 150 passed |
 | WebUI Task 7：回环 HTTP API | 已完成 | loopback/token/Host/Origin/JSON/framing/deadline/静态服务边界通过三轮独立安全修复审查；完整测试 241 passed |
 | WebUI Task 8：原生双模式前端 | 已完成并批准 | 人工裁定的双栏与确定焦点保持；LOCAL 取消投递失败由权威 session view 恢复 approval/cancel retry，并由 non-skippable Chrome gate 覆盖 ownership、代次隔离和单调终态；第二轮复审批准，控制端完整测试 251 passed |
-| WebUI Task 9：打包与交付配置 | 已实现，待独立评审 | 0.3.0 wheel 包含四项共享资产和两个 CLI；GitLab `unit-test`、Pages 与 GitHub wheel-asset gate 已配置；本地 256 passed，尚无 hosted deployment 证据 |
+| WebUI Task 9：打包与交付配置 | fix round 1 已实现，待 scoped re-review | 0.3.0 wheel/Pages 保持；GitLab `unit-test` 现安装 Node/Chromium 并以 non-root 执行 non-skippable browser suite；本地 257 passed，尚无 hosted/container 证据 |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
@@ -300,7 +300,7 @@ finish -> completed
 - [x] 用户选择 Subagent-Driven 执行模式；已开始建立 `.worktrees/` 隔离工作区并启用任务级双阶段评审。
 - [x] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代、人工修改与 1280/768/390 响应式证据，并于 2026-08-06 获用户明确批准。
 - [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。（2026-08-07 用户明确豁免；保持未勾选，不作为完成证据。）
-- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–8 已批准；Task 9 已实现、待独立评审；Task 10–11 尚待执行。）
+- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–8 已批准；Task 9 fix round 1 已实现、待 scoped re-review；Task 10–11 尚待执行。）
 - [ ] 发布 GitHub Pages，提供无需 Key 的公开 DEMO URL。
 
 ### P0：课程通用强制缺口
@@ -496,6 +496,15 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - Python 3.11 `-S`、no-index target smoke 证明导入来自隔离安装目录，版本/四项资源/CLI help 全部通过；catalog 重生成无 diff且 SHA-256 保持 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`；机制演示 `PASS`；
 - 最终精确树完整 pytest 为 `256 passed in 80.85s`，Python 3.11 compileall 通过。pre-edit 基线曾出现一次 Task 8 Node 在 `Browser.close` 的 exit 13 / unsettled top-level await（250 passed、1 failed），focused 重跑立即通过且两次最终全套均未复现；没有为隐藏该波动而修改 Task 8；
 - 本节只记录实现者本地证据。Task 9 仍等待独立规格/质量评审；GitLab hosted `unit-test`、Pages deployment 和公网 URL 均无通过证据，不得描述为已发布。
+
+### Task 9 review fix round 1（2026-08-08）
+
+- 初始独立评审只保留一个 blocking Important I1：GitLab `python:3.11-slim` 不含 non-skippable browser pytest 所需的 Node/Chromium，导致 pytest 在 demo 前失败；review 同时记录的 M1 wheel substring grep、M2 `Browser.close` 波动、M3 README 版本均维持 deferred，fix round 未修改；
+- strict RED：新增 provisioning/order contract 后，原配置稳定以 `GitLab unit-test must provision Node and Chromium before full pytest` 失败（`1 failed in 0.11s`）；
+- GREEN：job 名与 image 不变；pytest 前 apt 安装 `nodejs chromium gosu` 并删除 `/var/lib/apt/lists/*`。当前 `_chrome_path()` 已查找 `chromium`，`_require_browser_runtime()` 已查找 `node`；
+- sandbox 边界：Task 8 Chromium launch 不含 `--no-sandbox` 且本轮禁止修改；root 完成 apt/pip 后，job 创建 non-root HOME、将 checkout 交给 `nobody`，通过 `gosu nobody` 先运行完整 pytest、再运行 deterministic demo，未 skip/xfail 任何 browser gate；
+- focused provisioning 节点 `1 passed in 0.02s`；完整交付契约 `6 passed in 7.88s`；完整 pytest `257 passed in 67.71s`；机制演示 `PASS`；Python 3.11 compileall 通过；
+- 本机 `docker` 命令不存在，因此没有容器或 hosted GitLab 成功证据；这里只依据精确配置、Debian command path 与已有 runtime discovery 合同验证。Task 9 继续等待 scoped re-review，不进入 Task 10。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 

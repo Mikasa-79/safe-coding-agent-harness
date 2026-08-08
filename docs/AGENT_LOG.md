@@ -518,3 +518,13 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 验证：catalog 重生成 diff 为空且 SHA-256 保持 `738AC6D1C84AE7F6C63EC7ACB2CBAC2911532EDF7A4F45B99BFD7E83C6120B22`；机制演示 `PASS`；交付契约 5 passed；最终精确树完整 pytest 256 passed in 80.85s；Python 3.11 compileall 通过；
 - 基线波动：production edit 前完整 pytest 首次得到 250 passed、1 failed，Task 8 Node 在最终 `Browser.close` 报 exit 13 / unsettled top-level await；focused 立即重跑为 1 passed，最终全套也未复现。本任务未修改该 runner，并把波动保留给独立评审；
 - 状态：实现者本地验证完成但 Task 9 仍待独立规格/质量评审；尚无 GitLab hosted job、GitHub Pages deployment 或公网 URL 通过记录，不能声称已发布。
+
+### Task SP-16：WebUI Task 9 review fix round 1/5（2026-08-08）
+
+- review reception：完整读取 Task 9 review 与 ledger；确认 I1 成立——GitLab job 的 `python:3.11-slim` 只安装 `.[dev]`，而 full pytest 无条件要求 `node` 与 Chrome/Chromium/Edge，故 demo 不可达；M1/M2/M3 明确保留 deferred 且未修改；
+- 额外容器边界：现有 Chrome launch 没有 `--no-sandbox`，GitLab Docker job 默认 root；仅安装 Chromium 仍不足。为保留原安全 runner 与 non-skippable gate，fix 在 root apt/pip 后以 `gosu nobody` 运行 pytest/demo；
+- strict RED：先新增交付 contract，要求 apt install line 精确包含 `nodejs`、`chromium`、`gosu`，apt cleanup、non-root HOME/chown 及 provisioning→pytest→demo 顺序；原 `36ef1b9` 以缺少 runtime provisioning 失败（1 failed in 0.11s）；
+- GREEN：`.gitlab-ci.yml` 保持 `unit-test`、`python:3.11-slim`、完整 pytest 在 demo 前；新增 apt update/install/cleanup、`nobody` HOME/check-out ownership，以及两条 `gosu nobody` 命令；focused 节点 1 passed in 0.02s，交付文件 6 passed in 7.88s；
+- runtime-path 检查：现有 Python discovery 精确包含 `chromium`，Node discovery 使用 `shutil.which("node")`；未修改 Task 8、未 skip/xfail 浏览器测试、未加入凭据/真实 LLM/应用网络；
+- 回归：完整 pytest 257 passed in 67.71s；deterministic mechanism demo `PASS`；Python 3.11 compileall 通过；
+- 限制：本机无 Docker，无法实际拉起 `python:3.11-slim` 或声称 GitLab hosted 成功；Task 9 fix round 1 等待 scoped re-review，Task 10 仍未开始。
