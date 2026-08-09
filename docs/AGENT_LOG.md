@@ -584,3 +584,10 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - focused/relevant：`tests/test_web_events.py` 为 `86 passed`；exact repair + I2 cleanup 为 `2 passed in 0.92s`；projection/session/integration 为 `115 passed in 2.38s`；机制演示 PASS、Python 3.11 compileall exit 0、canonical catalog regenerate/no-diff exit 0；
 - full pytest：一次完整、未跳过的 sandbox run 在 `58.90s` 内结束，结果为 `276 passed, 8 failed`。其中一项 wheel contract 因 build isolation 尝试联网获取 setuptools 而被 sandbox 拒绝，七项真实 Chromium gate 均在 `Runtime.enable` 前以 process exit 13 结束；repo-local TEMP 单节点复现仍为 exit 13，确认不是 pytest temp 路径或本轮两文件 diff。未弱化或跳过这些门禁，也不声称完整 pytest GREEN；除该 full-pytest 内嵌 contract 外，按本 fix round 指令未另行运行 standalone wheel build；
 - 状态：fix round 3 code/docs 已完成本地范围验证，Task 10 仍待第三次 scoped re-review，且最终全套 GREEN 需在允许 Chromium 启动并具备离线 build dependencies 的环境补跑。未修改 `REFLECTION.md`、设计源、CI、凭据或 Task 11，未执行远端动作。
+
+### Task SP-23：WebUI Task 10 第三次复审批准与控制端收尾（2026-08-09）
+
+- scoped re-review 3：I1 判定 ADDRESSED，四个 URL local-path bypass、多参数/wrapper、连续 ANSI、CRLF、truncation 与 ordinary remote URL 均通过独立探针；I2 cleanup barrier 与真实 repair 节点 `2 passed` 且本轮无 lifecycle 改动；无新 Critical/Important，Task 10 APPROVED；
+- 新 Minor：nested safe URL query/fragment 值中的 `https://` 可能被末尾 `p:/` 误识别为 drive path 并部分删除；这是输出保真度损失，不是路径泄露。该项与原 distinctive write-payload assertion Minor 一并交 Task 11/whole-branch review；
+- 控制端完整复验：沙箱外完整 pytest `284 passed in 84.84s`，证明先前 1 项 wheel isolation 与 7 项 Chromium exit-13 均为受限沙箱环境失败；deterministic mechanism demo `PASS`；显式 Python 3.11.7 compileall、canonical catalog regenerate/no-diff、`git diff --check 88f08bc..HEAD`、跟踪 `.superpowers`/wheel/build 产物检查均通过；
+- 提交链：初始 `aa37909`；fix round 1 `0b60bb7`；fix round 2 `5678132`；fix round 3 `e9a7a16`。Task 10 完成并批准；未推送，未运行 hosted GitLab/Pages deployment 或验证公网 URL；下一项为 Task 11。

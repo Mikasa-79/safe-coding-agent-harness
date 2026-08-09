@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-09
 >
-> 当前状态：0.3.0 WebUI Task 1–9 已批准；Task 10 fix round 3 已按 RED/GREEN 修复 round 2 复审的 URL exemption Important，等待第三次 scoped re-review；完整 pytest 的 Chromium/build-isolation 环境门禁仍需补跑 GREEN；Task 11 尚待执行；不同类型 Agent 冷启动经用户明确豁免
+> 当前状态：0.3.0 WebUI Task 1–10 已批准；Task 10 经三轮安全修复审查后由控制端完整 pytest 284 passed 收尾；下一项为 Task 11 文档、整分支审查与交付；不同类型 Agent 冷启动经用户明确豁免
 
 ## 1. 计划入口
 
@@ -51,7 +51,7 @@
 | 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 已完成并批准 | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
 | 9 | 已完成并批准（本地配置） | 0.3.0 wheel、Pages 和 GitLab unit-test；两轮复审修复 Node/Chromium/sandbox runtime，控制端完整 pytest 257 passed；远端部署证据待推送后验证 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
-| 10 | fix round 3 已完成，待第三次 scoped re-review | API 驱动闭环、URL 内 clear local-path 投影、专用 stdout/stderr scanner 与 worker cleanup join；event 86 passed、相关 115 passed；完整 sandbox pytest 276 passed/8 环境失败 | test_web_integration.py、test_web_events.py、web_events.py | 初始 characterization；I2 已复审接受；I1 三轮 genuine RED/GREEN | Task 8、9 |
+| 10 | 已完成并批准 | API 驱动闭环、URL 内 clear local-path 投影、专用 stdout/stderr scanner 与 worker cleanup join；第三次 scoped re-review 批准，控制端完整 pytest 284 passed | test_web_integration.py、test_web_events.py、web_events.py | 初始 characterization；I2 已接受；I1 三轮 genuine RED/GREEN | Task 8、9 |
 | 11 | 待执行 | 文档、最终评审、PR 和远端证据 | README、docs | 全验证矩阵 | Task 10 |
 
 Task 2 与 Task 3 可在独立 worktree 中并行；其余任务按依赖顺序推进。正式执行前必须调用 superpowers:using-git-worktrees。
@@ -227,6 +227,13 @@ main CI after PR #4: PASS
 
 - 第二次 scoped re-review 保持 I2 和既有 direct/ANSI/wrapper/CRLF/secret/bound/command 行为，唯一 Important I1 是 whole-token HTTP(S) exemption 会跳过 query/fragment 或 wrapper 后的 clear drive/rooted-Windows/UNC；原 payload-string Minor 继续 deferred；
 - RED：只临时恢复 `5678132` URL exemption 后，四个精确 bypass 与 combined multi-parameter/wrapper regression 为 `5 failed`，三个 ordinary remote URL controls 为 `3 passed`；恢复 fix 后同组 `8 passed`；
-- GREEN：URL wrapper 终止符把 outer scanner 控制权恢复到反引号/引号等 wrapper；URL token 内部只把 clear drive/rooted-Windows/UNC span 替换为 `[REDACTED]`，并以 query/fragment separator 或 closing wrapper 分段，普通 HTTP(S) path/query/fragment 保持；command scanner 和 I2 lifecycle 未改；
+- GREEN：URL wrapper 终止符把 outer scanner 控制权恢复到反引号/引号等 wrapper；URL token 内部只把 clear drive/rooted-Windows/UNC span 替换为 `[REDACTED]`，并以 query/fragment separator 或 closing wrapper 分段；普通非嵌套 HTTP(S) path/query/fragment 保持，嵌套 URL 值的保真度限制交最终审查；command scanner 和 I2 lifecycle 未改；
 - focused/relevant：event `86 passed`，真实 repair + I2 cleanup `2 passed in 0.92s`，projection/session/integration `115 passed in 2.38s`；机制演示 PASS、Python 3.11 compileall、catalog regenerate/no-diff 均通过；
 - 完整 sandbox pytest 未获得 GREEN：一次未跳过运行在 `58.90s` 内得到 `276 passed, 8 failed`；一项 wheel test 的 isolated build dependency 网络访问被拒，七项 Chromium gate 在 `Runtime.enable` 前 exit 13，repo-local TEMP 单节点仍复现。未弱化测试或把环境失败记为通过；除该 full-pytest 内嵌 contract 外未另行运行 standalone wheel build。Task 10 等待第三次 scoped re-review，并需在具备浏览器进程权限与离线 build dependencies 的环境补跑完整 GREEN。
+
+## 19. WebUI Task 10 独立批准与控制端收尾（2026-08-09）
+
+- 第三次 scoped re-review 判定 I1 ADDRESSED、I2 无回归，direct/ANSI/wrapper/CRLF/secret/bound/command 行为保持，无新 Critical/Important，Task 10 APPROVED；
+- 复审新增 Minor：嵌套于 query/fragment 值中的安全 URL 可能被 drive-path 识别器部分误删；该问题只降低浏览器输出保真度，不造成路径泄露，与原 distinctive write-payload assertion Minor 一并 deferred 到 Task 11/整分支审查；
+- 控制端在允许 wheel isolation 与 Chromium 启动的环境重新运行完整 pytest：`284 passed in 84.84s`；确定性机制演示 `PASS`；显式 Python 3.11.7 compileall、canonical catalog regenerate/no-diff、`git diff --check 88f08bc..HEAD`、跟踪 `.superpowers`/wheel/build 产物检查均通过；
+- Task 10 完成并批准。下一项为 Task 11；尚未推送、运行 hosted GitLab/Pages deployment 或声明公网 URL 成功。
