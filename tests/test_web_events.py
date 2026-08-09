@@ -222,6 +222,78 @@ def test_project_event_preserves_safe_urls_relative_paths_and_ansi_text(
     assert projected["data"]["stdout"] == safe_output
 
 
+@pytest.mark.parametrize(("unsafe_output", "expected_output"), [
+    (
+        "https://example.com/?path=C:\\Users\\alice\\secret.txt",
+        "https://example.com/?path=[REDACTED]",
+    ),
+    (
+        "https://example.com/?path=\\Users\\alice\\secret.txt",
+        "https://example.com/?path=[REDACTED]",
+    ),
+    (
+        "https://example.com/#\\\\server\\share\\secret.txt",
+        "https://example.com/#[REDACTED]",
+    ),
+    (
+        "https://example.com`C:\\Users\\alice\\secret.txt`",
+        "https://example.com`[REDACTED]`",
+    ),
+])
+def test_project_event_redacts_clear_local_paths_in_or_after_urls(
+    unsafe_output: str,
+    expected_output: str,
+) -> None:
+    projected = project_event({
+        "event": "tool_result",
+        "data": {"stdout": unsafe_output},
+    })
+
+    assert projected["data"]["stdout"] == expected_output
+
+
+@pytest.mark.parametrize("safe_url", [
+    "https://example.com/home/alice/tool.py?next=/docs/setup#install",
+    "http://example.com/search?q=C:notes&root=/remote/cache#C:chapter",
+    "https://example.com/a%20path/?next=%2Fdocs%2Fsetup#install-guide",
+])
+def test_project_event_preserves_ordinary_remote_url_material(safe_url: str) -> None:
+    projected = project_event({
+        "event": "tool_result",
+        "data": {"stderr": safe_url},
+    })
+
+    assert projected["data"]["stderr"] == safe_url
+
+
+def test_project_event_redacts_multiple_local_url_values_and_wrapped_paths() -> None:
+    secret = "sk-not-a-real-secret-123456789"
+    output = (
+        f"token={secret}\r\n"
+        "remote=https://example.com/releases/tool.whl?mirror=/remote/cache#download\r\n"
+        "locals=https://example.com/?first=C:\\Users\\alice\\one.txt"
+        "&second=\\Users\\alice\\two.txt#\\\\server\\share\\three.txt\r\n"
+        "wrapped=https://example.org`C:/Users/alice/four.txt`; relative=tests/test_app.py\r\n"
+        "quoted=https://example.net\"C:\\Users\\alice\\five.txt\"\r\n"
+        "grouped=https://example.edu(C:\\Users\\alice\\six.txt)\r\n"
+    )
+
+    projected = project_event({
+        "event": "tool_result",
+        "data": {"stderr": output},
+    })
+
+    assert projected["data"]["stderr"] == (
+        "token=[REDACTED]\r\n"
+        "remote=https://example.com/releases/tool.whl?mirror=/remote/cache#download\r\n"
+        "locals=https://example.com/?first=[REDACTED]"
+        "&second=[REDACTED]#[REDACTED]\r\n"
+        "wrapped=https://example.org`[REDACTED]`; relative=tests/test_app.py\r\n"
+        "quoted=https://example.net\"[REDACTED]\"\r\n"
+        "grouped=https://example.edu([REDACTED])\r\n"
+    )
+
+
 def test_project_event_redacts_multiple_wrapped_paths_without_flattening_output() -> None:
     secret = "sk-not-a-real-secret-123456789"
     output = (

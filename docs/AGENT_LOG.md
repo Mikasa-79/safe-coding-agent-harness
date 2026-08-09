@@ -574,3 +574,13 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - mutation/adversarial：临时删除 ANSI boundary 为 `1 failed, 4 passed`，删除 URL exemption 为 `2 failed, 1 passed`，删除 backtick terminator 为 `2 failed, 4 passed`；均立即恢复，fresh reviewer/adversarial/command/I2 cleanup gate 为 `42 passed`；
 - 验证：相关 projection/session/integration `107 passed in 3.23s`，integration `6 passed in 1.10s`，最终精确树 `276 passed in 90.23s`；deterministic mechanism demo PASS、Python 3.11 compileall exit 0、catalog regenerate/no-diff exit 0；
 - 状态：fix round 2 本地实现完成，等待第二次 scoped re-review。原 distinctive write-payload Minor 继续 deferred；未修改 I2 production lifecycle、设计源、`REFLECTION.md`、凭据、CI、demo 或 Task 11，未执行远端动作。
+
+### Task SP-22：WebUI Task 10 review fix round 3/5（2026-08-09）
+
+- scoped rereview：I2 cleanup 与 direct POSIX/drive/rooted/UNC、ANSI/反引号/`#`、多 span/CRLF、secret-first、8000 上限和 command scanner 均保持；唯一 Important I1 是 round 2 的 whole-token HTTP(S) exemption 会吞掉 query/fragment 或 wrapper 后的 clear local path；原 distinctive write-payload Minor 继续 deferred；
+- 系统化根因：`_SAFE_WEB_URL_RE` 匹配至空白/ESC 后一次跳过整个 token，导致 query/fragment 内的 drive/rooted-Windows/UNC 和紧随反引号的 drive path 从未返回 outer output scanner；
+- genuine RED：保留新增测试、仅临时恢复 `5678132` 的 URL exemption 后，四个精确 reviewer bypass 与 combined multi-parameter/wrapper case 为 `5 failed`，三项 ordinary remote URL path/query/fragment working controls 为 `3 passed`；立即恢复 fix 后同组 `8 passed`；
+- 最小 GREEN：URL regex 只在明确 output wrapper 前结束；对仍属于 URL token 的内容只识别 clear drive、rooted-Windows 与 UNC 起点，并在 `&/#/?` 或 closing wrapper 结束当前替换，以保留普通 HTTP(S) path/query/fragment、相对输出和多个参数；command-target scanner、SessionManager 与 integration lifecycle 未改；
+- focused/relevant：`tests/test_web_events.py` 为 `86 passed`；exact repair + I2 cleanup 为 `2 passed in 0.92s`；projection/session/integration 为 `115 passed in 2.38s`；机制演示 PASS、Python 3.11 compileall exit 0、canonical catalog regenerate/no-diff exit 0；
+- full pytest：一次完整、未跳过的 sandbox run 在 `58.90s` 内结束，结果为 `276 passed, 8 failed`。其中一项 wheel contract 因 build isolation 尝试联网获取 setuptools 而被 sandbox 拒绝，七项真实 Chromium gate 均在 `Runtime.enable` 前以 process exit 13 结束；repo-local TEMP 单节点复现仍为 exit 13，确认不是 pytest temp 路径或本轮两文件 diff。未弱化或跳过这些门禁，也不声称完整 pytest GREEN；除该 full-pytest 内嵌 contract 外，按本 fix round 指令未另行运行 standalone wheel build；
+- 状态：fix round 3 code/docs 已完成本地范围验证，Task 10 仍待第三次 scoped re-review，且最终全套 GREEN 需在允许 Chromium 启动并具备离线 build dependencies 的环境补跑。未修改 `REFLECTION.md`、设计源、CI、凭据或 Task 11，未执行远端动作。

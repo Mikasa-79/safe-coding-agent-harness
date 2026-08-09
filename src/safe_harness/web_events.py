@@ -30,8 +30,9 @@ _TOOL_INTEGER_FIELDS = frozenset({"exit_code"})
 _TOOL_BOOLEAN_FIELDS = frozenset({"stdout_truncated", "stderr_truncated", "truncated"})
 _COMMAND_BOUNDARY_CHARS = frozenset("'\"=:(),<;[{|&>")
 _OUTPUT_PATH_TERMINATORS = frozenset("`'\"<>|;,)]}")
+_URL_LOCAL_PATH_TERMINATORS = frozenset("&#?)]}")
 _ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-_SAFE_WEB_URL_RE = re.compile(r"https?://[^\s\x1b]+", re.IGNORECASE)
+_SAFE_WEB_URL_RE = re.compile(r"https?://[^\s\x1b`'\"<>|]+", re.IGNORECASE)
 
 
 def _safe_text(value: str) -> str:
@@ -87,6 +88,8 @@ def _redact_output_paths(value: str) -> str:
         boundary = after_ansi or _is_output_boundary(previous_visible)
         safe_url = _SAFE_WEB_URL_RE.match(value, index) if boundary else None
         if safe_url is not None:
+            projected.extend((value[unchanged_start:index], _redact_url_local_paths(safe_url.group())))
+            unchanged_start = safe_url.end()
             previous_visible = value[safe_url.end() - 1]
             index = safe_url.end()
             after_ansi = False
@@ -107,6 +110,38 @@ def _redact_output_paths(value: str) -> str:
 
     projected.append(value[unchanged_start:])
     return "".join(projected)
+
+
+def _redact_url_local_paths(value: str) -> str:
+    projected: list[str] = []
+    unchanged_start = 0
+    index = value.find("://") + 3
+    while index < len(value):
+        if _starts_clear_local_url_path(value, index):
+            path_end = _url_local_path_end(value, index)
+            projected.extend((value[unchanged_start:index], "[REDACTED]"))
+            unchanged_start = path_end
+            index = path_end
+            continue
+        index += 1
+    projected.append(value[unchanged_start:])
+    return "".join(projected)
+
+
+def _starts_clear_local_url_path(value: str, index: int) -> bool:
+    character = value[index]
+    return character == "\\" or (
+        character.isascii()
+        and character.isalpha()
+        and value[index + 1:index + 3] in {":/", ":\\"}
+    )
+
+
+def _url_local_path_end(value: str, start: int) -> int:
+    index = start
+    while index < len(value) and value[index] not in _URL_LOCAL_PATH_TERMINATORS:
+        index += 1
+    return index
 
 
 def _is_output_boundary(previous_visible: str | None) -> bool:
