@@ -1,7 +1,7 @@
 # AGENT_LOG：Safe Coding Agent Harness 开发记录
 
-> 记录范围：从项目规格形成到首个功能 PR 合并，以及核心交付文档补齐阶段。
-> 最近更新：2026-08-05
+> 记录范围：从项目规格形成到首个功能 PR 合并、0.3.0 WebUI Task 1–11 本地实施与交付文档阶段。
+> 最近更新：2026-08-10
 > 安全约定：本文不记录 API Key、`.env.local` 内容、完整模型响应或其他秘密数据。
 
 ## 1. 项目命题与开发边界
@@ -591,3 +591,35 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 新 Minor：nested safe URL query/fragment 值中的 `https://` 可能被末尾 `p:/` 误识别为 drive path 并部分删除；这是输出保真度损失，不是路径泄露。该项与原 distinctive write-payload assertion Minor 一并交 Task 11/whole-branch review；
 - 控制端完整复验：沙箱外完整 pytest `284 passed in 84.84s`，证明先前 1 项 wheel isolation 与 7 项 Chromium exit-13 均为受限沙箱环境失败；deterministic mechanism demo `PASS`；显式 Python 3.11.7 compileall、canonical catalog regenerate/no-diff、`git diff --check 88f08bc..HEAD`、跟踪 `.superpowers`/wheel/build 产物检查均通过；
 - 提交链：初始 `aa37909`；fix round 1 `0b60bb7`；fix round 2 `5678132`；fix round 3 `e9a7a16`。Task 10 完成并批准；未推送，未运行 hosted GitLab/Pages deployment 或验证公网 URL；下一项为 Task 11。
+
+## 9. WebUI Task 1–11 证据索引（2026-08-10）
+
+本索引只汇总前文、Task reports、review reports、ledger 和 Git 历史已经保存的 durable evidence。Task 1–10 的 implementer/reviewer runtime agent ID 没有统一持久化，所以下表只记录“fresh bounded implementer / independent reviewer”角色，不补造姓名或 ID；同理，除明确记录者外，不把 TDD/review 流程倒推为某次无法核验的 skill invocation。
+
+| Task | 技能/子代理证据 | RED/GREEN 与验证 | review / 人工修改 | commit |
+| --- | --- | --- | --- | --- |
+| 1 | `using-git-worktrees`/Open Design 流程；fresh bounded implementer + independent reviewer。`design-brief`、`frontend-design`、`design-review` 的 verification-only 执行是 user-reported，未提供 run ID。 | 无 production behavior TDD RED；文件/token/秘密合同审计与 `python -m pytest -q` 44 passed。 | 独立 review PASS；用户人工检查审批交互并批准 1280/768/390 视觉基线。 | `b3d8532`；bookkeeping `5120698` |
+| Gate | Claude Code 2.1.92，不是 Codex subagent。 | 未登录，未读规格、未提问、未运行测试、无 diff；控制端前置基线 44 passed 不归因于 Claude。 | 用户明确 waiver；unsatisfied/waived—not passed。 | waiver docs `3e862b1` |
+| 2 | Subagent-Driven execution；fresh bounded implementer + independent spec/quality review roles；exact runtime IDs 未记录。 | `python -m pytest tests/test_web_cancellation.py::... -v` 分别以缺 `should_cancel`/`cancel` RED 后 GREEN；focused 22 passed，full 52 passed。 | 初审补足终态/持久化 invariants，scoped re-review APPROVED；无人工代码修改记录。 | `9a2cc32`、`b62104d` |
+| 3 | Subagent-Driven/TDD；fresh implementer + 三轮 independent review roles。 | import/bool/entry/pending RED 后 GREEN；三轮 adversarial path RED/GREEN，最终 event 65、full 117 passed。 | 第三轮 scoped re-review APPROVED；无人工代码修改记录。 | `cb2176f`、`0569577`、`8aaaa4a`、`faf032e` |
+| 4 | Subagent-Driven/TDD；fresh implementer + independent reviewers。 | module/behavior/determinism/catalog RED 后 GREEN；review canonical-byte/runtime probes 后 focused 11、full 127 passed。 | I1/I2 由用户 Option A 作 scope ruling，I3/I4 addressed，APPROVED。 | `57b2171`、`11fa7b3`；bookkeeping `d2e5fbd` |
+| 5 | Subagent-Driven/TDD；fresh implementer + 两轮 independent review roles。 | import/conflict/retention/approval/cancel/failure/close RED 后 GREEN；review concurrency/start-failure RED/GREEN，full 150 passed。 | 第二轮 scoped re-review APPROVED；无人工代码修改记录。 | `8eda620`、`8960424`、`8f6fc72`；bookkeeping `db2f371` |
+| 6 | Subagent-Driven/TDD；fresh implementer + independent reviewer。 | config/scripted/real factory RED 后 GREEN；污染环境 `2 failed -> 2 passed`，full 159 passed。 | scoped re-review APPROVED；四类直接回归 coverage Minor deferred。 | `24c77df`、`12e65f9`；bookkeeping `decbc59` |
+| 7 | Subagent-Driven/TDD；fresh implementer + 三轮 independent security review roles。 | API/server import、security gate、routes、static、socket RED/GREEN；review framing/deadline/method/JSON/竞态 RED/GREEN，full 241 passed。 | 第三轮 scoped security re-review APPROVED；M1/M2/M3 deferred。 | `223dda0`、`4ec7d67`、`b9e34cb`、`b13d2ec`；bookkeeping `9fce6fa` |
+| 8 | Subagent-Driven/TDD；fix entries explicitly record receiving-review/systematic-debugging flow；fresh implementer/review roles。 | HTML/CSS/JS missing-file RED 后 GREEN；real-Chrome layout/focus/race/transport/cancel-recovery RED/GREEN，full 251 passed。 | 用户 Option A 裁定批准双栏优先于冲突 brief；second re-review Visual/Quality/Task APPROVED；M1/M2/N2/N3 deferred。 | `26b8892`、`cc9ce63`、`ebe9588`；bookkeeping `498ad12` |
+| 9 | Subagent-Driven/TDD + review-fix flow；fresh implementer/review roles。 | version/wheel/GitLab/Pages/workflow RED 后 GREEN；runtime package contract 两轮 `1 failed -> 1 passed`，full 257 passed。 | second scoped re-review APPROVED locally；README version Minor交 Task 11，wheel shell/Browser.close Minors deferred；无 hosted claim。 | `36ef1b9`、`4f06134`、`e21687a`；bookkeeping `88f08bc` |
+| 10 | Subagent-Driven integration/review-fix flow；fresh roles；round 3 takeover审计保留改动而未丢弃。 | 初始五项在 baseline 首次行为运行 direct PASS，真实记录为 characterization、未伪造 RED；review I1/I2 产生 genuine RED/GREEN，最终控制端 full 284 passed。 | third scoped re-review APPROVED；payload-string assertion 与 nested safe-URL fidelity deferred；无人工代码修改记录。 | `aa37909`、`0b60bb7`、`5678132`、`e9a7a16`；bookkeeping `09d3777` |
+| 11 | Fresh bounded documentation implementer；使用 `verification-before-completion`，以 fresh evidence 后置完成声明；正式 reviewers 由控制端在 implementation commit 后调用。 | 文档 contract `0/17 -> 17/17`，diff/tracking/secret audits 通过；这不是 production TDD。fresh full pytest 未取得终态，clean wheel/smoke 未执行，明确交控制端复验。 | 人工 binding：不修改 REFLECTION、不 push/PR/merge/remote CI/Pages/GitLab、不访问公网 URL；expected URL 保持 pending。正式 task/whole-branch reviews 尚未执行。 | 本地 implementation commit 待本轮生成 |
+
+### Task SP-24：WebUI Task 11 本地文档与交付准备（2026-08-10）
+
+- 基线/分支：`feature/webui`，`09d3777c2a47e05280621f17aa6ee11c4aa4dbc0`，开始时工作树干净；
+- 文件边界：只修改 `README.md`、`docs/PLAN.md`、`docs/SPEC_PROCESS.md`、`docs/AGENT_LOG.md`、`docs/COLD_START_VALIDATION.md`、`docs/DELIVERABLES.md`、`docs/PROJECT_STATUS.md`；production/CI/tests 与 `docs/REFLECTION.md` 不改；
+- cold-start：补录 exact prompt、Claude Code 2.1.92、未登录、questions/interpretations/diff/commit 均未记录或无、用户 waiver 与 `3e862b1` before/after；继续标为 unsatisfied/waived—not passed；
+- 交付边界：Pages 预期地址为 `https://mikasa-79.github.io/safe-coding-agent-harness/`，但未部署/未验证；本任务不产生 remote commit/run/URL 证据；
+- deferred 输入：Task 6/7/8/9 全部未决 Minor 与 Task 10 distinctive payload-string assertion/nested safe-URL fidelity 已进入 README、DELIVERABLES、PLAN 和 PROJECT_STATUS 的 known-limits/whole-branch review 清单；Task 9 README 版本 Minor 已修正；
+- 文档 audit：pre-edit `0 passed, 17 failed`，修改后同一检查 `17 passed, 0 failed`；`git diff --check` 通过，只有七份允许文档变化，`REFLECTION.md` diff 为空；
+- fresh pytest 事实：bare `python -m pytest -q` 解析到系统 MSYS2 Python 3.14.3 并以 `No module named pytest` 结束；改用 `.\.venv\bin\python.exe` 的 full run 在 182 秒命令超时前输出大量 setup errors，未得到 summary；focused `tests/test_harness.py -x -vv` 将首个错误定位为共享 `pytest-of-37612` temp root 的 `PermissionError`；unique OS-temp focused probe 后续被中断且无可用输出。未将这些结果记为 GREEN；
+- wheel：本轮未重建、未 smoke。存在的 ignored wheel 是 2026-08-08 Task 10 产物 `safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,213 bytes，SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`；只作 provenance 识别，不当作 Task 11 fresh evidence；
+- hygiene：tracked `.env`/`.env.local`/`.venv`/`.safe-harness`/`dist` 均为 none；credential regex 三处命中均为 `tests/test_web_events.py` 的显式 `Bearer sk-not-a-real-secret-123456789` fake fixture，用于证明浏览器投影丢弃 authorization；
+- 实施顺序：先完成本地文档、bounded audit/verification attempts 与 `docs: document WebUI delivery evidence` implementation commit；控制端随后补跑 fresh runtime/wheel verification，再生成 formal Task 11 review package 与 whole-branch review，任何修复另行提交。

@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
-> 更新日期：2026-08-09
-> 当前阶段：0.3.0 WebUI Task 1–10 已批准；Task 10 经三轮安全修复审查后由控制端完整 pytest 284 passed 收尾；下一项为 Task 11 文档、整分支审查与交付；不同类型 Agent 冷启动已由用户明确豁免
+> 更新日期：2026-08-10
+> 当前阶段：0.3.0 WebUI Task 1–10 已批准；Task 11 七份文档合同已从 0/17 修正为 17/17，fresh full pytest/clean wheel smoke 因当前环境未取得结果并待控制端复验；正式 reviews、PR、hosted CI 与 Pages 部署仍待后续
 
 ## 文档维护约定
 
@@ -44,8 +44,8 @@
 | 0.2.0 过程文档 | 已完成 | 旧阶段的 `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 已形成基线；新合规阶段需继续追加或重构 |
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
-| WebUI | 前端、本地交付与集成覆盖已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；Task 10 cleanup 与 HTTP(S) local-path bypass 经三轮修复审查批准，控制端完整 pytest 284 passed；待 Task 11 最终审查/远端证据 |
-| WebUI 实施计划 | Task 1–10 已批准 | 11 个 Task、120+ 个细步骤；Task 10 第三次 scoped re-review 无新 Critical/Important，完整环境 GREEN；Task 11 尚待执行 |
+| WebUI | 前端、本地交付、集成覆盖与 Task 11 文档准备已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；Task 10 经三轮修复审查批准；Task 11 文档 audit 通过但 runtime/wheel fresh verification 待控制端，不把 remote 配置写成部署成功 |
+| WebUI 实施计划 | Task 1–10 已批准；Task 11 docs ready，verification/review pending | 11 个 Task、120+ 个细步骤；implementation commit 后由控制端补跑 full/wheel，再进行 formal task review 和 whole-branch review |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
 | WebUI Task 3：安全事件投影 | 已完成 | 浏览器只接收白名单化、脱敏、有界且 JSON 可序列化的事件；审批投影不会泄露 write content |
 | WebUI Task 4：确定性演示场景 | 已完成 | 五个真实 Mock/Harness 场景可重复生成 canonical JSON；独立复审批准，完整测试 127 passed |
@@ -54,6 +54,7 @@
 | WebUI Task 8：原生双模式前端 | 已完成并批准 | 人工裁定的双栏与确定焦点保持；LOCAL 取消投递失败由权威 session view 恢复 approval/cancel retry，并由 non-skippable Chrome gate 覆盖 ownership、代次隔离和单调终态；第二轮复审批准，控制端完整测试 251 passed |
 | WebUI Task 9：打包与交付配置 | 已完成并批准（本地配置） | 0.3.0 wheel/Pages 已配置；GitLab `unit-test` 显式安装 Node/Chromium/Chromium sandbox 并以 non-root 执行 non-skippable browser suite；第二轮复审批准，控制端 257 passed；hosted/container/Pages 部署证据仍待推送后验证 |
 | WebUI Task 10：本地端到端闭环 | 已完成并批准 | stdout/stderr 扫描器移除 URL query/fragment 或 wrapper 后的 clear drive/rooted/UNC；既有 ANSI/direct/multiple/CRLF/secret/8000/command/I2 行为保持；第三次 scoped re-review 批准，控制端完整 pytest 284 passed；嵌套 URL 保真度与 payload-string 断言作为 Minor deferred |
+| WebUI Task 11：本地文档与交付准备 | 七份 docs audit 通过；fresh full/wheel 待控制端；待正式评审 | 七份指定文档同步 0.3.0 路径、cold-start 空证据、commit matrix、expected Pages URL 与全部 deferred review 输入；无 remote 动作 |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
@@ -284,10 +285,15 @@ finish -> completed
 3. 冷启动已在 MSYS2 Python 3.14.3 上通过，但尚未人工覆盖标准 Windows Python；Linux/Python 3.11 由 CI 覆盖。
 4. 课程通用要求现以未跟踪文件 `通用要求.md` 提供，尚未决定是否归档进仓库 `docs`；不得擅自提交或丢弃。
 5. 当前 `.env.local` 是明文文件，不满足课程要求的操作系统安全凭据存储、隐藏录入、状态、更新与清除流程。
-6. 0.3.0 wheel 已能构建和隔离 no-index 安装，但尚未发布到正式包索引；README 也尚未覆盖目标机器上的安全 Key 配置。
+6. 0.3.0 wheel 已能构建和隔离 no-index 安装，但尚未发布到正式包索引；README 已披露 `.env.local` 是明文开发来源，操作系统安全凭据存储仍未实现。
 7. `.gitlab-ci.yml` 的 `unit-test`、GitHub Tests wheel gate 与 Pages workflow 已配置，但尚无本次 hosted CI/deployment 通过记录。
-8. WebUI 生产实现与本地交付配置已完成，但 GitHub Pages 公网 URL 尚未产生；不同类型 Agent 冷启动经用户豁免但仍未满足课程过程要求。
-9. 最终 REFLECTION 必须由学生本人撰写；现有文档需要按课程字数和学术规范重新处理。
+8. WebUI 生产实现与本地交付配置已完成；预期 Pages URL `https://mikasa-79.github.io/safe-coding-agent-harness/` 仍是 expected/pending，未部署、未访问验证；不同类型 Agent 冷启动经用户豁免但仍未满足课程过程要求。
+9. Task 6 direct coverage Minor：policy/settings 恰好一次加载、invalid-step no-load、scripted double-close 与 simultaneous multi-handle isolation 待 whole-branch review 分级。
+10. Task 7 M1/M2/M3：唯一 token meta placeholder、HEAD 保留 GET `Content-Length`、支持的 `Content-Type` 参数严格解析待 whole-branch review 分级。
+11. Task 8 M1/M2/N2/N3：真正 ES module scope、catalog load/validation 页内 Retry、成功恢复后清除陈旧 connection-error card、外部终态关闭审批 dialog/恢复焦点待 whole-branch review 分级。
+12. Task 9 M1/M2：workflow wheel shell gate 使用 substring match、一次性 `Browser.close` exit-13 波动待 whole-branch review 分级；M3 README 当前版本已在 Task 11 从 0.2.0 修正为 0.3.0。
+13. Task 10 两项 Minor：缺少 distinctive repair source payload string 的直接浏览器排除断言；nested safe URL query/fragment 可能被部分误删，属于输出保真度限制而非路径泄露。
+14. 最终 REFLECTION 必须由学生本人撰写；Task 11 未修改其正文。
 
 ## 6. 待完成任务与优先级
 
@@ -301,7 +307,7 @@ finish -> completed
 - [x] 用户选择 Subagent-Driven 执行模式；已开始建立 `.worktrees/` 隔离工作区并启用任务级双阶段评审。
 - [x] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代、人工修改与 1280/768/390 响应式证据，并于 2026-08-06 获用户明确批准。
 - [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。（2026-08-07 用户明确豁免；保持未勾选，不作为完成证据。）
-- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–10 已批准；Task 11 尚待执行。）
+- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–10 已批准；Task 11 本地 implementation/verification 后仍待正式 task review 与 whole-branch review。）
 - [ ] 发布 GitHub Pages，提供无需 Key 的公开 DEMO URL。
 
 ### P0：课程通用强制缺口
@@ -358,7 +364,7 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 审计文件不包含凭据、文件正文或原始工具 data
 ```
 
-上述证据证明 Harness 内核稳定，Open Design Task 1 与 WebUI Task 2–4 均已通过，但项目仍不能描述为“最终可提交”。安全凭据、正式分发、GitLab unit-test job、公开 WebUI、后续实现过程证据和学生本人反思仍是提交前 P0；不同类型 Agent 冷启动已被用户豁免，因此不再阻塞实现，但仍是必须披露的未满足课程过程项。
+历史证据与当前分支的 Task 1–10 批准记录证明 Harness/WebUI 本地实现和交付配置已形成 0.3.0 基线；Task 11 只完成本地文档与 fresh verification 后仍需正式 task review 和 whole-branch review。项目不能描述为“已部署”或“最终全部合规”：操作系统安全凭据、正式包索引分发、hosted GitLab/GitHub CI、Pages 公网 URL、不同类型 Agent 冷启动和学生本人最终反思仍缺少完成证据。
 
 ## 9. WebUI Task 2 验证（2026-08-07）
 
@@ -562,9 +568,23 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - 控制端在具备正常 wheel isolation 与 Chromium 能力的环境运行完整 pytest：`284 passed in 84.84s`；机制演示 `PASS`；Python 3.11.7 compileall、canonical catalog regenerate/no-diff、Task 10 range diff 与跟踪产物卫生均通过；
 - Task 10 已完成并批准，下一项为 Task 11。尚未推送或执行 GitLab hosted job、Pages deployment、公网 URL 验证，不声明远端成功。
 
+## 22. WebUI Task 11 本地文档与交付准备（2026-08-10）
+
+- 基线为 `09d3777c2a47e05280621f17aa6ee11c4aa4dbc0`，分支为 `feature/webui`，开始时工作树干净；
+- 范围只包含 README 与六份 Task 11 docs；production、CI、tests 和 `docs/REFLECTION.md` 没有修改；
+- 文档 pre-audit 得到 `0 passed, 17 failed`：九项 README WebUI/交付章节、0.3.0 当前版本、expected/pending URL、逐 Task commit matrix、cold-start exact prompt/空结果、Task 1–11 evidence index、WebUI deliverable index 与 Task 11 状态尚未齐备；这是真实 contract audit failure，不是伪造 production TDD RED；
+- README 现给出 MSYS2 `.\.venv\bin\python.exe`/`.\.venv\bin\safe-harness-web.exe` 与标准 Windows `.\.venv\Scripts\python.exe`/`.\.venv\Scripts\safe-harness-web.exe` 两套精确路径；当前 package 版本改正为 0.3.0；
+- Claude Code 2.1.92 exact prompt 与实际空证据已逐字段记录：未登录、未读规格、questions/interpretations/diff/commit 均未产生，用户 waiver 只解除阻塞，结论仍是 unsatisfied/waived—not passed；
+- 预期 Pages URL 为 `https://mikasa-79.github.io/safe-coding-agent-harness/`，保持 expected/pending；本任务没有 push、PR、merge、hosted CI、GitLab、Pages deploy 或 URL 访问；
+- after-audit 为 `17 passed, 0 failed`；`git diff --check` 通过，changed-file list 精确为七份允许文档，`docs/REFLECTION.md` diff 为空；tracked `.env`/`.env.local`/`.venv`/`.safe-harness`/`dist` 均为 none；
+- credential scan 三处匹配都在 `tests/test_web_events.py`，显式值为 `Bearer sk-not-a-real-secret-123456789`，用于验证 `authorization` 被浏览器投影丢弃，分类为 fake fixtures；
+- fresh runtime verification 没有 GREEN：bare `python` 是无 pytest 的系统 MSYS2 Python；repo venv full pytest 在 182 秒超时且未给 summary，focused 诊断显示共享 `pytest-of-37612` temp root `PermissionError`；unique OS-temp focused probe 被中断且无结果。按控制端指令不再运行 full pytest/Chromium；
+- clean wheel build/smoke 本轮未执行。现存 ignored wheel 是 2026-08-08 的 Task 10 历史产物：`safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,213 bytes，SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`；不计为 fresh Task 11 evidence；
+- 正式 Task 11 review 与 whole-branch review 仍在 implementation commit 之后；控制端先补跑 fresh full pytest/demo/compileall/catalog/wheel/smoke，再生成 review package。
+
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
-远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；合并后的 `main` CI 运行 `30969781974` 成功。交付分支不再包含未合并提交，仓库可直接使用 `main` 分支提交。
+历史远程证据：PR #4 已于 2026-08-05 合并，合并提交为 `5a86c18`；当时合并后的 `main` CI 运行 `30969781974` 成功。这些历史记录不证明当前 `feature/webui` 的 WebUI workflow、GitLab job 或 Pages deployment 成功；当前分支保留本地未推送提交，所有新远端项目继续 pending。
 
 ## 8. 安全提醒
 

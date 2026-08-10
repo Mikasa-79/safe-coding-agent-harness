@@ -1,6 +1,6 @@
 # SPEC_PROCESS：Safe Coding Agent Harness 规格形成与迭代过程
 
-> 最近更新：2026-08-05
+> 最近更新：2026-08-10
 > 对应规格：`SPEC.md`
 > 目的：说明项目需求从何而来、如何转化为可测试机制、怎样根据实现证据迭代，以及当前规格仍有哪些缺口。
 
@@ -354,3 +354,38 @@ Task 1 完成后，按批准计划选择 Claude Code 作为不同于 Codex 的�
 - 清理前确认分支仍位于 `5120698` 且工作树无改动，随后删除一次性 worktree 和分支。
 
 因此，这次结果不是冷启动通过，也没有可用于修订接口的陌生 Agent 反馈。用户豁免只允许 WebUI 实现继续，不满足原课程过程要求。后续 PROJECT_STATUS、PLAN、最终交付总结和反思必须持续披露该缺口，不得将它改写成有效的 Claude 验证。
+
+## 14. Task 11 冷启动证据逐字段核对（2026-08-10）
+
+为避免最终交付把“计划要求记录的字段”误写成“实际产生的字段”，本节按原计划逐项核对。
+
+### 14.1 Agent 与原始提示词
+
+- 不同类型 Agent：Claude Code CLI 2.1.92。
+- 运行结果：CLI 在模型读取任何规格前返回 `Not logged in · Please run /login`。
+- 原计划中的 exact cold-start prompt 如下；这是**提交给 CLI 的计划提示词**，不是成功模型会话的输出：
+
+```text
+You are performing a cold-start specification test, not a normal coding assignment. Read only docs/SPEC.md, docs/PLAN.md, docs/superpowers/plans/2026-08-05-webui-implementation.md, and docs/design. Inspect repository code only as needed to attempt Task 2 and Task 3. Do not ask for prior chat history. Follow the written TDD steps exactly. If any interface, expected failure, security rule, or file boundary is ambiguous, stop at that point and ask a precise question instead of guessing. Report: the first ambiguous sentence, your attempted interpretation, every missing prerequisite, and the diff you produced before stopping.
+```
+
+### 14.2 实际输出字段
+
+| 计划要求的字段 | 实际证据 |
+| --- | --- |
+| 规格读取 | 未发生；Claude Code 未登录，未进入模型会话。 |
+| 问题 | 未记录/无；不是“没有歧义”，而是 Agent 没有机会提问。 |
+| attempted interpretation / misinterpretations | 未记录/无；不得推断或补写。 |
+| missing prerequisites | 只观察到 Claude Code 账户未登录；模型未产生自己的 prerequisite 报告。 |
+| 测试 | Agent 未运行测试；`44 passed in 7.53s` 是控制端在一次性 worktree 中建立的前置基线，不是 Claude 输出。 |
+| produced diff | 无；清理前 worktree 干净，branch 仍位于 `5120698`。 |
+| commit | 无。 |
+
+### 14.3 人工决定与 SPEC/PLAN before/after
+
+- 人工决定：用户先取消 `/login` 步骤，随后于 2026-08-07 明确彻底跳过该门禁；一次性 worktree/branch 在确认干净后删除。
+- Before：`SPEC.md` 与 `PLAN.md` 把不同类型 Agent 冷启动写为 WebUI implementation 的强制前置门禁，并预期用陌生 Agent 的问题/diff 修订接口。
+- After：提交 `3e862b1` 明确写入“豁免只解除实施阻塞，不构成 PASS，课程过程项仍未满足”；Task 2–11 因用户决定可以继续，但最终文档必须披露缺口。
+- 由 Agent 反馈导致的 SPEC/PLAN 接口修订：无。此次 before/after 是对失败尝试和用户 waiver 的过程修订，不是由不存在的 Claude 问题、误解或 diff 推导出的技术修订。
+
+因此，Task 11 继续把该门禁标记为 **unsatisfied/waived—not passed**。

@@ -1,8 +1,8 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
-> 最近更新：2026-08-09
+> 最近更新：2026-08-10
 >
-> 当前状态：0.3.0 WebUI Task 1–10 已批准；Task 10 经三轮安全修复审查后由控制端完整 pytest 284 passed 收尾；下一项为 Task 11 文档、整分支审查与交付；不同类型 Agent 冷启动经用户明确豁免
+> 当前状态：0.3.0 WebUI Task 1–10 已批准；Task 11 七份本地文档合同已修正并通过 17/17 audit，但 fresh full pytest/clean wheel smoke 因当前执行环境未取得结果，待控制端复验；正式 Task 11 评审、whole-branch review、PR、hosted CI 与 Pages 部署仍待后续
 
 ## 1. 计划入口
 
@@ -39,20 +39,20 @@
 
 ## 4. WebUI 任务与依赖
 
-| Task | 状态 | 目标 | 主要文件 | 先失败测试 | 依赖 |
+| Task | 状态与提交 | 目标 | 主要文件 | 先失败测试 | 依赖 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 已完成 | Open Design 视觉合同与过程证据；提交 `b3d8532` | docs/design/* | 文件/token/秘密扫描命令 | 已批准设计 |
+| 1 | 已完成：`b3d8532`；bookkeeping `5120698` | Open Design 视觉合同与过程证据 | docs/design/* | 文档合同/token/秘密扫描；无 production TDD RED | 已批准设计 |
 | 冷启动门禁 | 已豁免/未满足 | Claude Code 2.1.92 未登录，未读取规格或产生 diff；用户于 2026-08-07 决定跳过 | SPEC_PROCESS、SPEC、PLAN | 无有效 Agent 反馈 | Task 1 |
-| 2 | 已完成 | Harness 协作式取消；52 项完整 pytest 通过 | models.py、agent.py | test_web_cancellation.py | Task 1 + 豁免记录提交 |
-| 3 | 已完成 | 安全 Web 事件投影；round 3 审查修复后 117 项完整 pytest 通过 | web_events.py | test_web_events.py | Task 1 + 豁免记录提交 |
-| 4 | 已完成 | 五个真实 Mock 场景与确定性 JSON；review round 1 后 127 项完整 pytest 通过 | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
-| 5 | 已完成 | 单活动会话、审批和后台执行；review round 2 后 150 项完整 pytest 通过 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
-| 6 | 已完成 | 真实/Mock 运行时工厂与工作区隔离；review round 1 修复 credentialed-process 测试隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
-| 7 | 已完成 | 回环 HTTP API、进程能力令牌和静态服务；51 项 focused、210 项完整 pytest 通过 | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
-| 8 | 已完成并批准 | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
-| 9 | 已完成并批准（本地配置） | 0.3.0 wheel、Pages 和 GitLab unit-test；两轮复审修复 Node/Chromium/sandbox runtime，控制端完整 pytest 257 passed；远端部署证据待推送后验证 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
-| 10 | 已完成并批准 | API 驱动闭环、URL 内 clear local-path 投影、专用 stdout/stderr scanner 与 worker cleanup join；第三次 scoped re-review 批准，控制端完整 pytest 284 passed | test_web_integration.py、test_web_events.py、web_events.py | 初始 characterization；I2 已接受；I1 三轮 genuine RED/GREEN | Task 8、9 |
-| 11 | 待执行 | 文档、最终评审、PR 和远端证据 | README、docs | 全验证矩阵 | Task 10 |
+| 2 | 已完成：`9a2cc32`、`b62104d` | Harness 协作式取消；52 项完整 pytest 通过 | models.py、agent.py | test_web_cancellation.py | Task 1 + waiver commit `3e862b1` |
+| 3 | 已完成：`cb2176f`、`0569577`、`8aaaa4a`、`faf032e` | 安全 Web 事件投影；round 3 审查修复后 117 项完整 pytest 通过 | web_events.py | test_web_events.py | Task 1 + waiver commit `3e862b1` |
+| 4 | 已完成：`57b2171`、`11fa7b3`；bookkeeping `d2e5fbd` | 五个真实 Mock 场景与确定性 JSON；review round 1 后 127 项完整 pytest 通过 | demo_scenarios.py、scenarios.json | test_web_scenarios.py | Task 2、3 |
+| 5 | 已完成：`8eda620`、`8960424`、`8f6fc72`；bookkeeping `db2f371` | 单活动会话、审批和后台执行；review round 2 后 150 项完整 pytest 通过 | web_sessions.py、web_runtime.py 协议 | test_web_sessions.py | Task 2、3 |
+| 6 | 已完成：`24c77df`、`12e65f9`；bookkeeping `decbc59` | 真实/Mock 运行时工厂与工作区隔离；review round 1 修复 credentialed-process 测试隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
+| 7 | 已完成：`223dda0`、`4ec7d67`、`b9e34cb`、`b13d2ec`；bookkeeping `9fce6fa` | 回环 HTTP API、进程能力令牌和静态服务；最终控制端完整 pytest 241 passed | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
+| 8 | 已完成并批准：`26b8892`、`cc9ce63`、`ebe9588`；bookkeeping `498ad12` | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
+| 9 | 已完成并批准（本地配置）：`36ef1b9`、`4f06134`、`e21687a`；bookkeeping `88f08bc` | 0.3.0 wheel、Pages 和 GitLab unit-test；两轮复审修复 Node/Chromium/sandbox runtime，控制端完整 pytest 257 passed；远端部署证据待推送后验证 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
+| 10 | 已完成并批准：`aa37909`、`0b60bb7`、`5678132`、`e9a7a16`；bookkeeping `09d3777` | API 驱动闭环、URL 内 clear local-path 投影、专用 stdout/stderr scanner 与 worker cleanup join；第三次 scoped re-review 批准，控制端完整 pytest 284 passed | test_web_integration.py、test_web_events.py、web_events.py | 初始 characterization；I2 已接受；I1 三轮 genuine RED/GREEN | Task 8、9 |
+| 11 | 七份文档 contract 17/17；implementation commit 待本轮生成；fresh runtime/wheel 复验待控制端 | README、过程、状态与交付索引；正式评审/PR/远端证据仍待后续 | README、六份 docs | 文档合同审计 + 全验证矩阵；不伪造 TDD RED 或未完成 GREEN | Task 10 |
 
 Task 2 与 Task 3 可在独立 worktree 中并行；其余任务按依赖顺序推进。正式执行前必须调用 superpowers:using-git-worktrees。
 
@@ -237,3 +237,16 @@ main CI after PR #4: PASS
 - 复审新增 Minor：嵌套于 query/fragment 值中的安全 URL 可能被 drive-path 识别器部分误删；该问题只降低浏览器输出保真度，不造成路径泄露，与原 distinctive write-payload assertion Minor 一并 deferred 到 Task 11/整分支审查；
 - 控制端在允许 wheel isolation 与 Chromium 启动的环境重新运行完整 pytest：`284 passed in 84.84s`；确定性机制演示 `PASS`；显式 Python 3.11.7 compileall、canonical catalog regenerate/no-diff、`git diff --check 88f08bc..HEAD`、跟踪 `.superpowers`/wheel/build 产物检查均通过；
 - Task 10 完成并批准。下一项为 Task 11；尚未推送、运行 hosted GitLab/Pages deployment 或声明公网 URL 成功。
+
+## 20. WebUI Task 11 本地文档与交付准备（2026-08-10）
+
+- 从批准基线 `09d3777` 在 `feature/webui` worktree 开始；生产代码、CI、测试和 `docs/REFLECTION.md` 均不修改，范围严格限于 Task 11 指定的七份文档；
+- 文档合同 pre-audit 为 `0 passed, 17 failed`：README 仍报告 0.2.0 且缺少九类 WebUI/交付章节，PLAN 没有逐 Task commit matrix，cold-start exact prompt/空结果字段、Task 1–11 证据索引、WebUI deliverable index 与 Task 11 本地状态均未汇总；该审计是文档合同检查，不伪装为 production TDD RED；
+- README 现区分历史 0.2.0 安装冷启动与 0.3.0 源码/wheel 路径，并同时给出本仓库实际使用的 `.\.venv\bin\...` MSYS2 路径和标准 Windows `.\.venv\Scripts\...` 路径；
+- 预期 Pages URL 固定为 `https://mikasa-79.github.io/safe-coding-agent-harness/`，状态保持 expected/pending；本任务不 push、不创建/合并 PR、不调用 hosted CI/GitLab/Pages，也不访问公网 URL；
+- whole-branch review 输入保留 Task 6 的四类直接回归覆盖缺口、Task 7 的三个 HTTP Minor、Task 8 的 M1/M2/N2/N3、Task 9 wheel shell gate/Browser.close 波动，以及 Task 10 distinctive payload-string assertion 和 nested safe-URL fidelity；Task 9 README 0.2.0 Minor 在本任务修正；
+- 同一 audit 的 after 结果为 `17 passed, 0 failed`；`git diff --check` 通过，changed-file list 精确为七份允许文档，`docs/REFLECTION.md` diff 为空，tracked `.env`/`.venv`/`.safe-harness`/`dist` 均为空；
+- fresh runtime verification 未获得 GREEN：bare `python -m pytest -q` 指向无 pytest 的系统 MSYS2 Python；repo venv full run 在 182 秒超时且输出大量 setup errors，focused 诊断定位共享 `C:\Users\37612\AppData\Local\Temp\pytest-of-37612` 的 `PermissionError`；unique OS-temp focused probe 被中断且无结果。按控制端指令不再重跑 full pytest/Chromium；
+- 本轮没有重建或 smoke wheel。`dist/` 中 2026-08-08 的 pre-existing ignored `safe_coding_agent_harness-0.3.0-py3-none-any.whl`（51,213 bytes，SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`）属于 Task 10 历史产物，不计为 Task 11 fresh evidence；
+- credential scan 的三处匹配都位于 `tests/test_web_events.py`，字符串显式为 `Bearer sk-not-a-real-secret-123456789`，用于证明 `authorization` 字段被排除，分类为 fake fixtures；
+- 正式 Task 11 review、whole-branch review、任何 review fix、branch-finishing 选择和全部远端证据在本地实施提交之后由控制端继续，当前不得勾选为最终交付完成。
