@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-10
 >
-> 当前状态：0.3.0 WebUI Task 1–10 已批准；Task 11 七份本地文档合同已修正并通过 17/17 audit，但 fresh full pytest/clean wheel smoke 因当前执行环境未取得结果，待控制端复验；正式 Task 11 评审、whole-branch review、PR、hosted CI 与 Pages 部署仍待后续
+> 当前状态：0.3.0 WebUI Task 1–10 已批准；Task 11 七份本地文档合同已修正并通过 17/17 audit，binding 本地验证已完成：完整 pytest `284 passed in 92.00s`、确定性机制演示 PASS、显式 Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS，以及 clean wheel smoke PASS；正式 Task 11 评审、whole-branch review、PR、hosted CI 与 Pages 部署仍待后续
 
 ## 1. 计划入口
 
