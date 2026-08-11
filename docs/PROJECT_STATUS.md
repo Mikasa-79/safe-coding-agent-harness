@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
-> 更新日期：2026-08-10
-> 当前阶段：0.3.0 WebUI Task 1–10 已批准；Task 11 七份文档合同已从 0/17 修正为 17/17，fresh full pytest/clean wheel smoke 因当前环境未取得结果并待控制端复验；正式 reviews、PR、hosted CI 与 Pages 部署仍待后续
+> 更新日期：2026-08-11
+> 当前阶段：0.3.0 WebUI Task 1–10 已批准；Task 11 七份文档合同已从 0/17 修正为 17/17，并已完成 binding full pytest/wheel verification；正式 reviews、PR、hosted CI 与 Pages 部署仍待后续
 
 ## 文档维护约定
 
@@ -44,8 +44,8 @@
 | 0.2.0 过程文档 | 已完成 | 旧阶段的 `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 已形成基线；新合规阶段需继续追加或重构 |
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
-| WebUI | 前端、本地交付、集成覆盖与 Task 11 文档准备已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；Task 10 经三轮修复审查批准；Task 11 文档 audit 通过但 runtime/wheel fresh verification 待控制端，不把 remote 配置写成部署成功 |
-| WebUI 实施计划 | Task 1–10 已批准；Task 11 docs ready，verification/review pending | 11 个 Task、120+ 个细步骤；implementation commit 后由控制端补跑 full/wheel，再进行 formal task review 和 whole-branch review |
+| WebUI | 前端、本地交付、集成覆盖与 Task 11 文档准备已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；Task 10 经三轮修复审查批准；Task 11 binding 本地验证完成，不把 remote 配置写成部署成功 |
+| WebUI 实施计划 | Task 1–10 已批准；Task 11 docs/binding verification complete，review pending | 11 个 Task、120+ 个细步骤；`b2dba39` 后已完成 full/wheel 证据，后续为 formal task review 和 whole-branch review |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
 | WebUI Task 3：安全事件投影 | 已完成 | 浏览器只接收白名单化、脱敏、有界且 JSON 可序列化的事件；审批投影不会泄露 write content |
 | WebUI Task 4：确定性演示场景 | 已完成 | 五个真实 Mock/Harness 场景可重复生成 canonical JSON；独立复审批准，完整测试 127 passed |
@@ -54,7 +54,7 @@
 | WebUI Task 8：原生双模式前端 | 已完成并批准 | 人工裁定的双栏与确定焦点保持；LOCAL 取消投递失败由权威 session view 恢复 approval/cancel retry，并由 non-skippable Chrome gate 覆盖 ownership、代次隔离和单调终态；第二轮复审批准，控制端完整测试 251 passed |
 | WebUI Task 9：打包与交付配置 | 已完成并批准（本地配置） | 0.3.0 wheel/Pages 已配置；GitLab `unit-test` 显式安装 Node/Chromium/Chromium sandbox 并以 non-root 执行 non-skippable browser suite；第二轮复审批准，控制端 257 passed；hosted/container/Pages 部署证据仍待推送后验证 |
 | WebUI Task 10：本地端到端闭环 | 已完成并批准 | stdout/stderr 扫描器移除 URL query/fragment 或 wrapper 后的 clear drive/rooted/UNC；既有 ANSI/direct/multiple/CRLF/secret/8000/command/I2 行为保持；第三次 scoped re-review 批准，控制端完整 pytest 284 passed；嵌套 URL 保真度与 payload-string 断言作为 Minor deferred |
-| WebUI Task 11：本地文档与交付准备 | 七份 docs audit 通过；fresh full/wheel 待控制端；待正式评审 | 七份指定文档同步 0.3.0 路径、cold-start 空证据、commit matrix、expected Pages URL 与全部 deferred review 输入；无 remote 动作 |
+| WebUI Task 11：本地文档与交付准备 | 文档/binding verification 完成；待正式评审 | `b2dba39`；7-doc audit `0/17 -> 17/17`，binding pytest `284 passed in 92.00s`，demo/3.11.7 compileall/catalog PASS，clean wheel smoke PASS；无 remote 动作 |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
@@ -577,10 +577,11 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - Claude Code 2.1.92 exact prompt 与实际空证据已逐字段记录：未登录、未读规格、questions/interpretations/diff/commit 均未产生，用户 waiver 只解除阻塞，结论仍是 unsatisfied/waived—not passed；
 - 预期 Pages URL 为 `https://mikasa-79.github.io/safe-coding-agent-harness/`，保持 expected/pending；本任务没有 push、PR、merge、hosted CI、GitLab、Pages deploy 或 URL 访问；
 - after-audit 为 `17 passed, 0 failed`；`git diff --check` 通过，changed-file list 精确为七份允许文档，`docs/REFLECTION.md` diff 为空；tracked `.env`/`.env.local`/`.venv`/`.safe-harness`/`dist` 均为 none；
-- credential scan 三处匹配都在 `tests/test_web_events.py`，显式值为 `Bearer sk-not-a-real-secret-123456789`，用于验证 `authorization` 被浏览器投影丢弃，分类为 fake fixtures；
-- fresh runtime verification 没有 GREEN：bare `python` 是无 pytest 的系统 MSYS2 Python；repo venv full pytest 在 182 秒超时且未给 summary，focused 诊断显示共享 `pytest-of-37612` temp root `PermissionError`；unique OS-temp focused probe 被中断且无结果。按控制端指令不再运行 full pytest/Chromium；
-- clean wheel build/smoke 本轮未执行。现存 ignored wheel 是 2026-08-08 的 Task 10 历史产物：`safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,213 bytes，SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`；不计为 fresh Task 11 evidence；
-- 正式 Task 11 review 与 whole-branch review 仍在 implementation commit 之后；控制端先补跑 fresh full pytest/demo/compileall/catalog/wheel/smoke，再生成 review package。
+- scoped credential scan 现为 3 个 intentional test-fixture matches，均在 `tests/test_web_events.py`；为避免扫描自指，文档不重复 token-shaped fixture literal，未识别真实凭据；
+- Task 11 实施提交为 `b2dba39`。binding controller run：完整 pytest `284 passed in 92.00s`、机制演示 PASS、Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS；
+- 干净 wheel smoke：`safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`；安装版本 0.3.0，Web CLI help exit 0，installed `index.html` asset true，cleanup true。第一个 piped-help 尝试受 broken-pipe 行为影响而不计数，随后的 clean rerun 通过；
+- 2026-08-11 未变更 `b2dba39` 的 supplementary check：完整 pytest `284 passed in 80.18s`，机制演示 PASS；不替代 binding 92.00s run；
+- 正式 Task 11 review 与 whole-branch review 仍在 implementation commit 之后；远端状态不变。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 

@@ -175,3 +175,9 @@ Claude Code 在读取规格前返回 `Not logged in · Please run /login`。因�
 用户先取消登录步骤，随后明确豁免并彻底跳过该门禁。清理前已验证一次性路径和分支状态，之后删除该 worktree/branch。提交 `3e862b1` 将 SPEC/PLAN 从“强制阻塞实现”修订为“waiver 解除阻塞，但过程要求仍未满足且不得报告为通过”；没有任何接口修改来自 Claude 反馈，因为不存在这种反馈。
 
 结论：不同类型 Agent 规格冷启动是 **unsatisfied/waived—not passed**。Task 11、最终 whole-branch review 和交付说明必须保留该缺口。
+
+## 10. Task 11 evidence reconciliation boundary（2026-08-11）
+
+Task 11 的 `b2dba39` 本地文档/交付证据已补齐：binding run 为 `284 passed in 92.00s`、demo PASS、Python 3.11.7 compileall PASS、catalog no-diff PASS，以及 clean 0.3.0 wheel smoke PASS（51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`）。该结果与本文件第 9 节无关，不能把 wheel 或 WebUI 验证误写成 Claude Code 成功冷启动。
+
+因此，尽管 2026-08-11 supplementary controller check 也得到 `284 passed in 80.18s` 和 demo PASS，Claude Code 2.1.92 仍是 **unsatisfied/waived—not passed**；hosted CI、Pages、PR/merge、public URL 和 formal whole-branch review 仍未执行。

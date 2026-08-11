@@ -389,3 +389,9 @@ You are performing a cold-start specification test, not a normal coding assignme
 - 由 Agent 反馈导致的 SPEC/PLAN 接口修订：无。此次 before/after 是对失败尝试和用户 waiver 的过程修订，不是由不存在的 Claude 问题、误解或 diff 推导出的技术修订。
 
 因此，Task 11 继续把该门禁标记为 **unsatisfied/waived—not passed**。
+
+## 15. Task 11 verification-evidence reconciliation（2026-08-11）
+
+Task 11 的七份文档实施提交为 `b2dba39`。控制端的 binding 本地验证在该提交上取得完整 pytest `284 passed in 92.00s`、确定性机制演示 PASS、显式 Python 3.11.7 compileall PASS 和 canonical scenario regenerate/no-diff PASS。干净 0.3.0 wheel smoke 的 wheel 为 51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`；no-index/no-deps 安装后版本为 0.3.0，Web CLI help exit 0，安装 index asset 为 true，cleanup 为 true。piped-help 的第一次尝试受 broken-pipe 行为影响，不计入 PASS；随后 clean rerun 是绑定证据。
+
+2026-08-11 对未改变的 `b2dba39` 补充运行得到 `284 passed in 80.18s` 和 demo PASS；它仅作 supplementary evidence，不替代绑定 92.00s wheel-validation run。该 reconciliation 不改变不同类型 Agent 冷启动的事实：Claude Code 2.1.92 仍是 **unsatisfied/waived—not passed**；正式 Task 11/whole-branch review 和全部远端证据仍 pending。

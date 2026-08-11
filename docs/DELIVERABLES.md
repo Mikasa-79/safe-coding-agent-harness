@@ -1,8 +1,8 @@
 # Safe Coding Agent Harness：交付物索引
 
-> 更新日期：2026-08-10
+> 更新日期：2026-08-11
 >
-> 当前边界：0.3.0 WebUI 本地实现、打包/CI 配置和 Task 11 文档准备；正式 Task 11/whole-branch review、PR、hosted CI 与 Pages 部署待后续
+> 当前边界：0.3.0 WebUI 本地实现、打包/CI 配置和 Task 11 binding 本地验证已完成；正式 Task 11/whole-branch review、PR、hosted CI 与 Pages 部署待后续
 
 本目录集中保存课程要求、项目规格、实施过程、验证证据和最终总结。仓库根目录 `README.md` 是安装与使用入口；本索引区分“本地已验证产物”和“仍待远端/人工完成的交付项”。
 
@@ -23,7 +23,7 @@
 | 文件 | 作用 | 当前状态 |
 | --- | --- | --- |
 | `SPEC.md` | 定义问题、范围、非目标、机制和验收标准 | WebUI 规格已批准；不同类型 Agent 冷启动仍披露为未满足 |
-| `PLAN.md` | 记录阶段、Task 状态、提交链和验证门禁 | Task 1–10 已批准；Task 11 本地文档实现待正式评审 |
+| `PLAN.md` | 记录阶段、Task 状态、提交链和验证门禁 | Task 1–10 已批准；Task 11 文档与 binding 本地验证完成，待正式评审 |
 | `AGENT_LOG.md` | 记录技能/角色、RED/GREEN、review、commit 与人工决定 | 已追加 Task 1–11 可追溯索引 |
 | `SPEC_PROCESS.md` | 说明需求收敛、规格迭代与 waiver before/after | 已记录 exact cold-start prompt 与实际空结果字段 |
 | `PROJECT_STATUS.md` | 提供当前进度、验证、限制和下一步 | 持续更新；远端项保持 pending |
@@ -61,7 +61,7 @@
 | `../.github/workflows/tests.yml` | pytest/demo/wheel 与四项 Web asset gate | 本地配置已审查；本分支 hosted run 未执行 |
 | `../.github/workflows/pages.yml` | pytest/demo/catalog no-diff 后上传 shared assets 并部署 Pages | 本地配置已审查；deployment 未执行 |
 | `../.gitlab-ci.yml` | `unit-test`，显式 Node/Chromium/sandbox，non-root pytest/demo | 本地配置已审查；GitLab hosted job 未执行 |
-| `../dist/safe_coding_agent_harness-0.3.0-py3-none-any.whl` | `dist/` ignored、不跟踪 | 本轮未重建/smoke；现存文件是 2026-08-08 Task 10 产物（51,213 bytes，SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`），不计为 Task 11 fresh evidence |
+| `../dist/safe_coding_agent_harness-0.3.0-py3-none-any.whl` | `dist/` ignored、不跟踪 | Task 11 clean smoke：51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`；installed 0.3.0、Web help exit 0、installed index asset true、cleanup true |
 
 ## 6. 公网地址与远端状态
 
@@ -80,7 +80,7 @@
 - Task 8：真正 module scope、catalog Retry、陈旧 connection-error card、外部终态关闭审批/恢复焦点待分级。
 - Task 9：workflow wheel shell 子串匹配与一次性 Browser.close exit-13 波动待分级；README 版本 Minor 已在 Task 11 修正。
 - Task 10：distinctive repair payload string 直接排除断言与 nested safe-URL 输出保真度待分级。
-- Task 11 runtime/wheel verification：文档 audit 已 `0/17 -> 17/17`，diff/tracking/secret audits 已通过；full pytest 因当前 temp 权限/超时未取得终态，clean wheel build/smoke 未执行，待控制端复验。
+- Task 11 binding local verification：实施提交 `b2dba39` 后完整 pytest `284 passed in 92.00s`、demo/3.11.7 compileall/catalog PASS，clean wheel smoke PASS；2026-08-11 supplementary controller check 为 `284 passed in 80.18s` 与 demo PASS，不替代 binding run。正式 reviews 仍待进行。
 - 正式 Task 11 review、whole-branch review、PR handoff、remote verification 与学生最终 REFLECTION 仍未完成。
 
 ## 8. 课程要求原文
