@@ -28,7 +28,7 @@ _TOOL_STRING_FIELDS = frozenset({"error_type", "stdout", "stderr"})
 _TOOL_OUTPUT_FIELDS = frozenset({"stdout", "stderr"})
 _TOOL_INTEGER_FIELDS = frozenset({"exit_code"})
 _TOOL_BOOLEAN_FIELDS = frozenset({"stdout_truncated", "stderr_truncated", "truncated"})
-_COMMAND_BOUNDARY_CHARS = frozenset("'\"=:(),<;[{|&>")
+_COMMAND_BOUNDARY_CHARS = frozenset("`'\"=:(),<;[{|&>")
 _OUTPUT_PATH_TERMINATORS = frozenset("`'\"<>|;,)]}")
 _URL_LOCAL_PATH_TERMINATORS = frozenset("&#?)]}")
 _ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
@@ -36,7 +36,8 @@ _SAFE_WEB_URL_RE = re.compile(r"https?://[^\s\x1b`'\"<>|]+", re.IGNORECASE)
 
 
 def _safe_text(value: str) -> str:
-    return redact_sensitive_text(value)[:MAX_WEB_TEXT_CHARS]
+    secret_safe = redact_sensitive_text(value)
+    return _redact_output_paths(secret_safe)[:MAX_WEB_TEXT_CHARS]
 
 
 def _is_absolute_path(value: str) -> bool:
@@ -68,8 +69,7 @@ def _safe_command(value: str) -> str:
 
 
 def _safe_output(value: str) -> str:
-    safe_value = _safe_text(value)
-    return _redact_output_paths(safe_value)[:MAX_WEB_TEXT_CHARS]
+    return _safe_text(value)
 
 
 def _redact_output_paths(value: str) -> str:
@@ -130,11 +130,27 @@ def _redact_url_local_paths(value: str) -> str:
 
 def _starts_clear_local_url_path(value: str, index: int) -> bool:
     character = value[index]
-    return character == "\\" or (
+    return (
+        character == "/" and _is_url_component_value_start(value, index)
+    ) or character == "\\" or (
         character.isascii()
         and character.isalpha()
         and value[index + 1:index + 3] in {":/", ":\\"}
     )
+
+
+def _is_url_component_value_start(value: str, index: int) -> bool:
+    query_start = value.find("?")
+    fragment_start = value.find("#")
+    if fragment_start >= 0 and index > fragment_start:
+        component_start = fragment_start + 1
+    elif query_start >= 0 and index > query_start and (
+        fragment_start < 0 or index < fragment_start
+    ):
+        component_start = query_start + 1
+    else:
+        return False
+    return index == component_start or value[index - 1] in "=&;"
 
 
 def _url_local_path_end(value: str, start: int) -> int:
@@ -175,8 +191,18 @@ def _contains_absolute_command_path(value: str) -> bool:
 
 
 def _absolute_path_start(value: str) -> int | None:
-    for index, character in enumerate(value):
-        if not _is_command_boundary(value, index):
+    index = 0
+    after_ansi = False
+    while index < len(value):
+        ansi = _ANSI_CSI_RE.match(value, index)
+        if ansi is not None:
+            index = ansi.end()
+            after_ansi = True
+            continue
+        character = value[index]
+        if not (after_ansi or _is_command_boundary(value, index)):
+            index += 1
+            after_ansi = False
             continue
         if character in {"/", "\\"}:
             return index
@@ -186,6 +212,8 @@ def _absolute_path_start(value: str) -> int | None:
             and value[index + 1:index + 3] in {":/", ":\\"}
         ):
             return index
+        index += 1
+        after_ansi = False
     return None
 
 

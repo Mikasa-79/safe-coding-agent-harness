@@ -2,7 +2,9 @@ import json
 
 import pytest
 
+from safe_harness.action_parser import ActionParseError, parse_action
 from safe_harness.models import Action, ActionKind
+from safe_harness.tools import ToolDispatcher
 from safe_harness.web_events import project_event
 from safe_harness.web_events import project_pending_action
 
@@ -32,6 +34,40 @@ def test_project_event_redacts_bounds_and_drops_raw_content() -> None:
     assert len(projected["data"]["stdout"]) == 8000
     assert "content" not in projected["data"]
     assert "authorization" not in projected["data"]
+
+
+def test_project_event_redacts_real_missing_file_summary_path(tmp_path) -> None:
+    result = ToolDispatcher(tmp_path).execute(
+        Action(ActionKind.READ_FILE, {"path": "missing.txt"})
+    )
+
+    projected = project_event({
+        "event": "tool_result",
+        "action": "read_file",
+        "ok": result.ok,
+        "summary": result.summary,
+        "data": result.data,
+    })
+
+    assert str(tmp_path.resolve()) not in projected["summary"]
+    assert tmp_path.name not in json.dumps(projected)
+    assert projected["summary"].startswith("cannot read missing.txt:")
+    assert "[REDACTED]" in projected["summary"]
+
+
+def test_project_event_redacts_real_action_parse_error_path() -> None:
+    response = json.dumps({
+        "kind": "/home/alice/workspace/private.py",
+        "arguments": {},
+    })
+    with pytest.raises(ActionParseError) as raised:
+        parse_action(response)
+
+    projected = project_event({"event": "parse_error", "reason": str(raised.value)})
+
+    assert "/home/alice/workspace/private.py" not in projected["reason"]
+    assert projected["reason"].startswith("unknown action kind '[REDACTED]'")
+    assert "allowed: list_files" in projected["reason"]
 
 
 def test_project_event_rejects_bool_values_for_integer_fields() -> None:
@@ -253,8 +289,8 @@ def test_project_event_redacts_clear_local_paths_in_or_after_urls(
 
 
 @pytest.mark.parametrize("safe_url", [
-    "https://example.com/home/alice/tool.py?next=/docs/setup#install",
-    "http://example.com/search?q=C:notes&root=/remote/cache#C:chapter",
+    "https://example.com/home/alice/tool.py?next=docs/setup#install",
+    "http://example.com/search?q=C:notes&root=remote/cache#C:chapter",
     "https://example.com/a%20path/?next=%2Fdocs%2Fsetup#install-guide",
 ])
 def test_project_event_preserves_ordinary_remote_url_material(safe_url: str) -> None:
@@ -264,6 +300,25 @@ def test_project_event_preserves_ordinary_remote_url_material(safe_url: str) -> 
     })
 
     assert projected["data"]["stderr"] == safe_url
+
+
+def test_project_event_redacts_posix_paths_in_url_query_and_fragment_only() -> None:
+    output = (
+        "https://example.test/home/alice/report"
+        "?workspace=/home/alice/workspace&view=summary"
+        "#root=/tmp/private&section=details"
+    )
+
+    projected = project_event({
+        "event": "tool_result",
+        "data": {"stdout": output},
+    })
+
+    assert projected["data"]["stdout"] == (
+        "https://example.test/home/alice/report"
+        "?workspace=[REDACTED]&view=summary"
+        "#root=[REDACTED]&section=details"
+    )
 
 
 def test_project_event_redacts_multiple_local_url_values_and_wrapped_paths() -> None:
@@ -285,7 +340,7 @@ def test_project_event_redacts_multiple_local_url_values_and_wrapped_paths() -> 
 
     assert projected["data"]["stderr"] == (
         "token=[REDACTED]\r\n"
-        "remote=https://example.com/releases/tool.whl?mirror=/remote/cache#download\r\n"
+        "remote=https://example.com/releases/tool.whl?mirror=[REDACTED]#download\r\n"
         "locals=https://example.com/?first=[REDACTED]"
         "&second=[REDACTED]#[REDACTED]\r\n"
         "wrapped=https://example.org`[REDACTED]`; relative=tests/test_app.py\r\n"
@@ -451,6 +506,29 @@ def test_project_pending_action_redacts_embedded_absolute_command_paths(command:
         "target": "[REDACTED]",
         "approval_id": "approval-1",
     }
+
+
+@pytest.mark.parametrize("command", [
+    "python `/home/alice/workspace/private.py`",
+    "python \x1b[31m/home/alice/workspace/private.py\x1b[0m",
+])
+def test_command_event_and_pending_target_redact_wrapped_absolute_paths(
+    command: str,
+) -> None:
+    event = project_event({
+        "event": "decision",
+        "action": "run_command",
+        "target": command,
+    })
+    pending = project_pending_action(
+        Action(ActionKind.RUN_COMMAND, {"command": command}),
+        trace_id="trace-1",
+        step=3,
+        approval_id="approval-1",
+    )
+
+    assert event["target"] == "[REDACTED]"
+    assert pending["target"] == "[REDACTED]"
 
 
 @pytest.mark.parametrize("action", [

@@ -55,11 +55,15 @@ class FakeRuntimeFactory:
         real_llm: Any | None = None,
         real_tools: Any | None = None,
         close_error: Exception | None = None,
+        close_entered: threading.Event | None = None,
+        close_release: threading.Event | None = None,
     ) -> None:
         self.workspace = workspace
         self.real_llm = real_llm
         self.real_tools = real_tools
         self.close_error = close_error
+        self.close_entered = close_entered
+        self.close_release = close_release
         self.close_calls: list[str] = []
         self.last_should_cancel: Callable[[], bool] | None = None
 
@@ -118,6 +122,10 @@ class FakeRuntimeFactory:
             should_cancel=should_cancel,
         )
         def close() -> None:
+            if self.close_entered is not None:
+                self.close_entered.set()
+            if self.close_release is not None and not self.close_release.wait(5):
+                raise RuntimeError("test did not release runtime cleanup")
             self.close_calls.append(task)
             if self.close_error is not None:
                 raise self.close_error
@@ -341,6 +349,150 @@ def test_runtime_closes_once_after_terminal_state_but_not_while_awaiting_approva
     assert factory.close_calls == ["finish", "approval"]
 
 
+def test_initial_terminal_status_stays_hidden_until_runtime_cleanup_finishes(
+    tmp_path: Path,
+) -> None:
+    close_entered = threading.Event()
+    close_release = threading.Event()
+    factory = FakeRuntimeFactory(
+        tmp_path,
+        close_entered=close_entered,
+        close_release=close_release,
+    )
+    manager = SessionManager(factory)
+    created = manager.create_scripted("finish")
+    assert close_entered.wait(1)
+
+    try:
+        assert manager.get(created.session_id).status == "running"
+        with pytest.raises(TimeoutError, match="^session is still running$"):
+            manager.wait(created.session_id, timeout_seconds=0.01)
+    finally:
+        close_release.set()
+
+    final = manager.wait(created.session_id, timeout_seconds=2)
+    assert final.status == "completed"
+    assert manager.get(created.session_id).status == "completed"
+    assert factory.close_calls == ["finish"]
+
+
+def test_create_rejects_a_second_session_while_runtime_cleanup_is_blocked(
+    tmp_path: Path,
+) -> None:
+    close_entered = threading.Event()
+    close_release = threading.Event()
+    factory = FakeRuntimeFactory(
+        tmp_path,
+        close_entered=close_entered,
+        close_release=close_release,
+    )
+    manager = SessionManager(factory)
+    first = manager.create_scripted("first")
+    assert close_entered.wait(1)
+    second = None
+
+    try:
+        with pytest.raises(SessionConflict, match="^another session is active$"):
+            second = manager.create_scripted("second")
+    finally:
+        close_release.set()
+        manager.wait(first.session_id, timeout_seconds=2)
+        if second is not None:
+            manager.wait(second.session_id, timeout_seconds=2)
+
+
+def test_continuation_terminal_status_stays_hidden_until_cleanup_finishes(
+    tmp_path: Path,
+) -> None:
+    close_entered = threading.Event()
+    close_release = threading.Event()
+    factory = FakeRuntimeFactory(
+        tmp_path,
+        close_entered=close_entered,
+        close_release=close_release,
+    )
+    manager = SessionManager(factory)
+    created = manager.create_scripted("approval")
+    pending = manager.wait(created.session_id, timeout_seconds=2)
+    assert pending.pending_approval is not None
+
+    manager.resolve_approval(
+        created.session_id,
+        pending.pending_approval["approval_id"],
+        approved=True,
+    )
+    assert close_entered.wait(1)
+
+    try:
+        assert manager.get(created.session_id).status == "running"
+        with pytest.raises(SessionConflict, match="^another session is active$"):
+            manager.create_scripted("second")
+        with pytest.raises(TimeoutError, match="^session is still running$"):
+            manager.wait(created.session_id, timeout_seconds=0.01)
+    finally:
+        close_release.set()
+
+    assert manager.wait(created.session_id, timeout_seconds=2).status == "completed"
+    assert factory.close_calls == ["approval"]
+
+
+@pytest.mark.parametrize(("terminal_operation", "terminal_status"), [
+    ("deny", "denied"),
+    ("cancel", "cancelled"),
+])
+def test_synchronous_terminal_paths_publish_only_after_cleanup(
+    tmp_path: Path,
+    terminal_operation: str,
+    terminal_status: str,
+) -> None:
+    close_entered = threading.Event()
+    close_release = threading.Event()
+    factory = FakeRuntimeFactory(
+        tmp_path,
+        close_entered=close_entered,
+        close_release=close_release,
+    )
+    manager = SessionManager(factory)
+    created = manager.create_scripted("approval")
+    pending = manager.wait(created.session_id, timeout_seconds=2)
+    assert pending.pending_approval is not None
+    returned = []
+    errors = []
+
+    def finish_synchronously() -> None:
+        try:
+            if terminal_operation == "deny":
+                returned.append(manager.resolve_approval(
+                    created.session_id,
+                    pending.pending_approval["approval_id"],
+                    approved=False,
+                ))
+            else:
+                returned.append(manager.cancel(created.session_id))
+        except Exception as exc:
+            errors.append(exc)
+
+    finisher = threading.Thread(target=finish_synchronously)
+    finisher.start()
+    assert close_entered.wait(1)
+
+    try:
+        assert manager.get(created.session_id).status == "running"
+        with pytest.raises(SessionConflict, match="^another session is active$"):
+            manager.create_scripted("second")
+        with pytest.raises(TimeoutError, match="^session is still running$"):
+            manager.wait(created.session_id, timeout_seconds=0.01)
+    finally:
+        close_release.set()
+        finisher.join(2)
+
+    assert not finisher.is_alive()
+    assert errors == []
+    assert returned[0].status == terminal_status
+    assert manager.get(created.session_id).status == terminal_status
+    assert factory.close_calls == ["approval"]
+
+
 def test_cursor_events_do_not_expose_mutable_internal_data(factory: FakeRuntimeFactory) -> None:
     manager = SessionManager(factory)
     created = manager.create_scripted("approval")
@@ -538,6 +690,42 @@ def test_close_failure_returns_the_final_failed_session_view(
     assert error["event"] == "error"
     assert error["data"]["error_type"] == "OSError"
     assert secret not in json.dumps(error)
+
+
+def test_close_failure_is_the_first_and_only_visible_terminal_status(
+    tmp_path: Path,
+) -> None:
+    close_entered = threading.Event()
+    close_release = threading.Event()
+    secret = "private close detail"
+    factory = FakeRuntimeFactory(
+        tmp_path,
+        close_error=OSError(secret),
+        close_entered=close_entered,
+        close_release=close_release,
+    )
+    manager = SessionManager(factory)
+    created = manager.create_scripted("finish")
+    assert close_entered.wait(1)
+
+    try:
+        assert manager.get(created.session_id).status == "running"
+    finally:
+        close_release.set()
+
+    first_terminal = manager.wait(created.session_id, timeout_seconds=2)
+    later_view = manager.get(created.session_id)
+    errors = [
+        event for event in manager.events(created.session_id, after_sequence=0)
+        if event["event"] == "error"
+    ]
+
+    assert first_terminal.status == "failed"
+    assert later_view.status == "failed"
+    assert len(errors) == 1
+    assert errors[0]["data"] == {"error_type": "OSError"}
+    assert secret not in json.dumps(errors)
+    assert factory.close_calls == ["finish"]
 
 
 def test_wait_during_continuation_start_never_joins_an_unstarted_worker(

@@ -55,6 +55,9 @@ class _SessionRecord:
     cancel_event: threading.Event | None = None
     closed: bool = False
     approval_in_progress: bool = False
+    lifecycle: str = "active"
+    pending_terminal_status: str | None = None
+    finalization_done: threading.Event = field(default_factory=threading.Event)
 
 
 class SessionManager:
@@ -88,10 +91,7 @@ class SessionManager:
 
         try:
             with self._lock:
-                if any(
-                    current.status in {"running", "awaiting_approval"}
-                    for current in self._sessions.values()
-                ):
+                if any(current.lifecycle != "terminal" for current in self._sessions.values()):
                     raise SessionConflict("another session is active")
                 self._evict_oldest_terminal()
                 runtime = build_runtime(observer, cancel_event.is_set)
@@ -155,6 +155,16 @@ class SessionManager:
             worker.join(max(0.0, deadline - time.monotonic()))
             if worker.is_alive():
                 raise TimeoutError("session is still running")
+        with self._lock:
+            record = self._record_for(session_id)
+            finalization_done = (
+                record.finalization_done if record.lifecycle == "finalizing" else None
+            )
+        if (
+            finalization_done is not None
+            and not finalization_done.wait(max(0.0, deadline - time.monotonic()))
+        ):
+            raise TimeoutError("session is still running")
         return self.get(session_id)
 
     def resolve_approval(self, session_id: str, approval_id: str, approved: bool) -> SessionView:
@@ -260,11 +270,13 @@ class SessionManager:
         self._close_if_terminal(record)
 
     def _apply_state_locked(self, record: _SessionRecord, state: RunState) -> None:
+        if record.lifecycle == "terminal":
+            return
         record.state = state
         record.trace_id = state.trace_id
-        record.status = state.status.value
         record.step = state.step
         if state.status == RunStatus.AWAITING_APPROVAL and state.pending_action is not None:
+            record.status = state.status.value
             pending = project_pending_action(
                 state.pending_action,
                 trace_id=state.trace_id,
@@ -272,6 +284,10 @@ class SessionManager:
                 approval_id=secrets.token_urlsafe(18),
             )
             record.pending_approval = self._append_projected_locked(record, pending)
+        elif state.status == RunStatus.RUNNING:
+            record.status = state.status.value
+        else:
+            self._begin_finalization_locked(record, state.status.value)
         record.updated_at = _timestamp()
 
     def _fail_record(self, record: _SessionRecord, exc: Exception) -> None:
@@ -282,15 +298,17 @@ class SessionManager:
             "data": {"error_type": type(exc).__name__},
         })
         with self._lock:
-            record.status = RunStatus.FAILED.value
+            if record.lifecycle == "terminal":
+                return
             record.pending_approval = None
             record.approval_in_progress = False
             self._append_projected_locked(record, safe_error)
+            self._begin_finalization_locked(record, RunStatus.FAILED.value)
             record.updated_at = _timestamp()
 
     def _close_if_terminal(self, record: _SessionRecord) -> None:
         with self._lock:
-            if record.status in {RunStatus.RUNNING.value, RunStatus.AWAITING_APPROVAL.value}:
+            if record.lifecycle != "finalizing":
                 return
             if record.closed:
                 return
@@ -299,6 +317,30 @@ class SessionManager:
             record.runtime.close()
         except Exception as exc:
             self._fail_record(record, exc)
+        with self._lock:
+            terminal_status = record.pending_terminal_status
+            if terminal_status is None:
+                terminal_status = RunStatus.FAILED.value
+            record.status = terminal_status
+            record.pending_terminal_status = None
+            record.lifecycle = "terminal"
+            record.updated_at = _timestamp()
+            record.finalization_done.set()
+
+    @staticmethod
+    def _begin_finalization_locked(record: _SessionRecord, terminal_status: str) -> None:
+        if record.lifecycle == "terminal":
+            return
+        if record.lifecycle == "finalizing":
+            if terminal_status == RunStatus.FAILED.value:
+                record.pending_terminal_status = terminal_status
+            return
+        record.lifecycle = "finalizing"
+        record.pending_terminal_status = terminal_status
+        record.status = RunStatus.RUNNING.value
+        record.pending_approval = None
+        record.approval_in_progress = False
+        record.finalization_done.clear()
 
     def _record_event(self, session_id: str, event: dict[str, Any]) -> None:
         projected = project_event(event)
@@ -331,7 +373,7 @@ class SessionManager:
         terminal_ids = [
             session_id
             for session_id, record in self._sessions.items()
-            if record.status not in {"running", "awaiting_approval"}
+            if record.lifecycle == "terminal"
         ]
         while len(terminal_ids) >= 20:
             oldest_id = terminal_ids.pop(0)

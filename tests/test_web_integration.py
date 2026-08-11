@@ -7,6 +7,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 import safe_harness
+import pytest
 
 from safe_harness.agent import AgentHarness
 from safe_harness.governance import Guardrail
@@ -15,7 +16,7 @@ from safe_harness.models import Action, ActionKind, ToolResult
 from safe_harness.tools import ToolDispatcher
 from safe_harness.web_api import WebApplication, WebRequest
 from safe_harness.web_runtime import LocalRuntimeFactory, RuntimeHandle
-from safe_harness.web_sessions import SessionManager, SessionView
+from safe_harness.web_sessions import SessionManager
 
 
 _HOST = "127.0.0.1:8765"
@@ -61,12 +62,14 @@ class _FakeRuntimeFactory:
         tools: Any,
         close_entered: threading.Event | None = None,
         close_release: threading.Event | None = None,
+        close_error: Exception | None = None,
     ) -> None:
         self.workspace = workspace
         self.llm = llm
         self.tools = tools
         self.close_entered = close_entered
         self.close_release = close_release
+        self.close_error = close_error
         self.close_calls = 0
 
     def safe_config(self) -> dict[str, Any]:
@@ -116,20 +119,10 @@ class _FakeRuntimeFactory:
             if self.close_release is not None and not self.close_release.wait(5):
                 raise RuntimeError("integration test did not release runtime cleanup")
             self.close_calls += 1
+            if self.close_error is not None:
+                raise self.close_error
 
         return RuntimeHandle(task, harness, self.workspace.name, close)
-
-
-class _CleanupObservedSessionManager(SessionManager):
-    def __init__(self, factory: _FakeRuntimeFactory, close_release: threading.Event) -> None:
-        super().__init__(factory)
-        self.close_release = close_release
-        self.wait_called = threading.Event()
-
-    def wait(self, session_id: str, timeout_seconds: float) -> SessionView:
-        self.wait_called.set()
-        self.close_release.set()
-        return super().wait(session_id, timeout_seconds)
 
 
 def _application(tmp_path: Path) -> tuple[WebApplication, SessionManager]:
@@ -344,6 +337,48 @@ def test_scripted_repair_runs_through_authenticated_api(tmp_path: Path) -> None:
     assert '"content"' not in serialized_events
 
 
+def test_real_missing_file_path_is_absent_from_events_and_audit_payload(
+    tmp_path: Path,
+) -> None:
+    factory = _FakeRuntimeFactory(
+        tmp_path,
+        ScriptedMockLLM([
+            Action(ActionKind.READ_FILE, {"path": "missing.txt"}),
+            Action(ActionKind.FINISH),
+        ]),
+        ToolDispatcher(tmp_path),
+    )
+    app, manager = _fake_application(factory)
+    token = _injected_token(app)
+    status, created = _json_request(
+        app,
+        "POST",
+        "/api/v1/sessions",
+        token,
+        {"mode": "real", "task": "read a missing file", "max_steps": 3},
+    )
+    assert status == 201
+
+    final, events = _poll_terminal(app, manager, created["session_id"], token)
+    audit_status, audit = _json_request(
+        app,
+        "GET",
+        f"/api/v1/sessions/{created['session_id']}/audit",
+        token,
+    )
+    serialized = json.dumps({"events": events, "audit": audit}, sort_keys=True)
+    escaped_workspace = json.dumps(str(tmp_path.resolve()))[1:-1]
+    escaped_temp_root = json.dumps(str(tmp_path.parent.resolve()))[1:-1]
+
+    assert final["status"] == "completed"
+    assert audit_status == 200
+    assert escaped_workspace not in serialized
+    assert escaped_temp_root not in serialized
+    assert tmp_path.name not in serialized
+    assert tmp_path.parent.name not in serialized
+    assert "[REDACTED]" in serialized
+
+
 def test_human_approval_executes_once_only_after_authenticated_approval(
     tmp_path: Path,
 ) -> None:
@@ -515,22 +550,19 @@ def test_throwing_llm_becomes_a_bounded_safe_api_error(tmp_path: Path) -> None:
     assert not _session_worker_is_alive(created["session_id"])
 
 
-def test_terminal_polling_waits_for_worker_cleanup(tmp_path: Path) -> None:
+def test_api_hides_terminal_and_rejects_create_while_cleanup_is_blocked(
+    tmp_path: Path,
+) -> None:
     close_entered = threading.Event()
     close_release = threading.Event()
     factory = _FakeRuntimeFactory(
         tmp_path,
-        _ThrowingLLM("controlled cleanup failure"),
+        ScriptedMockLLM([Action(ActionKind.FINISH)]),
         ToolDispatcher(tmp_path),
         close_entered,
         close_release,
     )
-    manager = _CleanupObservedSessionManager(factory, close_release)
-    app = WebApplication(
-        manager,
-        factory,
-        Path(safe_harness.__file__).with_name("web_assets"),
-    )
+    app, manager = _fake_application(factory)
     token = _injected_token(app)
     status, created = _json_request(
         app,
@@ -543,16 +575,93 @@ def test_terminal_polling_waits_for_worker_cleanup(tmp_path: Path) -> None:
     assert close_entered.wait(2), "runtime cleanup did not reach the controlled barrier"
 
     try:
-        final, _events = _poll_terminal(
-            app,
-            manager,
-            created["session_id"],
-            token,
+        visible_status, visible = _json_request(
+            app, "GET", f"/api/v1/sessions/{created['session_id']}", token,
         )
+        second_status, second = _json_request(
+            app,
+            "POST",
+            "/api/v1/sessions",
+            token,
+            {"mode": "scripted", "scenario_id": "second"},
+        )
+        with pytest.raises(TimeoutError, match="^session is still running$"):
+            manager.wait(created["session_id"], timeout_seconds=0.01)
 
-        assert final["status"] == "failed"
-        assert manager.wait_called.is_set()
-        assert factory.close_calls == 1
+        assert visible_status == 200
+        assert visible["status"] == "running"
+        assert second_status == 409
+        assert second == {
+            "error": {"code": "conflict", "message": "session state conflict"}
+        }
     finally:
         close_release.set()
-        manager.wait(created["session_id"], timeout_seconds=2)
+
+    final, _events = _poll_terminal(
+        app,
+        manager,
+        created["session_id"],
+        token,
+    )
+    repeated_status, repeated = _json_request(
+        app, "GET", f"/api/v1/sessions/{created['session_id']}", token,
+    )
+
+    assert final["status"] == "completed"
+    assert repeated_status == 200
+    assert repeated["status"] == "completed"
+    assert factory.close_calls == 1
+    assert not _session_worker_is_alive(created["session_id"])
+
+
+def test_api_close_failure_is_the_first_visible_terminal_result(tmp_path: Path) -> None:
+    close_entered = threading.Event()
+    close_release = threading.Event()
+    factory = _FakeRuntimeFactory(
+        tmp_path,
+        ScriptedMockLLM([Action(ActionKind.FINISH)]),
+        ToolDispatcher(tmp_path),
+        close_entered,
+        close_release,
+        OSError("private cleanup detail"),
+    )
+    app, manager = _fake_application(factory)
+    token = _injected_token(app)
+    status, created = _json_request(
+        app,
+        "POST",
+        "/api/v1/sessions",
+        token,
+        {"mode": "scripted", "scenario_id": "cleanup-failure"},
+    )
+    assert status == 201
+    assert close_entered.wait(2), "runtime cleanup did not reach the controlled barrier"
+
+    try:
+        visible_status, visible = _json_request(
+            app, "GET", f"/api/v1/sessions/{created['session_id']}", token,
+        )
+        assert visible_status == 200
+        assert visible["status"] == "running"
+    finally:
+        close_release.set()
+
+    first_terminal, events = _poll_terminal(
+        app,
+        manager,
+        created["session_id"],
+        token,
+    )
+    repeated_status, repeated = _json_request(
+        app, "GET", f"/api/v1/sessions/{created['session_id']}", token,
+    )
+    errors = [event for event in events if event["event"] == "error"]
+
+    assert first_terminal["status"] == "failed"
+    assert repeated_status == 200
+    assert repeated["status"] == "failed"
+    assert len(errors) == 1
+    assert errors[0]["data"] == {"error_type": "OSError"}
+    assert "private cleanup detail" not in json.dumps(events)
+    assert factory.close_calls == 1
+    assert not _session_worker_is_alive(created["session_id"])
