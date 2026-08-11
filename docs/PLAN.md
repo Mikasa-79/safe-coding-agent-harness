@@ -52,7 +52,7 @@
 | 8 | 已完成并批准：`26b8892`、`cc9ce63`、`ebe9588`；bookkeeping `498ad12` | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
 | 9 | 已完成并批准（本地配置）：`36ef1b9`、`4f06134`、`e21687a`；bookkeeping `88f08bc` | 0.3.0 wheel、Pages 和 GitLab unit-test；两轮复审修复 Node/Chromium/sandbox runtime，控制端完整 pytest 257 passed；远端部署证据待推送后验证 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
 | 10 | 已完成并批准：`aa37909`、`0b60bb7`、`5678132`、`e9a7a16`；bookkeeping `09d3777` | API 驱动闭环、URL 内 clear local-path 投影、专用 stdout/stderr scanner 与 worker cleanup join；第三次 scoped re-review 批准，控制端完整 pytest 284 passed | test_web_integration.py、test_web_events.py、web_events.py | 初始 characterization；I2 已接受；I1 三轮 genuine RED/GREEN | Task 8、9 |
-| 11 | 七份文档 contract 17/17；implementation commit 待本轮生成；fresh runtime/wheel 复验待控制端 | README、过程、状态与交付索引；正式评审/PR/远端证据仍待后续 | README、六份 docs | 文档合同审计 + 全验证矩阵；不伪造 TDD RED 或未完成 GREEN | Task 10 |
+| 11 | 本地文档/验证完成：`b2dba39`；evidence reconciliation `4479f8f`、`d7b0b9c` | 7-doc contract `17/17`；binding pytest `284 passed in 92.00s`，demo/Python 3.11.7 compileall/catalog PASS，clean wheel smoke PASS；正式 Task 11 review、whole-branch/PR/远端证据仍待后续 | README、六份 docs | 文档合同审计 + binding 全验证矩阵；不伪造 TDD RED 或未完成 GREEN | Task 10 |
 
 Task 2 与 Task 3 可在独立 worktree 中并行；其余任务按依赖顺序推进。正式执行前必须调用 superpowers:using-git-worktrees。
 
