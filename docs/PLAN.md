@@ -1,8 +1,8 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
-> 最近更新：2026-08-10
+> 最近更新：2026-08-11
 >
-> 当前状态：0.3.0 WebUI Task 1–10 已批准；Task 11 七份本地文档合同已修正并通过 17/17 audit，binding 本地验证已完成：完整 pytest `284 passed in 92.00s`、确定性机制演示 PASS、显式 Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS，以及 clean wheel smoke PASS；正式 Task 11 评审、whole-branch review、PR、hosted CI 与 Pages 部署仍待后续
+> 当前状态：0.3.0 WebUI Task 1–11 已在本地完成并批准；Task 11 七份本地文档合同通过 17/17 audit，binding 本地验证完成且 scoped re-review APPROVED。whole-branch review、branch finishing、PR、hosted CI、Pages 部署与公网 URL 仍待后续
 
 ## 1. 计划入口
 
@@ -52,7 +52,7 @@
 | 8 | 已完成并批准：`26b8892`、`cc9ce63`、`ebe9588`；bookkeeping `498ad12` | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
 | 9 | 已完成并批准（本地配置）：`36ef1b9`、`4f06134`、`e21687a`；bookkeeping `88f08bc` | 0.3.0 wheel、Pages 和 GitLab unit-test；两轮复审修复 Node/Chromium/sandbox runtime，控制端完整 pytest 257 passed；远端部署证据待推送后验证 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
 | 10 | 已完成并批准：`aa37909`、`0b60bb7`、`5678132`、`e9a7a16`；bookkeeping `09d3777` | API 驱动闭环、URL 内 clear local-path 投影、专用 stdout/stderr scanner 与 worker cleanup join；第三次 scoped re-review 批准，控制端完整 pytest 284 passed | test_web_integration.py、test_web_events.py、web_events.py | 初始 characterization；I2 已接受；I1 三轮 genuine RED/GREEN | Task 8、9 |
-| 11 | 本地文档/验证完成：`b2dba39`；evidence reconciliation `4479f8f`、`d7b0b9c` | 7-doc contract `17/17`；binding pytest `284 passed in 92.00s`，demo/Python 3.11.7 compileall/catalog PASS，clean wheel smoke PASS；正式 Task 11 review、whole-branch/PR/远端证据仍待后续 | README、六份 docs | 文档合同审计 + binding 全验证矩阵；不伪造 TDD RED 或未完成 GREEN | Task 10 |
+| 11 | 已完成并批准（local scoped review）：`b2dba39`；fixes `4479f8f`、`d7b0b9c`、`a3b3aa5` | 7-doc contract `17/17`；binding pytest `284 passed in 92.00s`，demo/Python 3.11.7 compileall/catalog PASS，clean wheel smoke PASS；scoped re-review 3 Important 全部 ADDRESSED、无新 Critical/Important；whole-branch/PR/远端证据仍待后续 | README、六份 docs | 文档合同审计 + binding 全验证矩阵；不伪造 TDD RED 或未完成 GREEN | Task 10 |
 
 Task 2 与 Task 3 可在独立 worktree 中并行；其余任务按依赖顺序推进。正式执行前必须调用 superpowers:using-git-worktrees。
 
@@ -249,4 +249,6 @@ main CI after PR #4: PASS
 - 文档实施提交为 `b2dba39`（`docs: document WebUI delivery evidence`）。控制端 binding 验证：完整 pytest `284 passed in 92.00s`、确定性机制演示 PASS、显式 Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS；该 92.00s 结果是本 Task 的绑定 full-suite 证据。
 - 干净 wheel smoke 通过：`safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`；no-index/no-deps 安装后版本为 0.3.0，`safe-harness-web --help` exit 0，安装后的 `index.html` asset 为 true，受控临时目录 cleanup 为 true。最初的 piped-help 尝试因 broken-pipe 行为不计入结果，随后未管道的 clean rerun 为通过证据。
 - 2026-08-11 在未变更的 `b2dba39` 上补充复验：完整 pytest `284 passed in 80.18s`，机制演示 PASS；这是 supplementary evidence，不替代 92.00s binding wheel-validation run。
-- Task 11 brief 的 scoped credential command 现如实得到 3 个 intentional test-fixture matches（均在 `tests/test_web_events.py`）；本文档不重复其 token-shaped fixture literal，且未发现真实凭据。Claude Code 2.1.92 cold start 仍是 unsatisfied/waived—not passed。正式 Task 11 review、whole-branch review、任何 review fix、branch-finishing 选择和全部远端证据仍待后续，当前不得勾选为最终交付完成。
+- Task 11 brief 的 scoped credential command 现如实得到 3 个 intentional test-fixture matches（均在 `tests/test_web_events.py`）；本文档不重复其 token-shaped fixture literal，且未发现真实凭据。Claude Code 2.1.92 cold start 仍是 unsatisfied/waived—not passed。此处记录的 implementation 时点，scoped re-review、whole-branch review、branch-finishing 选择和全部远端证据均尚待后续；随后的 scoped re-review approval 见下一条。
+- Task 11 fix commits 为 `4479f8f`、`d7b0b9c`、`a3b3aa5`。scoped re-review 判定三个 Important（binding evidence、AGENT_LOG traceability、credential scan）均 ADDRESSED、无新 Critical/Important，故 Task 11 在本地范围内完成并批准。
+- 复审技术边界：未改变的历史 plan 示例含 bare token-shaped fake literal，但它们不匹配 Task 11 brief 的精确 credential regex，且在七份文档 fix-diff 之外；因此不构成本轮 finding。精确 regex 实际返回 3 个 `tests/test_web_events.py` intentional test fixtures。whole-branch review、branch finishing、PR/merge、hosted CI/GitLab/Pages/public URL 和学生最终 `REFLECTION.md` 仍 pending。

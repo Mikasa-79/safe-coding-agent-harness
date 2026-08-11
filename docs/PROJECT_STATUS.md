@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-11
-> 当前阶段：0.3.0 WebUI Task 1–10 已批准；Task 11 七份文档合同已从 0/17 修正为 17/17，并已完成 binding full pytest/wheel verification；正式 reviews、PR、hosted CI 与 Pages 部署仍待后续
+> 当前阶段：0.3.0 WebUI Task 1–11 已在本地完成并批准；Task 11 scoped re-review APPROVED。whole-branch review、branch finishing、PR、hosted CI、Pages 部署与公网 URL 仍待后续
 
 ## 文档维护约定
 
@@ -44,8 +44,8 @@
 | 0.2.0 过程文档 | 已完成 | 旧阶段的 `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 已形成基线；新合规阶段需继续追加或重构 |
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
 | Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
-| WebUI | 前端、本地交付、集成覆盖与 Task 11 文档准备已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；Task 10 经三轮修复审查批准；Task 11 binding 本地验证完成，不把 remote 配置写成部署成功 |
-| WebUI 实施计划 | Task 1–10 已批准；Task 11 docs/binding verification complete，review pending | 11 个 Task、120+ 个细步骤；`b2dba39` 后已完成 full/wheel 证据，后续为 formal task review 和 whole-branch review |
+| WebUI | 前端、本地交付、集成覆盖与 Task 11 文档准备已实现 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；Task 10 经三轮修复审查批准；Task 11 scoped re-review 已批准，不把 remote 配置写成部署成功 |
+| WebUI 实施计划 | Task 1–11 local scoped work 已批准；whole-branch review pending | 11 个 Task、120+ 个细步骤；`b2dba39` 与三个 docs fix 后 binding evidence/re-review 均完成，后续为 whole-branch review 和 branch finishing |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
 | WebUI Task 3：安全事件投影 | 已完成 | 浏览器只接收白名单化、脱敏、有界且 JSON 可序列化的事件；审批投影不会泄露 write content |
 | WebUI Task 4：确定性演示场景 | 已完成 | 五个真实 Mock/Harness 场景可重复生成 canonical JSON；独立复审批准，完整测试 127 passed |
@@ -54,7 +54,7 @@
 | WebUI Task 8：原生双模式前端 | 已完成并批准 | 人工裁定的双栏与确定焦点保持；LOCAL 取消投递失败由权威 session view 恢复 approval/cancel retry，并由 non-skippable Chrome gate 覆盖 ownership、代次隔离和单调终态；第二轮复审批准，控制端完整测试 251 passed |
 | WebUI Task 9：打包与交付配置 | 已完成并批准（本地配置） | 0.3.0 wheel/Pages 已配置；GitLab `unit-test` 显式安装 Node/Chromium/Chromium sandbox 并以 non-root 执行 non-skippable browser suite；第二轮复审批准，控制端 257 passed；hosted/container/Pages 部署证据仍待推送后验证 |
 | WebUI Task 10：本地端到端闭环 | 已完成并批准 | stdout/stderr 扫描器移除 URL query/fragment 或 wrapper 后的 clear drive/rooted/UNC；既有 ANSI/direct/multiple/CRLF/secret/8000/command/I2 行为保持；第三次 scoped re-review 批准，控制端完整 pytest 284 passed；嵌套 URL 保真度与 payload-string 断言作为 Minor deferred |
-| WebUI Task 11：本地文档与交付准备 | 文档/binding verification 完成；待正式评审 | `b2dba39`；7-doc audit `0/17 -> 17/17`，binding pytest `284 passed in 92.00s`，demo/3.11.7 compileall/catalog PASS，clean wheel smoke PASS；无 remote 动作 |
+| WebUI Task 11：本地文档与交付准备 | 已完成并批准（local scoped review） | `b2dba39`；fixes `4479f8f`、`d7b0b9c`、`a3b3aa5`；7-doc audit `0/17 -> 17/17`，binding pytest `284 passed in 92.00s`，demo/3.11.7 compileall/catalog PASS，clean wheel smoke PASS；whole-branch/remote pending |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
@@ -307,7 +307,7 @@ finish -> completed
 - [x] 用户选择 Subagent-Driven 执行模式；已开始建立 `.worktrees/` 隔离工作区并启用任务级双阶段评审。
 - [x] 安装并真实使用 Open Design，保存 DESIGN.md、原型、提示、迭代、人工修改与 1280/768/390 响应式证据，并于 2026-08-06 获用户明确批准。
 - [ ] 使用不同类型陌生 Agent，仅凭 SPEC + PLAN 冷启动 1–2 个任务并据此修订。（2026-08-07 用户明确豁免；保持未勾选，不作为完成证据。）
-- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–10 已批准；Task 11 本地 implementation/verification 后仍待正式 task review 与 whole-branch review。）
+- [ ] 使用独立 worktree、bounded subagent、TDD 和两阶段评审实现 WebUI。（Task 1–11 local scoped work 已批准；whole-branch review 与 branch finishing 仍待完成。）
 - [ ] 发布 GitHub Pages，提供无需 Key 的公开 DEMO URL。
 
 ### P0：课程通用强制缺口
@@ -364,7 +364,7 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 审计文件不包含凭据、文件正文或原始工具 data
 ```
 
-历史证据与当前分支的 Task 1–10 批准记录证明 Harness/WebUI 本地实现和交付配置已形成 0.3.0 基线；Task 11 只完成本地文档与 fresh verification 后仍需正式 task review 和 whole-branch review。项目不能描述为“已部署”或“最终全部合规”：操作系统安全凭据、正式包索引分发、hosted GitLab/GitHub CI、Pages 公网 URL、不同类型 Agent 冷启动和学生本人最终反思仍缺少完成证据。
+历史证据与当前分支的 Task 1–11 local scoped approvals 证明 Harness/WebUI 本地实现和交付配置已形成 0.3.0 基线；Task 11 scoped re-review 已批准，仍需 whole-branch review 和 branch finishing。项目不能描述为“已部署”或“最终全部合规”：操作系统安全凭据、正式包索引分发、hosted GitLab/GitHub CI、Pages 公网 URL、不同类型 Agent 冷启动和学生本人最终反思仍缺少完成证据。
 
 ## 9. WebUI Task 2 验证（2026-08-07）
 
@@ -581,7 +581,7 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - Task 11 实施提交为 `b2dba39`。binding controller run：完整 pytest `284 passed in 92.00s`、机制演示 PASS、Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS；
 - 干净 wheel smoke：`safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`；安装版本 0.3.0，Web CLI help exit 0，installed `index.html` asset true，cleanup true。第一个 piped-help 尝试受 broken-pipe 行为影响而不计数，随后的 clean rerun 通过；
 - 2026-08-11 未变更 `b2dba39` 的 supplementary check：完整 pytest `284 passed in 80.18s`，机制演示 PASS；不替代 binding 92.00s run；
-- 正式 Task 11 review 与 whole-branch review 仍在 implementation commit 之后；远端状态不变。
+- Task 11 scoped re-review 已 APPROVED：三个 Important 全部 ADDRESSED、无新 Critical/Important；`4479f8f`、`d7b0b9c`、`a3b3aa5` 完成 evidence reconciliation。未改历史 plan 示例的 bare token-shaped fake literal 不匹配 Task 11 exact credential regex、且位于七份文档 fix-diff 外；精确 regex 返回 3 个 intentional test fixtures。whole-branch review、branch finishing、PR/merge、hosted CI/GitLab/Pages/public URL 与学生最终 REFLECTION 仍 pending。
 
 本地基线证据与剩余生产级边界见 `HARDENING_SUMMARY.md`，现有交付文件索引见 `DELIVERABLES.md`；这些文档后续还需随新阶段同步更新。
 
