@@ -4,7 +4,7 @@
 >
 > 更新日期：2026-08-05
 >
-> 当前基线：Harness 0.2.0 已验证；双模式 WebUI 已批准、尚未实现
+> 历史基线：Harness 0.2.0 已验证；双模式 WebUI 当时已批准、尚未实现。当前实施与交付状态见文末“2026-08-11 实施后状态修订”。
 >
 > 完整要求来源：课程通用要求 + A 路线 Coding Agent Harness 要求
 
@@ -407,3 +407,11 @@ GitHub Actions 继续负责 push/PR 的 pytest、机制演示和 wheel 构建；
 本规格批准后进入 writing-plans；在计划通过陌生类型 Agent 冷启动验证前，不开始 WebUI 实现。
 
 2026-08-07 修订：上述冷启动前置门禁经用户明确决定被彻底豁免。提交本次 SPEC/PLAN/过程记录修订后，可以继续 WebUI Task 2–11；最终交付必须说明冷启动未完成，不能把豁免描述为验证通过或课程要求已满足。
+
+## 15. 2026-08-11 实施后状态修订
+
+本节是实施后的状态修订，不改写本 SPEC 已批准的历史需求、基线或验收条件。
+
+- 版本 0.3.0 的本地双模式 WebUI 已实现并在本地范围获批；其实现、测试、配置和 Task 1–11 证据索引见 `PLAN.md`、`PROJECT_STATUS.md`、`AGENT_LOG.md` 与 `DELIVERABLES.md`。
+- GitLab `unit-test` 配置以及 Task 1–11 的单元测试、任务验证和本地评审证据均已本地完成；这不等同于 GitLab hosted job 已运行成功。
+- 仍待完成的真实开放项只有：whole-branch stage 2/final review、branch finishing、hosted CI/Pages/public URL 证据、操作系统支持的凭据存储、正式包发布、未满足但已豁免的不同类型 Agent 冷启动，以及学生本人完成的 `REFLECTION.md`。

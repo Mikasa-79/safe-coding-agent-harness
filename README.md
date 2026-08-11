@@ -70,7 +70,7 @@ safe-harness-web --workspace . --policy config\policy.json --env-file .env.local
 
 ## 从 0.3.0 wheel 安装
 
-先在源码树中构建本地 wheel；`dist/` 已被忽略，不属于提交内容：
+仓库当前不交付 `dist/` wheel；请从已审查的 HEAD 在源码树中构建本地 wheel。`dist/` 已被忽略，不属于提交内容：
 
 ```powershell
 python -m pip wheel . --no-deps --wheel-dir dist
@@ -94,7 +94,7 @@ python -m venv .venv
 .\.venv\bin\safe-harness-web.exe --help
 ```
 
-本地构建的 wheel 不是包索引发布产物；正式发布和“从正式发布物冷启动”仍是单独的未完成工作。
+本地构建的 wheel 不是包索引发布产物；正式发布和“从正式发布物冷启动”仍是单独的未完成工作。Task 11 的 clean-smoke wheel 仅是已清理的临时证据产物，不是当前 `dist/` 文件或可交付安装包。
 
 ## 本地模型配置
 
@@ -220,7 +220,7 @@ CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付
 
 ## 已知限制
 
-- Task 11 文档合同 audit 已从 `0/17` 修正为 `17/17`，实施提交为 `b2dba39`。控制端 binding 验证为完整 pytest `284 passed in 92.00s`、确定性机制演示 PASS、显式 Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS；干净 0.3.0 wheel smoke 也通过（51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`，安装版本 0.3.0，`safe-harness-web --help` exit 0，安装后的 index asset 为 true，清理为 true）。正式 Task 11/whole-branch review 仍待进行。
+- Task 11 文档合同 audit 已从 `0/17` 修正为 `17/17`，实施提交为 `b2dba39`。控制端 binding 验证为完整 pytest `284 passed in 92.00s`、确定性机制演示 PASS、显式 Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS；51,965-byte、SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841` 的 clean wheel smoke 是已清理的临时证据（安装版本 0.3.0，`safe-harness-web --help` exit 0，installed index asset true，cleanup true），并非当前 `dist/` 文件。whole-branch stage 1 evidence fix 已完成；stage 2/final review 仍待进行。
 - 不同类型 Agent 规格冷启动未通过：Claude Code 2.1.92 因未登录而没有读取规格、提问或产生 diff；用户明确豁免了门禁，但课程过程项仍未满足。
 - 预期 Pages URL、GitHub hosted workflow、GitLab hosted `unit-test`、PR 与 merged-main CI 均未在本分支验证；不得把本地配置描述为已部署。
 - `.env.local` 是 Git-ignored 的明文本地配置，不是操作系统安全凭据存储；0.3.0 wheel 也尚未发布到正式包索引。

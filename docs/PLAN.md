@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-11
 >
-> 当前状态：0.3.0 WebUI Task 1–11 已在本地完成并批准；Task 11 七份本地文档合同通过 17/17 audit，binding 本地验证完成且 scoped re-review APPROVED。whole-branch review、branch finishing、PR、hosted CI、Pages 部署与公网 URL 仍待后续
+> 当前状态：0.3.0 WebUI Task 1–11 已在本地完成并批准；Task 11 七份本地文档合同通过 17/17 audit，binding 本地验证完成且 scoped re-review APPROVED。whole-branch stage 1 acceptance evidence 已修复；stage 2/final review、branch finishing、PR、hosted CI、Pages 部署与公网 URL 仍待后续
 
 ## 1. 计划入口
 
@@ -247,8 +247,14 @@ main CI after PR #4: PASS
 - whole-branch review 输入保留 Task 6 的四类直接回归覆盖缺口、Task 7 的三个 HTTP Minor、Task 8 的 M1/M2/N2/N3、Task 9 wheel shell gate/Browser.close 波动，以及 Task 10 distinctive payload-string assertion 和 nested safe-URL fidelity；Task 9 README 0.2.0 Minor 在本任务修正；
 - 同一 audit 的 after 结果为 `17 passed, 0 failed`；`git diff --check` 通过，changed-file list 精确为七份允许文档，`docs/REFLECTION.md` diff 为空，tracked `.env`/`.venv`/`.safe-harness`/`dist` 均为空；
 - 文档实施提交为 `b2dba39`（`docs: document WebUI delivery evidence`）。控制端 binding 验证：完整 pytest `284 passed in 92.00s`、确定性机制演示 PASS、显式 Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS；该 92.00s 结果是本 Task 的绑定 full-suite 证据。
-- 干净 wheel smoke 通过：`safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`；no-index/no-deps 安装后版本为 0.3.0，`safe-harness-web --help` exit 0，安装后的 `index.html` asset 为 true，受控临时目录 cleanup 为 true。最初的 piped-help 尝试因 broken-pipe 行为不计入结果，随后未管道的 clean rerun 为通过证据。
+- 干净 wheel smoke 通过：临时 `safe_coding_agent_harness-0.3.0-py3-none-any.whl` 为 51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`；no-index/no-deps 安装后版本为 0.3.0，`safe-harness-web --help` exit 0，安装后的 `index.html` asset 为 true，受控临时目录 cleanup 为 true。最初的 piped-help 尝试因 broken-pipe 行为不计入结果，随后未管道的 clean rerun 为通过证据；该临时 wheel 已清理，不是当前 `dist/` 文件。
 - 2026-08-11 在未变更的 `b2dba39` 上补充复验：完整 pytest `284 passed in 80.18s`，机制演示 PASS；这是 supplementary evidence，不替代 92.00s binding wheel-validation run。
 - Task 11 brief 的 scoped credential command 现如实得到 3 个 intentional test-fixture matches（均在 `tests/test_web_events.py`）；本文档不重复其 token-shaped fixture literal，且未发现真实凭据。Claude Code 2.1.92 cold start 仍是 unsatisfied/waived—not passed。此处记录的 implementation 时点，scoped re-review、whole-branch review、branch-finishing 选择和全部远端证据均尚待后续；随后的 scoped re-review approval 见下一条。
 - Task 11 fix commits 为 `4479f8f`、`d7b0b9c`、`a3b3aa5`。scoped re-review 判定三个 Important（binding evidence、AGENT_LOG traceability、credential scan）均 ADDRESSED、无新 Critical/Important，故 Task 11 在本地范围内完成并批准。
 - 复审技术边界：未改变的历史 plan 示例含 bare token-shaped fake literal，但它们不匹配 Task 11 brief 的精确 credential regex，且在七份文档 fix-diff 之外；因此不构成本轮 finding。精确 regex 实际返回 3 个 `tests/test_web_events.py` intentional test fixtures。whole-branch review、branch finishing、PR/merge、hosted CI/GitLab/Pages/public URL 和学生最终 `REFLECTION.md` 仍 pending。
+
+## 21. Whole-branch stage 1 acceptance evidence reconciliation（2026-08-11）
+
+- stage 1 final acceptance review 发现并修复三项文档/证据完整性问题：删除 `dist/` 中同版本但 pre-security-fix 的 51,213-byte wheel（SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`）；将 51,965-byte `FDB3...E841` wheel 明确为已清理的临时 clean-smoke 历史证据而非当前文件；追加 SPEC 实施后状态修订；并将细粒度计划明确为 immutable approved-plan snapshot。
+- 本轮未改 production、tests、CI、设计资产、凭据、`docs/REFLECTION.md` 或远端状态，也未重跑完整 pytest。准确命令、wheel deletion 与验证结果见 ignored SDD `final-acceptance-fix-report.md`。
+- stage 2/final whole-branch review、branch finishing、PR/merge、hosted CI/GitLab/Pages/public URL、操作系统安全凭据存储、正式包发布、waived-unsatisfied cold start 与学生最终 `REFLECTION.md` 仍 pending。

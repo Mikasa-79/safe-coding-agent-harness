@@ -1,6 +1,8 @@
 # Safe Coding Agent Harness WebUI Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Historical-plan status (2026-08-11):** This is an immutable approved-plan snapshot. Its checkbox syntax records approved requirements and expected steps, not live execution state; do not mechanically check boxes or rewrite reviewed deviations. Authoritative execution, commit, and review state lives in `docs/PLAN.md`, `docs/PROJECT_STATUS.md`, and the ignored SDD ledger.
+>
+> **For agentic workers (historical instruction):** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for the original plan.
 
 **Goal:** Build a public deterministic GitHub Pages demo and a local live WebUI that visualizes and safely controls the existing Safe Coding Agent Harness.
 

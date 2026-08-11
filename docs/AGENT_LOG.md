@@ -1,7 +1,7 @@
 # AGENT_LOG：Safe Coding Agent Harness 开发记录
 
 > 记录范围：从项目规格形成到首个功能 PR 合并、0.3.0 WebUI Task 1–11 本地实施与交付文档阶段。
-> 最近更新：2026-08-10
+> 最近更新：2026-08-11
 > 安全约定：本文不记录 API Key、`.env.local` 内容、完整模型响应或其他秘密数据。
 
 ## 1. 项目命题与开发边界
@@ -627,7 +627,7 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 ### Task SP-25：Task 11 evidence reconciliation fix round 1（2026-08-11）
 
 - 初始 review 的三项 Important 均为 documentation evidence reconciliation：post-commit verification/wheel 仍陈旧、Task 2–10 command traceability 过度摘要、以及文档复写 token-shaped fake fixture 导致 credential scan 自指；
-- `b2dba39` 的 binding evidence 已回填：`284 passed in 92.00s`、demo PASS、Python 3.11.7 compileall PASS、catalog no-diff PASS；clean wheel 为 51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`，installed 0.3.0/Web help exit 0/index asset true/cleanup true；
+- `b2dba39` 的 binding evidence 已回填：`284 passed in 92.00s`、demo PASS、Python 3.11.7 compileall PASS、catalog no-diff PASS；clean-smoke temporary wheel 为 51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`，installed 0.3.0/Web help exit 0/index asset true/cleanup true；该临时 wheel 已清理，不是当前 `dist/` 文件；
 - detailed smoke boundary：首次 piped-help 尝试因 broken-pipe 行为不计入，随后的 unpiped clean rerun 才是 PASS；2026-08-11 unchanged-commit supplementary controller check 为 `284 passed in 80.18s` 和 demo PASS，不替代 binding run；
 - Task 2–10 使用 task reports 中实际留存的命令；若没有 durable skill invocation 则明确为 unavailable，不从流程描述倒推；Task 11 不再宣称 `verification-before-completion` skill；
 - Task 11 brief credential command 的实际 scoped count 为 3 个 intentional test-fixture matches，未识别真实凭据；不在任何文档重现 token-shaped fixture literal。whole-branch/remote review 状态保持 pending。
@@ -637,3 +637,9 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - scoped re-review verdict：三个 Important 全部 ADDRESSED，无新 Critical/Important；Task 11 local documentation/evidence scope APPROVED。fix commit 链为 `4479f8f`、`d7b0b9c`、`a3b3aa5`；
 - technical reconsideration：历史 plan 的两个未改示例虽含 bare token-shaped fake literal，但位于七份文档 fix-diff 外且不匹配 Task 11 brief 的精确 regex；它们是 out-of-scope historical context，不推翻本轮 credential finding 的修复；
 - exact credential regex 返回 3 个 intentional `tests/test_web_events.py` fixtures。whole-branch review、branch finishing、PR/merge、hosted CI/GitLab/Pages/public URL 与学生最终 `REFLECTION.md` 继续 pending。
+
+## 10. Whole-branch stage 1 acceptance evidence reconciliation（2026-08-11）
+
+- stage 1 review 的三项 Important 均为文档/产物证据一致性，不涉及 production 行为：review 时发现的 `dist/` wheel 是早于安全修复的 51,213-byte artifact，故在验证其解析路径位于本 worktree `dist/` 后只删除该文件；删除后路径不存在。
+- `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841` 与 51,965 bytes 保留为 Task 11 clean-smoke 的历史临时证据，已在 smoke 后清理，绝不再指称为当前 `dist/` 文件或正式发布物；使用者必须从 reviewed HEAD 重建。
+- `SPEC.md` 追加 dated post-implementation amendment，细粒度 plan 追加 immutable-snapshot/checkbox 语义说明。stage 2/final review、branch finishing、remote CI/Pages/public URL、OS-backed credential store、formal publication、waived-unsatisfied cold start 与学生 `REFLECTION.md` 继续 pending。

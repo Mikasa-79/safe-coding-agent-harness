@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-11
-> 当前阶段：0.3.0 WebUI Task 1–11 已在本地完成并批准；Task 11 scoped re-review APPROVED。whole-branch review、branch finishing、PR、hosted CI、Pages 部署与公网 URL 仍待后续
+> 当前阶段：0.3.0 WebUI Task 1–11 已在本地完成并批准；Task 11 scoped re-review APPROVED，whole-branch stage 1 acceptance evidence 已修复。stage 2/final review、branch finishing、PR、hosted CI、Pages 部署与公网 URL 仍待后续
 
 ## 文档维护约定
 
@@ -579,7 +579,7 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - after-audit 为 `17 passed, 0 failed`；`git diff --check` 通过，changed-file list 精确为七份允许文档，`docs/REFLECTION.md` diff 为空；tracked `.env`/`.env.local`/`.venv`/`.safe-harness`/`dist` 均为 none；
 - scoped credential scan 现为 3 个 intentional test-fixture matches，均在 `tests/test_web_events.py`；为避免扫描自指，文档不重复 token-shaped fixture literal，未识别真实凭据；
 - Task 11 实施提交为 `b2dba39`。binding controller run：完整 pytest `284 passed in 92.00s`、机制演示 PASS、Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS；
-- 干净 wheel smoke：`safe_coding_agent_harness-0.3.0-py3-none-any.whl`，51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`；安装版本 0.3.0，Web CLI help exit 0，installed `index.html` asset true，cleanup true。第一个 piped-help 尝试受 broken-pipe 行为影响而不计数，随后的 clean rerun 通过；
+- 干净 wheel smoke：临时 `safe_coding_agent_harness-0.3.0-py3-none-any.whl` 为 51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`；安装版本 0.3.0，Web CLI help exit 0，installed `index.html` asset true，cleanup true。第一个 piped-help 尝试受 broken-pipe 行为影响而不计数，随后的 clean rerun 通过；该临时 wheel 已清理，不是当前 `dist/` 文件；
 - 2026-08-11 未变更 `b2dba39` 的 supplementary check：完整 pytest `284 passed in 80.18s`，机制演示 PASS；不替代 binding 92.00s run；
 - Task 11 scoped re-review 已 APPROVED：三个 Important 全部 ADDRESSED、无新 Critical/Important；`4479f8f`、`d7b0b9c`、`a3b3aa5` 完成 evidence reconciliation。未改历史 plan 示例的 bare token-shaped fake literal 不匹配 Task 11 exact credential regex、且位于七份文档 fix-diff 外；精确 regex 返回 3 个 intentional test fixtures。whole-branch review、branch finishing、PR/merge、hosted CI/GitLab/Pages/public URL 与学生最终 REFLECTION 仍 pending。
 
@@ -593,3 +593,9 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - API Key 不应出现在聊天、截图、日志、测试数据或代码中。
 - 若 Key 曾以明文泄露，应立即在服务端撤销并重新生成。
 - 真实 LLM 验证用于证明可用性；核心机制验收应继续以 Mock LLM 和确定性测试为准。
+
+## 23. Whole-branch stage 1 acceptance evidence reconciliation（2026-08-11）
+
+- stage 1 review 的三项 Important 已修复。一个被忽略的同版本 `dist` wheel 在删除前为 51,213 bytes、SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`，且早于 reviewed security fixes；验证其 resolved path 位于此 worktree 的 `dist/` 后，仅删除该文件并确认 `Test-Path` 为 false。
+- Task 11 的 51,965-byte、SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841` wheel 仅为已清理的临时 clean-smoke 历史证据。当前不交付 `dist/` artifact；安装必须从 reviewed HEAD 构建，正式包发布仍 pending。
+- `SPEC.md` 的历史 requirements 保留不改，文末 amendment 记录 0.3.0 local WebUI 和本地 GitLab/task evidence 已完成；细粒度 approved plan 的未勾选 boxes 现明确是历史 requirements/expected steps，不是 live execution state。stage 2/final review、branch finishing、remote CI/Pages/public URL、OS-backed credential store、formal package publication、waived-unsatisfied cold start 与学生 `REFLECTION.md` 继续 pending。
