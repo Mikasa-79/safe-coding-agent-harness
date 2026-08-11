@@ -258,3 +258,10 @@ main CI after PR #4: PASS
 - stage 1 final acceptance review 发现并修复三项文档/证据完整性问题：删除 `dist/` 中同版本但 pre-security-fix 的 51,213-byte wheel（SHA-256 `0E525D37E4E6163255236008E1366CB907D9AFED37BC111AC544263A02326C97`）；将 51,965-byte `FDB3...E841` wheel 明确为已清理的临时 clean-smoke 历史证据而非当前文件；追加 SPEC 实施后状态修订；并将细粒度计划明确为 immutable approved-plan snapshot。
 - 本轮未改 production、tests、CI、设计资产、凭据、`docs/REFLECTION.md` 或远端状态，也未重跑完整 pytest。准确命令、wheel deletion 与验证结果见 ignored SDD `final-acceptance-fix-report.md`。
 - stage 2/final whole-branch review、branch finishing、PR/merge、hosted CI/GitLab/Pages/public URL、操作系统安全凭据存储、正式包发布、waived-unsatisfied cold start 与学生最终 `REFLECTION.md` 仍 pending。
+
+## Final technical fix wave（2026-08-11）
+
+- Stage-2 Important 1 is implemented in `5609f0a`: all browser-visible allowlisted free text now uses centralized secret/path scrubbing before bounding; real ToolDispatcher summary, real parse reason, backtick/ANSI command event+approval target, POSIX URL query/fragment, and authenticated `/audit` regressions have genuine RED/GREEN evidence.
+- Stage-2 Important 2 is implemented in `5609f0a`: internal finalization remains active/nonterminal until runtime close settles, blocks second creation, participates in `SessionManager.wait`, and atomically publishes either the intended terminal status or first-visible `failed` on cleanup error. Initial, continuation, deny, and approval-cancel terminal paths are covered.
+- Local verification after the implementation commit: focused event/session/integration/API `177 passed`; first browser-inclusive full suite `297 passed in 72.14s`; final required-status/report-tree rerun `297 passed in 65.52s`; deterministic demo, explicit Python 3.11 compileall, canonical catalog regenerate/no-diff, and diff hygiene all PASS.
+- Live state: implementation and local verification are complete; the single allowed scoped final re-review is pending. Branch finishing, push/PR/merge, hosted CI/GitLab/Pages/public URL, package publication, OS credential storage, waived-unsatisfied cold start, and student `REFLECTION.md` remain pending and are not part of this wave.
