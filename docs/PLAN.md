@@ -283,6 +283,6 @@ main CI after PR #4: PASS
 3. **Credential GREEN — complete locally.** Add `credentials.py`, `credential_cli.py`, secure-store fallback and `safe-harness-credentials`; focused matrix is `22 passed in 9.31s`; unique real Windows Credential Manager target write/read/delete smoke and cleanup pass.
 4. **Wheel distribution contract — complete and hosted-verified.** Upload `safe-coding-agent-harness-wheel` after asset verification; run `31789808709` artifact passes fresh Python 3.11 offline install, resource and three-CLI checks.
 5. **Submission and evidence — complete for PR.** Fill `submission.jsonc`; update SPEC/README/PLAN/PROJECT_STATUS/DELIVERABLES/AGENT_LOG without editing student-owned `REFLECTION.md`; preserve the untracked course-source `通用要求.md`.
-6. **Final gate — in progress.** Local full suite is `317 passed`; local/hosted wheel smokes pass; commit `c01c1f8`, PR #8 and both hosted check contexts pass after one bounded same-SHA browser-startup rerun. Remaining: merge and verify main/Pages.
+6. **Final gate — complete.** Local full suite is `317 passed`; local/hosted wheel smokes pass; PR #8 merged as `efd3233`; merged-main Tests `31790351072` and Pages `31790351112` pass, artifact upload succeeds, and the public Chinese Demo returns HTTP 200.
 
 Dependency order is 1 → 2 → 3 → 4 → 5 → 6. The named Superpowers runtime skill was not exposed in this final Codex tool session, so the task follows its TDD/review discipline directly and records that deviation instead of claiming a skill invocation.
