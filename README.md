@@ -245,7 +245,7 @@ Pages workflow 已在 GitHub hosted runner 通过并部署公网 Demo；`.gitlab
 → 上传 safe-coding-agent-harness-wheel artifact
 ```
 
-CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付费接口。当前 `main` 提交 `9584207` 的 GitHub Tests run `31780705175` 与 Pages run `31780705172` 已通过；新增 wheel artifact 步骤等待最终合规分支的 hosted 验证。GitLab hosted `unit-test` 仍无远程运行证据。
+CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付费接口。当前 `main` 提交 `9584207` 的 GitHub Tests run `31780705175` 与 Pages run `31780705172` 已通过；最终合规提交 `c01c1f8` 的 branch/PR Tests run `31789808709`、`31789857328` 也均通过并上传 wheel artifact。GitLab hosted `unit-test` 仍无远程运行证据。
 
 ## 已知限制
 
