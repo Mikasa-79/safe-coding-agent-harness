@@ -2,7 +2,7 @@
 
 > 最近更新：2026-08-14
 >
-> 当前状态：0.3.0 WebUI 已完成最终技术修复、PR #5 合并和 GitHub `Tests`/`Pages` 远程验证；公网 Demo 已通过 HTTPS 发布。当前增量为确定性场景中文化，位于 `fix/chinese-demo-scenarios`，尚未推送或部署
+> 当前状态：0.3.0 WebUI 与确定性场景中文化均已完成；PR #5/#6 已合并，合并提交 `9111e0a7` 的 GitHub `Tests`/`Pages` 最终通过，公网 Demo 已通过 HTTPS 发布并直接验证中文内容
 
 ## 1. 计划入口
 
