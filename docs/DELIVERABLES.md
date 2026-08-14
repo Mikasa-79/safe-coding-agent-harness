@@ -2,7 +2,7 @@
 
 > 更新日期：2026-08-14
 >
-> 当前边界：0.3.0 WebUI 已完成最终本地审查、PR #5 合并、GitHub `Tests`/`Pages` 远程验证和公网 Demo 发布；确定性场景中文化增量仍在本地修复分支，GitLab hosted job、正式包发布和操作系统安全凭据存储仍待后续
+> 当前边界：0.3.0 WebUI 与确定性场景中文化已完成本地验证、PR #5/#6 合并、GitHub `Tests`/`Pages` 远程验证和公网 Demo 发布；GitLab hosted job、正式包发布和操作系统安全凭据存储仍待后续
 
 本目录集中保存课程要求、项目规格、实施过程、验证证据和最终总结。仓库根目录 `README.md` 是安装与使用入口；本索引区分“本地已验证产物”和“仍待远端/人工完成的交付项”。
 
@@ -68,7 +68,7 @@
 - Pages URL：<https://mikasa-79.github.io/safe-coding-agent-harness/>。
 - 状态：**deployed/verified**；仓库为 Public，Pages 使用 GitHub Actions 构建，HTTPS 已启用，入口返回 HTTP 200。
 - 远程证据：`main` 合并提交 `3917232d`；Tests run `31775157883` 与 Pages run `31775157919` 均成功。
-- 当前中文化分支尚未推送，因此公网版本要在该分支合并并再次部署后才包含中文场景副本。
+- 中文化交付证据：PR #6、合并提交 `9111e0a7`、Pages run `31780065984`；公网 `scenarios.json` 与 `app.js` 已直接验证包含中文任务、用途和时间线标签。
 
 ## 7. 已知交付缺口与 whole-branch review 输入
 

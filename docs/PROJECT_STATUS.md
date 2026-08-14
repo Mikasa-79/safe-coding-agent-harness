@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-14
-> 当前阶段：0.3.0 WebUI 已完成最终审查、PR #5 合并、GitHub Tests/Pages 远程验证和公网 Demo 发布；当前在 `fix/chinese-demo-scenarios` 完成确定性场景中文化，尚未推送或部署该增量
+> 当前阶段：0.3.0 WebUI 与确定性场景中文化均已完成；PR #5/#6 已合并，合并提交 `9111e0a7` 的 GitHub Tests/Pages 最终通过，公网 Demo 已直接验证中文内容
 
 ## 文档维护约定
 
@@ -630,4 +630,6 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - PR #5 已合并到 `main`，合并提交为 `3917232d68d88f284bc3eecb9c31d68e01467ad1`。GitHub Tests run `31775157883` 与 Pages run `31775157919` 均成功；Pages 使用 GitHub Actions，HTTPS 已启用，公网入口返回 HTTP 200。
 - 用户要求确定性场景中的内容使用中文。实现保留 `scenario_id`、event/action/status/decision 枚举和审计 JSON 合同，只翻译公开 task/purpose、事件 summary/reason，以及浏览器中的事件序号、类别、动作、决策和终态显示标签。
 - TDD RED：目录中文合同与真实 Chromium 呈现为 `2 failed`；GREEN 为 `2 passed in 3.84s`。相关场景/前端/会话/集成回归为 `59 passed in 42.32s`；实现收尾前完整 pytest 为 `305 passed in 79.08s`，最终文档树复验为 `305 passed in 75.13s`；机制演示与 compileall 通过。
-- canonical catalog 连续两次重生成 SHA-256 均为 `D1E24EC8B67D6D22D7F2E785D029E622FCC0CEC35249D36DB02ACD1C65831D47`，证明本次中文输出可重复。当前增量位于 `fix/chinese-demo-scenarios`，尚未 push/PR/merge/deploy，不把公网旧版本描述为已包含该增量。
+- canonical catalog 连续两次重生成 SHA-256 均为 `D1E24EC8B67D6D22D7F2E785D029E622FCC0CEC35249D36DB02ACD1C65831D47`，证明本次中文输出可重复。
+- 中文化提交 `d2bb0c8` 与文档提交 `1a5f11a` 经 PR #6 合并为 `9111e0a7`。PR-event Tests run `31779687587` 首次通过；push run `31779632833` 与 merged-main Tests run `31780065996` 首次各因 Chrome DevTools 端点未在 30 秒内启动而得到 `1 failed, 304 passed`，同一 SHA 的一次有界 failed-job rerun均通过，未修改或弱化测试。
+- merged-main Pages run `31780065984` 的 test-and-build、canonical no-diff、artifact upload 与 deploy 全部通过。公网 `scenarios.json`/`app.js` 返回 HTTP 200，并直接确认中文任务、用途、事件序号、治理决策和动作标签已上线。

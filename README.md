@@ -25,7 +25,7 @@ python -m venv .venv
 
 已部署并验证的 GitHub Pages 地址：<https://mikasa-79.github.io/safe-coding-agent-harness/>。
 
-PR #5 已合并到 `main`；对应的 GitHub `Tests` 与 `Pages` workflow 均已通过，公网入口返回 HTTP 200 且启用 HTTPS。当前 `fix/chinese-demo-scenarios` 分支正在把确定性场景的用户可见任务、用途、事件说明和时间线标签改为中文；该增量只有在合并并再次通过 Pages workflow 后才会出现在公网版本。
+PR #5 已合并并发布 WebUI 基线；PR #6 随后将确定性场景的用户可见任务、用途、事件说明和时间线标签改为中文。PR #6 合并提交 `9111e0a7` 的 GitHub `Tests` 与 `Pages` workflow 最终均通过，公网入口返回 HTTP 200、启用 HTTPS，并已直接验证返回中文场景目录和中文时间线标签。
 
 公网页面只发布 `src/safe_harness/web_assets/` 中的静态文件并进入 DEMO MODE。它不运行后端、不接收 API Key、不调用 LLM、不执行工具，也不读取用户文件；五个预设场景来自已提交的确定性 `scenarios.json`。
 
