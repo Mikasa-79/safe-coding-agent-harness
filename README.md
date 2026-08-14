@@ -66,11 +66,22 @@ safe-harness-web --workspace . --policy config\policy.json --env-file .env.local
 
 本地服务使用进程内随机能力令牌：令牌只注入本地 HTML 响应并通过 `X-Safe-Harness-Token` 请求头发送，不进入 URL、浏览器存储、日志或 JSON 配置响应。Host、Origin、JSON 类型/大小、静态文件白名单、固定 workspace 和单活动会话均由服务端校验。
 
-真实 LLM 配置仍来自本机 `.env.local`。该文件已被 Git 忽略，浏览器只能获知“是否已配置”的布尔值，不会获得 Key、endpoint 或绝对 workspace 路径；但 `.env.local` 仍是**明文本地开发配置**，不满足课程要求的操作系统安全凭据存储、隐藏录入、更新和清除流程。不要把它提交、截图或发送到聊天。
+在目标平台 Windows 上，真实 LLM 的 API Key 默认通过隐藏输入写入 **Windows Credential Manager**；状态检查只回答“已配置/未配置”，更新会覆盖旧值，清除不会回显旧值。`.env.local` 只保存非秘密的 endpoint 与模型名。浏览器只能获知“是否已配置”的布尔值，不会获得 Key、endpoint 或绝对 workspace 路径。
+
+为兼容自动化环境，进程环境变量和旧式 `.env.local` Key 仍具有更高优先级，但二者都属于明文兼容来源：进程环境可能被同权限进程读取，`.env.local` 也可被本机用户读取。正常 Windows 使用流程应保持 `OPENAI_API_KEY=` 为空并使用 Credential Manager；不要把 Key 写入命令参数、提交、截图或聊天。
 
 ## 从 0.3.0 wheel 安装
 
-仓库当前不交付 `dist/` wheel；请从已审查的 HEAD 在源码树中构建本地 wheel。`dist/` 已被忽略，不属于提交内容：
+每次 GitHub `Tests` workflow 在完整 pytest 和机制演示通过后都会构建、检查并上传名为 `safe-coding-agent-harness-wheel` 的 wheel artifact。进入仓库的 **Actions → 最新成功 Tests → Artifacts** 即可下载，解压后安装：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --no-deps .\safe_coding_agent_harness-0.3.0-py3-none-any.whl
+.\.venv\Scripts\safe-harness.exe --version
+.\.venv\Scripts\safe-harness-web.exe --help
+```
+
+也可以从已审查的 HEAD 在源码树中构建同一 wheel。`dist/` 已被忽略，不属于 Git 提交内容：
 
 ```powershell
 python -m pip wheel . --no-deps --wheel-dir dist
@@ -94,11 +105,27 @@ python -m venv .venv
 .\.venv\bin\safe-harness-web.exe --help
 ```
 
-本地构建的 wheel 不是包索引发布产物；正式发布和“从正式发布物冷启动”仍是单独的未完成工作。Task 11 的 clean-smoke wheel 仅是已清理的临时证据产物，不是当前 `dist/` 文件或可交付安装包。
+CI artifact 是当前选定的包分发渠道，并非 PyPI 包索引发布；下载 artifact 需要进入对应 GitHub Actions 运行。Task 11 的历史 clean-smoke wheel 已清理，不是当前 `dist/` 文件。正式 PyPI 发布仍可作为后续增强，但不再是当前分发链的前提。
 
 ## 本地模型配置
 
-复制 `.env.local.example` 为 `.env.local`，再仅在本机把 `OPENAI_API_KEY` 的占位符替换为新生成的密钥，并将 `LLM_MODEL` 填为服务商实际提供的模型名称。不要把密钥发送到聊天、写入源码或提交到 Git。`.env.local` 已被 Git 忽略。
+复制 `.env.local.example` 为 `.env.local`，填写服务商 endpoint 与模型名，但保持 `OPENAI_API_KEY=` 为空。然后通过隐藏输入把 Key 保存到 Windows Credential Manager：
+
+```powershell
+Copy-Item .env.local.example .env.local
+.\.venv\bin\python.exe -m safe_harness.credential_cli set
+.\.venv\bin\python.exe -m safe_harness.credential_cli status
+```
+
+标准 Windows Python 将 `bin` 替换为 `Scripts`。安装 wheel 并激活虚拟环境后，也可以使用：
+
+```powershell
+safe-harness-credentials set
+safe-harness-credentials status
+safe-harness-credentials clear
+```
+
+`set` 使用隐藏输入，可用于首次录入或覆盖更新；`status` 不回显 Key；`clear` 删除安全存储中的 Key。真实模式缺少 Key 时会提示运行 `safe-harness-credentials set`。当前安全后端的目标平台是 Windows；Linux/macOS 用户需要使用受控环境变量兼容来源，或后续接入各自的 Secret Service/Keychain。
 
 `OpenAICompatibleLLM` 使用 OpenAI 兼容的 `/v1/chat/completions` 接口，并强制模型返回经过校验的 JSON 动作；即使模型返回格式错误或危险动作，后续解析器与治理层也会拒绝或反馈，而不会直接执行。
 
@@ -204,7 +231,7 @@ CLI 默认将筛选后的运行摘要保存到当前 workspace 的 `.safe-harnes
 
 GitHub Pages 和本地服务复用同一套原生 HTML/CSS/JavaScript 资源，不引入 npm、前端框架、外部 CDN 或构建步骤。`.github/workflows/pages.yml` 在 Python 3.11 上运行完整 pytest、机制演示、确定性场景重生成与无漂移检查，再把 `src/safe_harness/web_assets` 作为静态 Pages artifact 上传。提交的 `index.html` token 槽保持空值，因此静态站点只能进入 DEMO MODE；本地服务才会在响应副本中注入一次性进程令牌。
 
-以上是**本地已批准的 workflow 配置**，不是 hosted run 或成功部署声明。`.gitlab-ci.yml` 的 `unit-test` job 同样仅完成本地配置审查，尚无本次 GitLab hosted 成功记录。
+Pages workflow 已在 GitHub hosted runner 通过并部署公网 Demo；`.gitlab-ci.yml` 的 `unit-test` job 仅完成本地配置审查，尚无 GitLab hosted 成功记录。
 
 ## 持续集成
 
@@ -214,23 +241,21 @@ GitHub Pages 和本地服务复用同一套原生 HTML/CSS/JavaScript 资源，�
 安装项目与开发依赖
 → 运行全部离线 pytest
 → 运行确定性机制演示
+→ 构建并检查 wheel 中的 Web assets
+→ 上传 safe-coding-agent-harness-wheel artifact
 ```
 
-CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付费接口。合并提交 `3917232d` 的 GitHub `Tests` 和 `Pages` 已通过；GitLab hosted `unit-test` 仍无远程运行证据。
+CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付费接口。当前 `main` 提交 `9584207` 的 GitHub Tests run `31780705175` 与 Pages run `31780705172` 已通过；最终合规提交 `c01c1f8` 的 branch/PR Tests run `31789808709`、`31789857328` 也均通过并上传 wheel artifact。GitLab hosted `unit-test` 仍无远程运行证据。
 
 ## 已知限制
 
-- Task 11 文档合同 audit 已从 `0/17` 修正为 `17/17`，实施提交为 `b2dba39`。控制端 binding 验证为完整 pytest `284 passed in 92.00s`、确定性机制演示 PASS、显式 Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS；51,965-byte、SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841` 的 clean wheel smoke 是已清理的临时证据（安装版本 0.3.0，`safe-harness-web --help` exit 0，installed index asset true，cleanup true），并非当前 `dist/` 文件。whole-branch stage 1 evidence fix 已完成；stage 2/final review 仍待进行。
+- Task 1–11、whole-branch 两阶段复审、路径/清理修复、PR/Pages 交付均已有可追溯证据；最终合规补强的 hosted wheel artifact 仍需等待本分支 CI。
 - 不同类型 Agent 规格冷启动未通过：Claude Code 2.1.92 因未登录而没有读取规格、提问或产生 diff；用户明确豁免了门禁，但课程过程项仍未满足。
-- Pages URL、GitHub hosted workflow、PR 与 merged-main CI 已验证；GitLab hosted `unit-test`、正式包索引发布、操作系统安全凭据存储和不同类型 Agent 冷启动仍未完成。
-- `.env.local` 是 Git-ignored 的明文本地配置，不是操作系统安全凭据存储；0.3.0 wheel 也尚未发布到正式包索引。
+- Pages URL、GitHub hosted workflow、PR 与 merged-main CI 已验证；GitLab hosted `unit-test` 和正式 PyPI 发布没有远程证据。
+- Windows Credential Manager 是当前唯一正式安全后端；Linux Secret Service 与 macOS Keychain 未实现。明文环境变量/`.env.local` Key 只保留兼容性，不是等价安全存储。
 - 取消只在 Harness 步骤边界协作式生效，不强杀正在进行的 LLM 请求或工具进程；同一服务进程只允许一个活动会话。
 - `scenarios.json` 的开发期重生成需要安装 `.[dev]`，并要求 `PATH` 中存在场景使用的 `python` 命令；运行时和公网交付只消费已提交 JSON。
-- 最终 whole-branch review 仍需分级 Task 6 的 policy/settings 恰好一次加载、invalid-step no-load、scripted double-close 和 simultaneous multi-handle 隔离等直接回归覆盖缺口。
-- 最终 whole-branch review 仍需分级 Task 7 的唯一 token meta 占位符、HEAD 保留 GET `Content-Length` 和受支持 `Content-Type` 参数严格解析。
-- 最终 whole-branch review 仍需分级 Task 8 的真正 JavaScript module scope、catalog 加载失败的页内 Retry、恢复后陈旧 connection-error card，以及外部终态主动关闭审批对话框/恢复焦点。
-- 最终 whole-branch review 仍需分级 Task 9 workflow 中 wheel shell 子串匹配和一次性 `Browser.close` exit-13 波动；README 的旧 0.2.0 当前版本文字已在 Task 11 修正。
-- 最终 whole-branch review 仍需分级 Task 10 的 distinctive repair payload 字符串缺少直接“不出现在浏览器事件中”断言，以及嵌套 safe URL 可能被部分误删的输出保真度限制。
+- 已接受的工程限制包括协作式取消不强杀当前步骤、浏览器启动偶发波动、部分 HTTP/前端边界缺少直接回归，以及嵌套 safe URL 的输出保真度；详见 `docs/PROJECT_STATUS.md`。
 - `docs/REFLECTION.md` 保持学生本人负责，本次 WebUI 文档任务没有修改其正文。
 
 ## 目录结构
@@ -238,6 +263,7 @@ CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付
 ```text
 src/safe_harness/
   agent.py, governance.py, tools.py       Harness 内核、治理和工具
+  credentials.py, credential_cli.py      Windows 安全凭据与隐藏输入 CLI
   web_events.py                           有界、脱敏的浏览器事件投影
   web_runtime.py, web_sessions.py         本地 runtime 与单活动会话状态机
   web_api.py, web_server.py               鉴权回环 API 与 safe-harness-web CLI
@@ -249,6 +275,7 @@ tests/                                    离线单元、浏览器、交付与�
 .github/workflows/tests.yml               GitHub 测试与 wheel 资产检查
 .github/workflows/pages.yml               Pages 测试、构建与部署配置
 .gitlab-ci.yml                            课程要求的 unit-test job 配置
+submission.jsonc                          课程仓库与部署提交元数据
 docs/design/                              Open Design 合同、原型、截图与过程证据
 docs/                                     SPEC、PLAN、日志、状态与交付索引
 ```

@@ -5,12 +5,14 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+from collections.abc import Callable
 from typing import Mapping
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .action_parser import parse_action
 from .action_schema import render_action_instructions
+from .credentials import CredentialStoreError, read_default_api_key
 from .models import Action
 
 
@@ -32,7 +34,11 @@ class OpenAICompatibleSettings:
         return f"{base}/chat/completions"
 
 
-def load_settings(env: Mapping[str, str] | None = None, env_file: Path = Path(".env.local")) -> OpenAICompatibleSettings:
+def load_settings(
+    env: Mapping[str, str] | None = None,
+    env_file: Path = Path(".env.local"),
+    credential_loader: Callable[[], str | None] | None = None,
+) -> OpenAICompatibleSettings:
     """Load configuration without printing secret values.
 
     Process environment variables override the local file, which lets CI or a
@@ -43,8 +49,18 @@ def load_settings(env: Mapping[str, str] | None = None, env_file: Path = Path(".
     api_key = values.get("OPENAI_API_KEY", "").strip()
     base_url = values.get("OPENAI_BASE_URL", "").strip()
     model = values.get("LLM_MODEL", "").strip()
+    loader = credential_loader
+    if loader is None and env is None and env_file == Path(".env.local"):
+        loader = read_default_api_key
+    if not api_key and loader is not None:
+        try:
+            api_key = (loader() or "").strip()
+        except CredentialStoreError as exc:
+            raise LLMRequestError("secure credential store could not be read") from exc
     if not api_key:
-        raise LLMRequestError("OPENAI_API_KEY is not configured")
+        raise LLMRequestError(
+            "API key is not configured; run safe-harness-credentials set"
+        )
     if not base_url:
         raise LLMRequestError("OPENAI_BASE_URL is not configured")
     if not model:

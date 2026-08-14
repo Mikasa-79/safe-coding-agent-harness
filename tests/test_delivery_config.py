@@ -217,3 +217,25 @@ def test_github_tests_workflow_fails_for_missing_wheel_assets() -> None:
     assert "grep -F" in workflow[wheel_check:]
     for name in ASSET_NAMES:
         assert f"safe_harness/web_assets/{name}" in workflow[wheel_check:]
+
+
+def test_github_tests_workflow_uploads_verified_wheel_for_distribution() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(
+        encoding="utf-8"
+    )
+    wheel_check = workflow.index("python -m zipfile -l dist/*.whl")
+    upload = workflow.index("actions/upload-artifact@v4")
+
+    assert wheel_check < upload
+    assert "name: safe-coding-agent-harness-wheel" in workflow[upload:]
+    assert "path: dist/*.whl" in workflow[upload:]
+    assert "if-no-files-found: error" in workflow[upload:]
+
+
+def test_package_exposes_hidden_input_credential_command() -> None:
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+
+    assert (
+        'safe-harness-credentials = "safe_harness.credential_cli:main"'
+        in pyproject
+    )

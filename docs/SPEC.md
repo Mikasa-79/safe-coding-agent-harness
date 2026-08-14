@@ -179,11 +179,11 @@ run_tests 和 run_command 返回 ToolResult：ok、summary 和有限 data。测�
 
 适配器使用 OpenAI 兼容 chat completions 协议，temperature 为 0，系统提示由动作 Schema 生成。API URL、模型和凭据来自本地配置来源；异常信息不得包含认证头或 Key。
 
-当前 .env.local 只是开发兼容来源，属于明文文件，不满足最终安全存储要求。完成凭据模块后，默认来源应为操作系统安全存储，环境/.env 仅作为明确警告的兼容回退。
+目标平台 Windows 默认从 Windows Credential Manager 读取 API Key；`.env.local` 只保存 endpoint 与模型名。进程环境和 `.env.local` Key 继续作为明确警告的兼容覆盖来源，但不属于推荐安全流程。
 
 ### 4.8 CLI
 
-CLI 支持 task、workspace、policy、max_steps、show-events、audit-log、dry-run、no-memory 和 version。审批使用显式用户输入。后续凭据命令需要提供隐藏录入、status、set/update 和 clear，且任何命令都不得回显 Key。
+CLI 支持 task、workspace、policy、max_steps、show-events、audit-log、dry-run、no-memory 和 version。审批使用显式用户输入。独立 `safe-harness-credentials` 命令提供隐藏 `set`（同时承担首次录入和覆盖更新）、`status` 与 `clear`，任何路径都不得回显 Key。
 
 ### 4.9 双模式 WebUI
 
@@ -199,9 +199,9 @@ CLI 支持 task、workspace、policy、max_steps、show-events、audit-log、dry
 
 ### 4.10 包、CI 与部署
 
-项目以 Python wheel 作为选定分发形态。当前能构建 wheel，但尚未发布正式包索引。发布前需要验证 package data 包含 Web assets、定义支持平台和 Python 版本、提供安全 Key 配置流程，并从发布产物冷启动。
+项目以 Python wheel 作为选定分发形态。GitHub `Tests` workflow 在完整验证后构建、检查并上传命名 artifact，README 给出下载与安装流程；正式 PyPI 包索引发布是可选增强，不是当前选定渠道。package data 必须包含 Web assets，并提供 Windows 安全 Key 配置流程。
 
-GitHub Actions 在 push/PR 运行离线测试、机制演示和 wheel 构建。课程另外要求 .gitlab-ci.yml 包含 unit-test job，仍需补齐。GitHub Pages 工作流只发布静态 Demo assets，不注入 API Key。
+GitHub Actions 在 push/PR 运行离线测试、机制演示、wheel 构建/检查/上传。`.gitlab-ci.yml` 包含课程指定的 `unit-test` job；GitHub Pages 工作流只发布静态 Demo assets，不注入 API Key。
 
 ## 5. 领域与机制设计
 
@@ -277,18 +277,18 @@ ScriptedMockLLM 提供固定动作序列；机制演示每次创建临时错误�
 | 威胁 | 当前对策 | 最终要求 |
 | --- | --- | --- |
 | Key 被提交 | .gitignore、离线 CI、人工扫描 | 发布前历史扫描与文档化检查 |
-| Key 出现在命令历史 | README 使用本地引导，不要求命令行传 Key | 隐藏输入写入安全后端 |
+| Key 出现在命令历史 | `getpass` 隐藏输入，不接受命令行 Key 参数 | Windows Credential Manager 保存 |
 | .env 被读取 | Guardrail 拒绝秘密文件 | .env 仅兼容回退并明确明文风险 |
-| Key 出现在日志/错误 | 安全异常、脱敏、字段白名单 | 凭据模块和 Web API专项测试 |
-| 浏览器获得 Key | 当前无 WebUI | 只返回 configured 布尔值，绝不返回明文 |
-| 本地恶意网页调用 API | 当前无 WebUI | 回环、同源、随机令牌、Host/JSON 校验 |
-| OS 用户读取进程/存储 | 无法完全防御已控制本机的攻击者 | 使用操作系统钥匙串并声明信任边界 |
+| Key 出现在日志/错误 | 安全异常、脱敏、字段白名单、凭据专项测试 | 不输出底层敏感异常正文 |
+| 浏览器获得 Key | 只返回 configured 布尔值 | 绝不返回明文 |
+| 本地恶意网页调用 API | 回环、同源、随机令牌、Host/JSON 校验 | 不放宽回环信任边界 |
+| OS 用户读取进程/存储 | Windows Credential Manager；环境变量仅兼容来源 | 无法防御已控制同一 Windows 账户的攻击者 |
 
-### 7.3 计划中的凭据流程
+### 7.3 已实现的 Windows 凭据流程
 
-首次真实模式检测到缺少 Key时，引导隐藏录入；安全后端保存后仅显示“已配置”。用户可更新或清除。自动化测试使用内存假后端，禁止真实凭据进入测试。
+首次真实模式检测到缺少 Key 时，安全错误引导运行 `safe-harness-credentials set`；该命令用 `getpass` 隐藏录入并写入 Windows Credential Manager。安全后端保存后仅显示“configured”，重复 set 覆盖更新，clear 删除。自动化测试使用假 Windows API，真实 smoke 使用唯一临时 target 并验证清理。
 
-具体跨平台 Keyring 选择仍需单独 brainstorming；在该决策批准前不得声称安全凭据管理已完成。
+当前正式支持的安全后端仅为 Windows。Linux Secret Service 与 macOS Keychain 未实现，文档必须把它们列为平台限制；不得把明文环境变量描述成等价安全存储。
 
 ## 8. 系统架构
 
@@ -343,7 +343,7 @@ Open Design 是开发期外部工具，不进入项目运行时依赖。实际�
 
 ### 11.1 Wheel
 
-目标是从正式发布的 wheel 安装 CLI 和 WebUI。README 必须说明 Python/平台前提、安装、Mock 运行、真实 LLM 安全配置和已知限制。发布前从独立环境安装最终产物并验证资源完整性。
+GitHub `Tests` workflow 上传经过完整测试、机制演示和 Web asset 检查的 wheel artifact。README 说明 Python/Windows 前提、artifact 下载/安装、Mock 运行、真实 LLM 安全配置和已知限制；本地 clean-wheel smoke 继续验证资源完整性。
 
 ### 11.2 GitHub Pages
 
@@ -351,7 +351,7 @@ CI 从 Python package 中的唯一 Web assets 源发布静态页面。构建不�
 
 ### 11.3 CI
 
-GitHub Actions 继续负责 push/PR 的 pytest、机制演示和 wheel 构建；新增 Pages 构建/部署。为满足课程清单，还需提供 .gitlab-ci.yml 的 unit-test job，并确保最终 CI/CD 记录通过。
+GitHub Actions 负责 push/PR 的 pytest、机制演示、wheel 构建/上传以及 Pages 构建/部署；`.gitlab-ci.yml` 已提供 `unit-test` job。最终提交必须等待当前 main 的 GitHub Tests/Pages 通过；没有 GitLab hosted runner 的事实保持披露。
 
 ## 12. 验收标准
 
@@ -393,8 +393,8 @@ GitHub Actions 继续负责 push/PR 的 pytest、机制演示和 wheel 构建；
 | 协作式取消不立即生效 | UI 明示等待当前步骤；不强杀写文件操作 |
 | 标准库 HTTP 代码过多 | 实施中以测试和评审为准，必要时走设计变更 |
 | 公网演示被误认为真实 Agent | 固定 DEMO MODE 标识和能力说明 |
-| 凭据后端跨平台差异 | 单独 brainstorming 后确定，不提前承诺实现库 |
-| wheel 尚未正式发布 | 作为 P0 分发任务，发布后再标记完成 |
+| 凭据后端跨平台差异 | 当前明确支持 Windows Credential Manager；Linux/macOS 安全后端列为限制 |
+| wheel 未发布到 PyPI | GitHub Actions wheel artifact 是当前分发渠道；PyPI 保持可选增强 |
 | Open Design 尚未安装 | 先安装、真实生成原型并记录，不能追溯伪造 |
 | 浏览器自动化缺失 | 第一版用 Python 协议测试 + 人工视觉清单；复杂后再评审 |
 | 当前通用要求文件未纳入 docs | 保留未跟踪源文件，后续决定归档方式，不擅自提交 |
@@ -414,4 +414,11 @@ GitHub Actions 继续负责 push/PR 的 pytest、机制演示和 wheel 构建；
 
 - 版本 0.3.0 的本地双模式 WebUI 已实现并在本地范围获批；其实现、测试、配置和 Task 1–11 证据索引见 `PLAN.md`、`PROJECT_STATUS.md`、`AGENT_LOG.md` 与 `DELIVERABLES.md`。
 - GitLab `unit-test` 配置以及 Task 1–11 的单元测试、任务验证和本地评审证据均已本地完成；这不等同于 GitLab hosted job 已运行成功。
-- 仍待完成的真实开放项只有：whole-branch stage 2/final review、branch finishing、hosted CI/Pages/public URL 证据、操作系统支持的凭据存储、正式包发布、未满足但已豁免的不同类型 Agent 冷启动，以及学生本人完成的 `REFLECTION.md`。
+- 该时间点仍待完成的真实开放项包括 whole-branch stage 2/final review、branch finishing、hosted CI/Pages/public URL 证据、操作系统支持的凭据存储、分发、未满足但已豁免的不同类型 Agent 冷启动，以及学生本人完成的 `REFLECTION.md`；后续状态见下一节。
+
+## 16. 2026-08-14 最终合规收尾修订
+
+- Windows Credential Manager 后端、隐藏 `set`、非回显 `status`、覆盖更新与 `clear` 已实现；真实配置在缺少明文 Key 时读取安全后端，显式环境/`.env.local` 只作为有风险的兼容覆盖来源。
+- GitHub `Tests` workflow 在 wheel 内容门禁通过后上传 `safe-coding-agent-harness-wheel` artifact；README 给出获取、安装、安全配置和平台限制。
+- 提交树与完整 Git refs 的高置信凭据扫描只发现已知伪测试 fixture，没有真实 OpenAI/GitHub/AWS Key 或私钥；`.env.local` 继续被忽略。
+- 仍需学生本人最终确认 `REFLECTION.md`；不同类型 Agent 冷启动维持 unsatisfied/waived，GitLab hosted job 无远程证据。它们不得被改写为通过。

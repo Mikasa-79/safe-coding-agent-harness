@@ -46,3 +46,10 @@ jobs:
             safe_harness/web_assets/scenarios.json; do
             grep -F -- "$asset" wheel-contents.txt
           done
+
+      - name: Upload verified wheel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: safe-coding-agent-harness-wheel
+          path: dist/*.whl
+          if-no-files-found: error
