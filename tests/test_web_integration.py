@@ -54,6 +54,23 @@ class _ThrowingLLM:
         raise RuntimeError(self.message)
 
 
+class _WrappedPosixUrlToolDispatcher:
+    def execute(self, action: Action) -> ToolResult:
+        return ToolResult(
+            True,
+            "wrapped URL path probe completed",
+            {
+                "stdout": (
+                    "query=https://example.test/report"
+                    "?workspace=[/private-authenticated-projection-root/workspace]"
+                    "&view=summary\n"
+                    "fragment=https://example.test/"
+                    "#root={/private-authenticated-projection-root/workspace}\n"
+                )
+            },
+        )
+
+
 class _FakeRuntimeFactory:
     def __init__(
         self,
@@ -377,6 +394,54 @@ def test_real_missing_file_path_is_absent_from_events_and_audit_payload(
     assert tmp_path.name not in serialized
     assert tmp_path.parent.name not in serialized
     assert "[REDACTED]" in serialized
+
+
+def test_wrapped_posix_url_paths_are_absent_from_authenticated_events_and_audit(
+    tmp_path: Path,
+) -> None:
+    distinctive_root = "/private-authenticated-projection-root"
+    factory = _FakeRuntimeFactory(
+        tmp_path,
+        ScriptedMockLLM([
+            Action(ActionKind.RUN_TESTS),
+            Action(ActionKind.FINISH),
+        ]),
+        _WrappedPosixUrlToolDispatcher(),
+    )
+    app, manager = _fake_application(factory)
+    token = _injected_token(app)
+    status, created = _json_request(
+        app,
+        "POST",
+        "/api/v1/sessions",
+        token,
+        {"mode": "real", "task": "project wrapped URL paths", "max_steps": 3},
+    )
+    assert status == 201
+
+    final, _events = _poll_terminal(app, manager, created["session_id"], token)
+    events_status, events_payload = _json_request(
+        app,
+        "GET",
+        f"/api/v1/sessions/{created['session_id']}/events?after=0",
+        token,
+    )
+    audit_status, audit = _json_request(
+        app,
+        "GET",
+        f"/api/v1/sessions/{created['session_id']}/audit",
+        token,
+    )
+    serialized_events = json.dumps(events_payload, sort_keys=True)
+    serialized_audit = json.dumps(audit, sort_keys=True)
+
+    assert final["status"] == "completed"
+    assert events_status == 200
+    assert audit_status == 200
+    assert distinctive_root not in serialized_events
+    assert distinctive_root not in serialized_audit
+    assert "[REDACTED]" in serialized_events
+    assert "[REDACTED]" in serialized_audit
 
 
 def test_human_approval_executes_once_only_after_authenticated_approval(

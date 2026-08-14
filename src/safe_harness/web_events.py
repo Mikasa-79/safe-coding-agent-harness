@@ -150,7 +150,8 @@ def _is_url_component_value_start(value: str, index: int) -> bool:
         component_start = query_start + 1
     else:
         return False
-    return index == component_start or value[index - 1] in "=&;"
+    previous_visible = None if index == component_start else value[index - 1]
+    return _is_output_boundary(previous_visible)
 
 
 def _url_local_path_end(value: str, start: int) -> int:

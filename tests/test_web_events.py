@@ -321,6 +321,44 @@ def test_project_event_redacts_posix_paths_in_url_query_and_fragment_only() -> N
     )
 
 
+@pytest.mark.parametrize(("unsafe_url", "expected_url"), [
+    (
+        "https://example.test/?path=(/home/alice/workspace)&view=summary",
+        "https://example.test/?path=([REDACTED])&view=summary",
+    ),
+    (
+        "https://example.test/?path=[/home/alice/workspace]&view=summary",
+        "https://example.test/?path=[[REDACTED]]&view=summary",
+    ),
+    (
+        "https://example.test/?path={/home/alice/workspace}&view=summary",
+        "https://example.test/?path={[REDACTED]}&view=summary",
+    ),
+    (
+        "https://example.test/#path=(/home/alice/workspace)",
+        "https://example.test/#path=([REDACTED])",
+    ),
+    (
+        "https://example.test/#path=[/home/alice/workspace]",
+        "https://example.test/#path=[[REDACTED]]",
+    ),
+    (
+        "https://example.test/#path={/home/alice/workspace}",
+        "https://example.test/#path={[REDACTED]}",
+    ),
+])
+def test_project_event_redacts_wrapped_posix_url_component_values(
+    unsafe_url: str,
+    expected_url: str,
+) -> None:
+    projected = project_event({
+        "event": "tool_result",
+        "data": {"stdout": unsafe_url},
+    })
+
+    assert projected["data"]["stdout"] == expected_url
+
+
 def test_project_event_redacts_multiple_local_url_values_and_wrapped_paths() -> None:
     secret = "sk-not-a-real-secret-123456789"
     output = (
