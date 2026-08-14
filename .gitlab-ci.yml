@@ -1,0 +1,16 @@
+stages:
+  - test
+
+unit-test:
+  stage: test
+  image: python:3.11-slim
+  timeout: 10m
+  script:
+    - apt-get update
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends nodejs chromium chromium-sandbox gosu
+    - rm -rf /var/lib/apt/lists/*
+    - python -m pip install -e ".[dev]"
+    - install -d -o nobody -g nogroup /tmp/safe-harness-ci-home
+    - chown -R nobody:nogroup "$CI_PROJECT_DIR"
+    - gosu nobody env HOME=/tmp/safe-harness-ci-home python -m pytest -q
+    - gosu nobody env HOME=/tmp/safe-harness-ci-home python demos/mechanism_demo.py

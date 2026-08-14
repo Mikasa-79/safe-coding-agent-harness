@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="safe-harness-token" content="">
+  <title>Safe Coding Agent Harness</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <p class="eyebrow">受控执行记录</p>
+      <h1>Safe Coding Agent Harness</h1>
+    </div>
+    <output id="mode-badge" class="mode-badge" aria-live="polite">DEMO MODE</output>
+  </header>
+
+  <main class="dashboard-grid">
+    <section class="timeline-panel" aria-labelledby="timeline-heading">
+      <header class="timeline-header">
+        <div>
+          <p class="eyebrow">CHRONOLOGICAL TRACE</p>
+          <h2 id="timeline-heading">执行时间线</h2>
+          <p id="workspace-label" class="muted">内置安全演示数据</p>
+        </div>
+        <div class="legend" aria-label="治理状态说明">
+          <span class="legend-item status-allow"><i aria-hidden="true">✓</i> ALLOW</span>
+          <span class="legend-item status-ask"><i aria-hidden="true">?</i> ASK</span>
+          <span class="legend-item status-deny"><i aria-hidden="true">×</i> DENY</span>
+        </div>
+      </header>
+
+      <output id="status-output" class="run-status" aria-live="polite" tabindex="-1">请选择场景并开始</output>
+      <section id="state-view" class="state-view" aria-labelledby="state-heading">
+        <span class="state-mark" aria-hidden="true">空</span>
+        <div>
+          <h3 id="state-heading">尚无执行事件</h3>
+          <p id="state-description">开始后，受控行动和治理决策会按时间显示在这里。</p>
+        </div>
+      </section>
+
+      <ol id="timeline" class="timeline" aria-label="按时间排列的执行事件" aria-live="polite"></ol>
+
+      <details id="event-details" class="event-details">
+        <summary>当前事件的完整安全投影</summary>
+        <pre id="event-details-output">尚未选择事件。</pre>
+      </details>
+    </section>
+
+    <aside class="task-panel" aria-labelledby="task-heading">
+      <header class="panel-heading">
+        <p class="eyebrow">TASK / SCENARIO</p>
+        <h2 id="task-heading">执行设置</h2>
+      </header>
+
+      <label for="scenario-select">确定性场景</label>
+      <select id="scenario-select" disabled>
+        <option>正在验证场景目录…</option>
+      </select>
+      <p id="scenario-purpose" class="field-help">DEMO MODE 不调用后端工具或 LLM。</p>
+
+      <label for="session-mode">本地会话类型</label>
+      <select id="session-mode">
+        <option value="scripted">Scripted Mock</option>
+        <option value="real">Real task</option>
+      </select>
+
+      <label for="task-input">真实任务</label>
+      <textarea id="task-input" rows="5" maxlength="4000" placeholder="仅在 LOCAL LIVE MODE 的 Real task 中提交"></textarea>
+
+      <div class="inline-fields">
+        <div>
+          <label for="max-steps">最大步骤</label>
+          <input id="max-steps" type="number" min="1" max="50" value="8">
+        </div>
+        <div>
+          <label for="playback-speed">播放速度</label>
+          <select id="playback-speed">
+            <option value="1200">1×</option>
+            <option value="600">2×</option>
+            <option value="2400">0.5×</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="control-grid" aria-label="执行控制">
+        <button id="start-button" class="button button-primary" type="button" disabled>开始</button>
+        <button id="pause-button" class="button" type="button" disabled>暂停</button>
+        <button id="next-button" class="button" type="button" disabled>下一事件</button>
+        <button id="restart-button" class="button" type="button" disabled>重新开始</button>
+      </div>
+      <button id="cancel-button" class="button button-danger full-width" type="button" disabled>取消执行</button>
+    </aside>
+
+    <aside class="review-panel" aria-label="审批与审计">
+      <section id="approval-panel" class="approval-panel" role="dialog" aria-labelledby="approval-heading" hidden>
+        <p class="eyebrow status-ask">HUMAN APPROVAL · ASK ?</p>
+        <h2 id="approval-heading">需要人工审批</h2>
+        <dl class="approval-facts">
+          <div><dt>拟议操作</dt><dd id="approval-action">待提供</dd></div>
+          <div><dt>目标</dt><dd id="approval-target">待提供</dd></div>
+          <div><dt>安全后果</dt><dd id="approval-consequence">批准后仅继续当前受控会话。</dd></div>
+        </dl>
+        <p class="muted">批准建议会先打开二次确认；不会立即执行。</p>
+        <div class="approval-actions">
+          <button id="approve-button" class="button button-primary" type="button">批准建议</button>
+          <button id="reject-button" class="button" type="button">拒绝</button>
+        </div>
+      </section>
+
+      <section class="audit-panel" aria-labelledby="audit-heading">
+        <p class="eyebrow">AUDIT EXPORT</p>
+        <h2 id="audit-heading">审计摘要</h2>
+        <output id="audit-output" class="audit-output" aria-live="polite">尚无可导出的事件。</output>
+        <button id="export-button" class="button full-width" type="button" disabled>导出审计摘要</button>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="approval-dialog" class="approval-dialog" aria-labelledby="confirmation-heading" aria-describedby="confirmation-description">
+    <form method="dialog" class="dialog-content">
+      <p class="eyebrow status-ask">二次确认 · ASK ?</p>
+      <h2 id="confirmation-heading">确认批准受控操作？</h2>
+      <p id="confirmation-description" class="muted">请核对操作、目标和安全后果。确认前不会执行任何变更。</p>
+      <dl class="approval-facts">
+        <div><dt>拟议操作</dt><dd id="confirmation-action">待提供</dd></div>
+        <div><dt>目标</dt><dd id="confirmation-target">待提供</dd></div>
+        <div><dt>安全后果</dt><dd id="confirmation-consequence">仅记录并继续当前受控会话。</dd></div>
+      </dl>
+      <label class="acknowledgement" for="approval-ack">
+        <input id="approval-ack" type="checkbox">
+        <span>我已核对以上范围，并同意记录本次审批决定。</span>
+      </label>
+      <div class="dialog-actions">
+        <button id="approval-cancel" class="button" type="button">取消</button>
+        <button id="approval-confirm" class="button button-primary" type="button" disabled>确认批准</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

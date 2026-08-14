@@ -1,6 +1,6 @@
 # SPEC_PROCESS：Safe Coding Agent Harness 规格形成与迭代过程
 
-> 最近更新：2026-08-05
+> 最近更新：2026-08-10
 > 对应规格：`SPEC.md`
 > 目的：说明项目需求从何而来、如何转化为可测试机制、怎样根据实现证据迭代，以及当前规格仍有哪些缺口。
 
@@ -236,3 +236,162 @@ SPEC 尚未宣称项目达到生产级。项目反思已记录在 `REFLECTION.md
 本轮增强继续执行第 8 节流程。统一动作 Schema 明确了模型提示和解析器必须共享同一契约；dry-run 明确了工具、审批和记忆写入均不得发生；Policy v1 明确了版本、必填字段和未知字段的失败语义；命令反馈明确了引号解析与 8000 字符上限；持久化规格明确了记忆压缩和审计轮转。
 
 实现过程中唯一需要再次修订语义的是 dry-run 的记忆写入。测试暴露该边界后，SPEC 被收紧为“不持久化跨会话记忆”，随后代码和回归测试同步更新。最终规格证据为 `44 passed`、确定性机制演示 `PASS`、0.2.0 wheel 构建与干净安装成功。
+
+## 11. Superpowers 合规补强与 WebUI brainstorming（2026-08-05）
+
+### 11.1 历史处理原则
+
+读取新增的课程通用要求后，发现早期实现虽然有规格、测试、PR 和冷启动记录，但没有从头真实使用 Superpowers，也缺少课程要求的安全凭据、正式分发、GitLab unit-test job 和公网 WebUI。
+
+用户询问是否可以把历史伪装成“从头到尾都在使用 Superpowers”。主 Agent 明确拒绝虚构过程证据，并提出双轨方案：
+
+- 历史阶段只做有 Git 证据支持的回溯映射；
+- 当前起点之后真实执行 Superpowers 并留痕。
+
+用户批准该方案，并进一步确认：主 SPEC 与 PLAN 可以重组，但 AGENT_LOG、SPEC_PROCESS 等历史叙述不能改写旧事实，只能追加新阶段。
+
+### 11.2 关键迭代一：先做哪个合规增量
+
+主 Agent 将缺口分为安全凭据、分发/CI、WebUI 和过程证据。用户选择 WebUI 作为首次完整 Superpowers 实践任务，理由是需要让评审者直观看见 Harness。
+
+随后比较三种 Web 运行边界：
+
+1. 公网确定性演示 + 本地真实运行；
+2. 纯静态只读回放；
+3. 公网直接运行真实 LLM 和命令。
+
+用户选择第一种。该决策把“公开可访问”与“任意代码执行风险”分开：公网没有 Key 和工具，本地才调用真实 Harness。
+
+### 11.3 关键迭代二：公网是否接受任意任务
+
+比较了三种 DEMO MODE：
+
+- 预设场景；
+- 自由输入后关键词匹配；
+- 浏览器规则引擎动态生成动作。
+
+用户选择预设场景。关键词匹配和规则引擎虽然更像聊天产品，却会制造并不存在的自然语言理解能力，并增加与 Harness 主线无关的伪规划器。预设场景更透明、可重复且适合自动测试。
+
+### 11.4 关键迭代三：技术与部署边界
+
+用户依次批准：
+
+- 前端不引入 Node.js，使用原生 HTML/CSS/JavaScript；
+- 公网部署到 GitHub Pages；
+- 本地增加薄 Web 适配层并直接调用 AgentHarness，不启动 CLI 子进程并解析终端文本；
+- Python 标准库 HTTP 优先；
+- 同一工作区一个活动会话；
+- 短轮询更新事件；
+- 取消只能在步骤边界协作式生效。
+
+这些决策保持了当前项目零默认运行时依赖的特征，同时承认标准库 HTTP 若造成过多安全代码，需要通过设计变更重新评审。
+
+### 11.5 分节批准
+
+brainstorming 将设计拆为五节并逐节请求批准：
+
+1. 目标、非目标与双模式架构；
+2. 页面布局、五个演示场景和 HITL 体验；
+3. 会话、API、事件投影与取消语义；
+4. 本地 Web 安全、错误处理、TDD 和验收；
+5. 历史/新阶段边界、worktree、subagent、冷启动和两阶段评审。
+
+用户逐节批准。批准过程中还要求解释 subagent 和 Open Design；最终确认实际安装并使用 Open Design 生成原生 Web 原型，并明确授权实施阶段使用 bounded subagent 完成细粒度任务及两阶段评审。
+
+### 11.6 AI 建议与人工决策
+
+AI 提出并被采纳：
+
+- 双模式而非公网远程执行；
+- 预设场景而非关键词伪智能；
+- 同一份 Web assets 服务 Pages 和本地模式；
+- 本地 API 不返回 RunState 原始对象；
+- 步骤边界取消，不强杀正在写文件的操作；
+- 规格冷启动必须使用不同类型 Agent，普通 Codex subagent 不能冒充；
+- 历史过程不得倒推伪造。
+
+人工明确选择：
+
+- 在安全凭据、分发与 WebUI 中优先 WebUI；
+- 不引入 Node.js 前端工程；
+- 使用 GitHub Pages；
+- 实际采用 Open Design；
+- 允许重构总 SPEC/PLAN，但保持过程历史真实。
+
+### 11.7 当前门禁
+
+批准后的设计已写入 docs/superpowers/specs/2026-08-05-webui-design.md，并据此重构总 SPEC。下一步必须先由用户审阅书面规格，再调用 writing-plans。PLAN 和实现代码在此阶段均不修改。
+
+## 12. writing-plans 细化结果（2026-08-05）
+
+用户明确回复“书面规格批准”后，主 Agent 才触发 superpowers:writing-plans。范围检查确认总 SPEC 含多个后续子系统，因此本次只为已经独立批准的 WebUI 生成计划；安全凭据、包索引正式发布和最终反思继续保留为单独子项目，避免计划暗中扩张。
+
+计划先锁定文件职责，再按依赖拆为 11 个可独立评审任务：Open Design 证据、取消、事件投影、五个场景、会话、运行时、HTTP、前端、打包/CI、集成验证和文档/PR。Task 2 与 Task 3 无共享依赖，可并行；其余按显式接口推进。
+
+计划自审重点修正：
+
+- API 外部查询参数统一为 after，内部方法参数保留 after_sequence；
+- 公网场景删除 stdout/stderr 和计时文本，避免临时路径与运行耗时破坏确定性；
+- Mock 明确使用临时 fixture 工作区；
+- 本地 token 只注入 HTML 响应并保存在页面内存；
+- Host、错误码、CSP、请求体上限和审批 ID 采用可测试的具体合同；
+- Open Design 固定官方 0.17.0 Windows x64 安装包并验证 SHA-256；
+- GitHub Pages Actions 使用写计划时官方仓库的当前 major：configure-pages v6、upload-pages-artifact v5、deploy-pages v5。
+
+完整计划位于 docs/superpowers/plans/2026-08-05-webui-implementation.md。自审确认 11 个 Task 覆盖双模式、五场景、安全、HITL、取消、Open Design、分发和过程证据，未发现 TODO/TBD 类占位符，接口统一为外部 after 与内部 after_sequence。下一门禁是用户选择执行模式；正式代码执行前还必须完成 Task 1 和不同类型 Agent 冷启动。
+
+## 13. 不同类型 Agent 冷启动尝试与用户豁免（2026-08-07）
+
+Task 1 完成后，按批准计划选择 Claude Code 作为不同于 Codex 的陌生 Agent。实际过程如下：
+
+- 检测到 Claude Code CLI 2.1.92；
+- 从已批准的 `feature/webui` 头部 `5120698` 创建一次性分支 `cold-start/claude-webui` 和 `.worktrees/claude-cold-start`；
+- 新建独立 `.venv`、安装 `.[dev]`，基线结果为 `44 passed in 7.53s`；
+- 确认冷启动目录没有 `CLAUDE.md` 或已有代码改动；
+- 使用计划中的原始冷启动提示词调用 Claude Code；调用在模型读取规格前返回 `Not logged in · Please run /login`；
+- 该调用的 API token 用量和费用均为 0，没有产生问题、解释、测试、代码 diff 或提交；
+- 用户因 Claude Code 无法登录而取消尝试，并于 2026-08-07 明确决定彻底跳过该门禁；
+- 清理前确认分支仍位于 `5120698` 且工作树无改动，随后删除一次性 worktree 和分支。
+
+因此，这次结果不是冷启动通过，也没有可用于修订接口的陌生 Agent 反馈。用户豁免只允许 WebUI 实现继续，不满足原课程过程要求。后续 PROJECT_STATUS、PLAN、最终交付总结和反思必须持续披露该缺口，不得将它改写成有效的 Claude 验证。
+
+## 14. Task 11 冷启动证据逐字段核对（2026-08-10）
+
+为避免最终交付把“计划要求记录的字段”误写成“实际产生的字段”，本节按原计划逐项核对。
+
+### 14.1 Agent 与原始提示词
+
+- 不同类型 Agent：Claude Code CLI 2.1.92。
+- 运行结果：CLI 在模型读取任何规格前返回 `Not logged in · Please run /login`。
+- 原计划中的 exact cold-start prompt 如下；这是**提交给 CLI 的计划提示词**，不是成功模型会话的输出：
+
+```text
+You are performing a cold-start specification test, not a normal coding assignment. Read only docs/SPEC.md, docs/PLAN.md, docs/superpowers/plans/2026-08-05-webui-implementation.md, and docs/design. Inspect repository code only as needed to attempt Task 2 and Task 3. Do not ask for prior chat history. Follow the written TDD steps exactly. If any interface, expected failure, security rule, or file boundary is ambiguous, stop at that point and ask a precise question instead of guessing. Report: the first ambiguous sentence, your attempted interpretation, every missing prerequisite, and the diff you produced before stopping.
+```
+
+### 14.2 实际输出字段
+
+| 计划要求的字段 | 实际证据 |
+| --- | --- |
+| 规格读取 | 未发生；Claude Code 未登录，未进入模型会话。 |
+| 问题 | 未记录/无；不是“没有歧义”，而是 Agent 没有机会提问。 |
+| attempted interpretation / misinterpretations | 未记录/无；不得推断或补写。 |
+| missing prerequisites | 只观察到 Claude Code 账户未登录；模型未产生自己的 prerequisite 报告。 |
+| 测试 | Agent 未运行测试；`44 passed in 7.53s` 是控制端在一次性 worktree 中建立的前置基线，不是 Claude 输出。 |
+| produced diff | 无；清理前 worktree 干净，branch 仍位于 `5120698`。 |
+| commit | 无。 |
+
+### 14.3 人工决定与 SPEC/PLAN before/after
+
+- 人工决定：用户先取消 `/login` 步骤，随后于 2026-08-07 明确彻底跳过该门禁；一次性 worktree/branch 在确认干净后删除。
+- Before：`SPEC.md` 与 `PLAN.md` 把不同类型 Agent 冷启动写为 WebUI implementation 的强制前置门禁，并预期用陌生 Agent 的问题/diff 修订接口。
+- After：提交 `3e862b1` 明确写入“豁免只解除实施阻塞，不构成 PASS，课程过程项仍未满足”；Task 2–11 因用户决定可以继续，但最终文档必须披露缺口。
+- 由 Agent 反馈导致的 SPEC/PLAN 接口修订：无。此次 before/after 是对失败尝试和用户 waiver 的过程修订，不是由不存在的 Claude 问题、误解或 diff 推导出的技术修订。
+
+因此，Task 11 继续把该门禁标记为 **unsatisfied/waived—not passed**。
+
+## 15. Task 11 verification-evidence reconciliation（2026-08-11）
+
+Task 11 的七份文档实施提交为 `b2dba39`。控制端的 binding 本地验证在该提交上取得完整 pytest `284 passed in 92.00s`、确定性机制演示 PASS、显式 Python 3.11.7 compileall PASS 和 canonical scenario regenerate/no-diff PASS。干净 0.3.0 wheel smoke 的 wheel 为 51,965 bytes，SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841`；no-index/no-deps 安装后版本为 0.3.0，Web CLI help exit 0，安装 index asset 为 true，cleanup 为 true。piped-help 的第一次尝试受 broken-pipe 行为影响，不计入 PASS；随后 clean rerun 是绑定证据。
+
+2026-08-11 对未改变的 `b2dba39` 补充运行得到 `284 passed in 80.18s` 和 demo PASS；它仅作 supplementary evidence，不替代绑定 92.00s wheel-validation run。该 reconciliation 不改变不同类型 Agent 冷启动的事实：Claude Code 2.1.92 仍是 **unsatisfied/waived—not passed**；正式 Task 11/whole-branch review 和全部远端证据仍 pending。

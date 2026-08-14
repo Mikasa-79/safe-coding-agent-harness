@@ -14,29 +14,12 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from safe_harness.agent import AgentHarness
+from safe_harness.demo_scenarios import FIXED_SOURCE, create_broken_project
 from safe_harness.governance import Guardrail
 from safe_harness.llm import ScriptedMockLLM
 from safe_harness.models import Action, ActionKind, RunState, RunStatus
 from safe_harness.tools import ToolDispatcher
 from safe_harness.trace import render_event
-
-
-BROKEN_SOURCE = """def add(left: int, right: int) -> int:
-    return left - right
-"""
-
-FIXED_SOURCE = """def add(left: int, right: int) -> int:
-    # Deliberately changes the file size as well as the operator so Python's
-    # timestamp/size bytecode cache cannot reuse the broken module.
-    return left + right
-"""
-
-TEST_SOURCE = """from src.calculator import add
-
-
-def test_adds_two_numbers() -> None:
-    assert add(1, 2) == 3
-"""
 
 
 def make_harness(
@@ -54,15 +37,6 @@ def make_harness(
         observer=observer,
     )
     return harness, llm
-
-
-def create_broken_project(workspace: Path) -> None:
-    """Create the same initial failure on every demonstration run."""
-    (workspace / "src").mkdir(parents=True)
-    (workspace / "tests").mkdir(parents=True)
-    (workspace / "src" / "__init__.py").write_text("", encoding="utf-8")
-    (workspace / "src" / "calculator.py").write_text(BROKEN_SOURCE, encoding="utf-8")
-    (workspace / "tests" / "test_calculator.py").write_text(TEST_SOURCE, encoding="utf-8")
 
 
 def demonstrate_feedback_loop(workspace: Path, observer: Callable[[dict[str, Any]], None] | None = None) -> RunState:
