@@ -616,3 +616,10 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - Fresh controller evidence on the approved tree: full pytest `304 passed in 73.65s` (exit 0), deterministic mechanism demo PASS, Python 3.11.7 and compileall exit 0, canonical catalog regenerate/no-diff exit 0, and clean diff check. Before bookkeeping the feature worktree was clean; `.superpowers`/`dist`/`build`/wheel artifacts were untracked, `REFLECTION.md` had no diff, and the secret scan found only known intentional fake test fixtures.
 - Temporary clean-wheel smoke: `safe_coding_agent_harness-0.3.0-py3-none-any.whl`, 52,349 bytes, SHA-256 `A74D5F9DDD95878DEA96CA7D3823E4F8DB2DF73A63EC3AAA697E170EFD1831A0`; fresh Python 3.11 venv installation used `--no-index --no-deps` and verified version 0.3.0, installed index asset `True`, and Web CLI help exit 0. Parent-directory/prefix validation preceded removal and `TEMP_CLEANED=True`; this is not a current `dist` artifact or release.
 - The second wave was explicitly authorized by the user on 2026-08-14. Local final technical findings are closed; no lifecycle/frontend/CI/dependency/deferred-Minor work, push, PR, merge, deploy, hosted run, publication, credential storage, or `docs/REFLECTION.md` change is claimed.
+
+## 2026-08-14 feature branch publication status
+
+- `feature/webui` was pushed to `origin` after the final local branch test (`304 passed in 74.08s`) and now tracks `origin/feature/webui`.
+- Draft PR [#5](https://github.com/Mikasa-79/safe-coding-agent-harness/pull/5) targets `main` with the complete governed WebUI implementation and its local verification evidence.
+- GitHub CLI authentication remained valid. The earlier connection failure was caused by command-line tools attempting direct access while the browser used the Windows proxy at `127.0.0.1:18081`; temporary process-level `HTTP_PROXY`/`HTTPS_PROXY` settings restored GitHub connectivity without persisting credentials or proxy settings.
+- The PR is not merged or deployed. Latest-head GitHub Actions, hosted Pages/public-URL evidence, and any review feedback remain pending.
