@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-14
-> 当前阶段：0.3.0 WebUI、中文确定性场景、Windows 安全凭据与 hosted wheel 分发已验证；PR #8 等待合并
+> 当前阶段：0.3.0 工程收尾完成；WebUI、中文场景、Windows 安全凭据、hosted wheel、PR #8 与 merged-main Tests/Pages 均已验证
 
 ## 文档维护约定
 
@@ -58,8 +58,8 @@
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
 | 安全凭据管理 | 已完成（Windows） | Windows Credential Manager 后端、隐藏 set、非回显 status、覆盖更新/clear 与真实临时 target smoke 已通过；Linux/macOS 安全后端未实现 |
-| Wheel 分发 | 已完成并 hosted 验证 | Tests workflow 在内容门禁后上传命名 artifact；run `31789808709` 产物已从全新 Python 3.11 环境冷安装通过 |
-| 课程 CI 补充 | GitHub 已验证；最终分支/GitLab 待托管验证 | 当前 main Tests run `31780705175` 与 Pages run `31780705172` 已成功；`.gitlab-ci.yml` 的 `unit-test` 尚无 hosted 通过记录 |
+| Wheel 分发 | 已完成并 hosted 验证 | branch artifact 已完成全新 Python 3.11 冷安装；merged-main Tests run `31790351072` 也上传未过期 artifact |
+| 课程 CI 补充 | GitHub 已验证；GitLab 待托管验证 | merged-main Tests run `31790351072` 与 Pages run `31790351112` 已成功；`.gitlab-ci.yml` 的 `unit-test` 尚无 hosted 通过记录 |
 
 ## 3. 已完成的主要实现
 
@@ -645,4 +645,5 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - 最终变更树验证：完整 pytest `317 passed in 75.72s`；机制演示 PASS；Python 3.11.7 compileall、catalog no-diff、credential status 和 diff check 通过。clean wheel 为 56,558 bytes、SHA-256 `5C9FD64FE4D718ABA547C3184AB823792E309CD1075BC0DBA3B8311BBE14E14D`；全新 Python 3.11 venv 离线安装后版本 0.3.0、installed index asset `True`，Harness/Web/Credential 三个 console CLI 均通过，临时树 `TEMP_CLEANED=True`。
 - 提交 `c01c1f8` 已推送并创建 PR #8。branch run `31789808709` 首次通过；PR run `31789857328` 首次因两个 Chrome DevTools endpoint 启动超时得到 `2 failed, 315 passed`，同 SHA failed-job attempt 2 未改代码即通过全部九个步骤并上传 artifact。
 - run `31789808709` 的 `safe-coding-agent-harness-wheel` 已下载验证：wheel 56,466 bytes、SHA-256 `47825378138FC7950135A1263A47BB9D12F03B64F04AE2B106D3F0C494B77774`；全新 Python 3.11 离线安装后版本 0.3.0、Web asset `True`、三个 CLI 通过，`HOSTED_TEMP_CLEANED=True`。
-- 当前剩余门禁：PR #8 合并与合并后 main Tests/Pages 检查；GitLab hosted job、不同类型 Agent 冷启动和学生本人反思继续按事实披露。
+- PR #8 已合并为 `efd3233d52eae996e8e32121d864749b91b72509`；merged-main Tests run `31790351072` 与 Pages run `31790351112` 均成功，wheel upload 步骤通过。公网入口再次返回 HTTP 200，并包含中文“执行时间线”和 `DEMO MODE`。
+- 远端 `final/compliance-closeout` 已删除。工程收尾没有剩余代码/分发/部署门禁；GitLab hosted job、不同类型 Agent 冷启动和学生本人反思继续按事实披露，不改写为通过。

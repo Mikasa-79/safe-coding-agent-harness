@@ -245,11 +245,11 @@ Pages workflow 已在 GitHub hosted runner 通过并部署公网 Demo；`.gitlab
 → 上传 safe-coding-agent-harness-wheel artifact
 ```
 
-CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付费接口。当前 `main` 提交 `9584207` 的 GitHub Tests run `31780705175` 与 Pages run `31780705172` 已通过；最终合规提交 `c01c1f8` 的 branch/PR Tests run `31789808709`、`31789857328` 也均通过并上传 wheel artifact。GitLab hosted `unit-test` 仍无远程运行证据。
+CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付费接口。最终合规 PR #8 已合并为 `efd3233`；合并后的 GitHub Tests run `31790351072` 与 Pages run `31790351112` 均通过，Tests 上传了未过期的命名 wheel artifact。GitLab hosted `unit-test` 仍无远程运行证据。
 
 ## 已知限制
 
-- Task 1–11、whole-branch 两阶段复审、路径/清理修复、PR/Pages 交付均已有可追溯证据；最终合规补强的 hosted wheel artifact 仍需等待本分支 CI。
+- Task 1–11、whole-branch 两阶段复审、路径/清理修复、PR/Pages、Windows 安全凭据和 hosted wheel 分发均已有可追溯证据。
 - 不同类型 Agent 规格冷启动未通过：Claude Code 2.1.92 因未登录而没有读取规格、提问或产生 diff；用户明确豁免了门禁，但课程过程项仍未满足。
 - Pages URL、GitHub hosted workflow、PR 与 merged-main CI 已验证；GitLab hosted `unit-test` 和正式 PyPI 发布没有远程证据。
 - Windows Credential Manager 是当前唯一正式安全后端；Linux Secret Service 与 macOS Keychain 未实现。明文环境变量/`.env.local` Key 只保留兼容性，不是等价安全存储。

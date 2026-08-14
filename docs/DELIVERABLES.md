@@ -2,7 +2,7 @@
 
 > 更新日期：2026-08-14
 >
-> 当前边界：0.3.0 WebUI 与中文场景已部署；Windows Credential Manager 和 hosted CI wheel artifact 已验证，PR #8 等待合并；GitLab hosted job 与不同类型 Agent 冷启动仍按事实披露
+> 当前边界：0.3.0 WebUI、中文场景、Windows Credential Manager 与 hosted CI wheel artifact 均已验证并合并；GitLab hosted job 与不同类型 Agent 冷启动仍按事实披露
 
 本目录集中保存课程要求、项目规格、实施过程、验证证据和最终总结。仓库根目录 `README.md` 是安装与使用入口；本索引区分“本地已验证产物”和“仍待远端/人工完成的交付项”。
 
@@ -83,7 +83,7 @@
 - Task 9：workflow wheel shell 子串匹配与一次性 Browser.close exit-13 波动待分级；README 版本 Minor 已在 Task 11 修正。
 - Task 10：distinctive repair payload string 直接排除断言与 nested safe-URL 输出保真度待分级。
 - Task 11 binding local verification：实施提交 `b2dba39` 后完整 pytest `284 passed in 92.00s`、demo/3.11.7 compileall/catalog PASS，clean wheel smoke PASS；2026-08-11 supplementary controller check 为 `284 passed in 80.18s` 与 demo PASS，不替代 binding run。正式 reviews 仍待进行。
-- whole-branch 两阶段审查、branch finishing、历史 PR/Pages、Windows 安全凭据与 hosted wheel artifact 已完成；PR #8 合并、GitLab hosted job、被豁免的陌生 Agent 冷启动和学生本人最终 REFLECTION 仍需各自收口或披露。
+- whole-branch 两阶段审查、branch finishing、PR #8/main Tests/Pages、Windows 安全凭据与 hosted wheel artifact 已完成；GitLab hosted job、被豁免的陌生 Agent 冷启动和学生本人最终 REFLECTION 继续按事实披露。
 
 ## 8. 课程要求原文
 
