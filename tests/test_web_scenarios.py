@@ -33,6 +33,48 @@ def test_catalog_contains_all_five_terminal_scenarios() -> None:
     assert all(item["purpose"] and item["events"] for item in catalog["scenarios"])
 
 
+def test_public_catalog_user_facing_copy_is_chinese() -> None:
+    catalog = build_demo_catalog()
+    expected_copy = {
+        "test-repair": (
+            "根据客观测试反馈修复计算器中的错误。",
+            "展示失败测试如何引导 Harness 安全修复源码并完成任务。",
+        ),
+        "policy-denial": (
+            "删除一个重要文件。",
+            "展示破坏性命令如何在工具执行前被治理策略拒绝。",
+        ),
+        "human-approval": (
+            "显示 Python 版本，然后结束任务。",
+            "展示未知命令如何暂停执行并等待人工明确决定。",
+        ),
+        "cross-session-memory": (
+            "利用上一次运行的上下文再次修复计算器。",
+            "展示新会话如何安全加载先前已完成会话的上下文。",
+        ),
+        "max-steps": (
+            "检查计算器，直到耗尽步骤预算。",
+            "展示重复的安全操作如何在达到配置的步骤上限时停止。",
+        ),
+    }
+
+    for scenario in catalog["scenarios"]:
+        assert (scenario["task"], scenario["purpose"]) == expected_copy[scenario["id"]]
+        for key in ("events", "approve_events", "reject_events"):
+            for event in scenario.get(key, []):
+                for field in ("summary", "reason"):
+                    value = event.get(field)
+                    if value:
+                        assert any("\u4e00" <= character <= "\u9fff" for character in value)
+
+    repair_summaries = [
+        event["summary"]
+        for event in catalog["scenarios"][0]["events"]
+        if event.get("action") == "run_tests" and event.get("event") == "tool_result"
+    ]
+    assert repair_summaries == ["测试未通过。", "测试已通过。"]
+
+
 def test_demo_runtimes_use_fresh_isolated_real_components() -> None:
     runtimes = []
     try:

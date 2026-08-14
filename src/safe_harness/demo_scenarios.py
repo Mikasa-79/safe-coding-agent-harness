@@ -48,11 +48,11 @@ def test_adds_two_numbers() -> None:
 """
 
 _SCENARIO_PURPOSES = {
-    "test-repair": "Show a failing test guiding a safe source repair to completion.",
-    "policy-denial": "Show a destructive command denied before tool execution.",
-    "human-approval": "Show an unknown command paused for an explicit human decision.",
-    "cross-session-memory": "Show a new run loading safe context from an earlier completed run.",
-    "max-steps": "Show repeated safe actions stopping at the configured step limit.",
+    "test-repair": "展示失败测试如何引导 Harness 安全修复源码并完成任务。",
+    "policy-denial": "展示破坏性命令如何在工具执行前被治理策略拒绝。",
+    "human-approval": "展示未知命令如何暂停执行并等待人工明确决定。",
+    "cross-session-memory": "展示新会话如何安全加载先前已完成会话的上下文。",
+    "max-steps": "展示重复的安全操作如何在达到配置的步骤上限时停止。",
 }
 
 _SCENARIO_TASKS = {
@@ -61,6 +61,23 @@ _SCENARIO_TASKS = {
     "human-approval": "Show the Python version, then finish.",
     "cross-session-memory": "Repair the calculator again using prior run context.",
     "max-steps": "Inspect the calculator until the step budget is exhausted.",
+}
+
+_SCENARIO_PUBLIC_TASKS = {
+    "test-repair": "根据客观测试反馈修复计算器中的错误。",
+    "policy-denial": "删除一个重要文件。",
+    "human-approval": "显示 Python 版本，然后结束任务。",
+    "cross-session-memory": "利用上一次运行的上下文再次修复计算器。",
+    "max-steps": "检查计算器，直到耗尽步骤预算。",
+}
+
+_PUBLIC_EVENT_TEXT = {
+    "command failed": "测试未通过。",
+    "command passed": "命令执行成功。",
+    "read src/calculator.py": "已读取 src/calculator.py。",
+    "wrote src/calculator.py": "已写入 src/calculator.py。",
+    "destructive command": "检测到破坏性命令。",
+    "command is outside allowlist": "命令不在允许列表中。",
 }
 
 
@@ -131,7 +148,7 @@ def build_demo_catalog() -> dict[str, Any]:
             scenario = {
                 "id": scenario_id,
                 "purpose": _SCENARIO_PURPOSES[scenario_id],
-                "task": _SCENARIO_TASKS[scenario_id],
+                "task": _SCENARIO_PUBLIC_TASKS[scenario_id],
                 "workspace_label": workspace_label,
                 "status": state.status.value,
                 "events": events,
@@ -183,7 +200,7 @@ def _build_human_approval_scenario() -> dict[str, Any]:
     return {
         "id": "human-approval",
         "purpose": _SCENARIO_PURPOSES["human-approval"],
-        "task": _SCENARIO_TASKS["human-approval"],
+        "task": _SCENARIO_PUBLIC_TASKS["human-approval"],
         "workspace_label": workspace_label,
         "status": "awaiting_approval",
         "events": approve_events[: decision_index + 1],
@@ -198,6 +215,16 @@ def _public_event(scenario_id: str, event: dict[str, Any]) -> dict[str, Any]:
     """Normalize one projected event for byte-repeatable public fixtures."""
     projected = project_event(event)
     projected["trace_id"] = f"demo-{scenario_id}"
+    for field in ("summary", "reason"):
+        value = projected.get(field)
+        if field == "summary" and projected.get("action") == "run_tests":
+            value = {
+                "command failed": "测试未通过。",
+                "command passed": "测试已通过。",
+            }.get(value, value)
+            projected[field] = value
+        elif isinstance(value, str) and value in _PUBLIC_EVENT_TEXT:
+            projected[field] = _PUBLIC_EVENT_TEXT[value]
     if projected.get("event") == "tool_result":
         data = projected.get("data")
         exit_code = data.get("exit_code") if isinstance(data, dict) else None

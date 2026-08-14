@@ -139,12 +139,18 @@ def test_demo_playback_approval_branches_and_export_use_the_real_browser(
     assert result["initial"] == {
         "mode": "DEMO MODE",
         "startEnabled": True,
+        "scenario": "test-repair · 根据客观测试反馈修复计算器中的错误。",
+        "purpose": "展示失败测试如何引导 Harness 安全修复源码并完成任务。",
     }
     assert result["approved"]["disabledDangerUsesBorder"] is True
     assert result["pending"] == {
         "events": 4,
         "approvalVisible": True,
-        "status": "DEMO · awaiting_approval · 需要人工决定",
+        "status": "DEMO · 等待审批 · 需要人工决定",
+        "eventSequence": "事件 04",
+        "eventKind": "治理决策",
+        "eventTitle": "运行命令",
+        "eventSummary": "需要人工审批",
         "disabledPrimaryUsesSurface": True,
     }
     assert result["confirmation"] == {
@@ -526,6 +532,8 @@ try {
   const initial = await evaluate(`(() => ({
     mode: document.getElementById("mode-badge").textContent,
     startEnabled: !document.getElementById("start-button").disabled,
+    scenario: document.getElementById("scenario-select").selectedOptions[0].textContent,
+    purpose: document.getElementById("scenario-purpose").textContent,
   }))()`);
 
   const pending = await evaluate(`(() => {
@@ -536,10 +544,15 @@ try {
     document.getElementById("start-button").click();
     document.getElementById("pause-button").click();
     for (let index = 0; index < 4; index += 1) document.getElementById("next-button").click();
+    const latest = document.getElementById("timeline").lastElementChild;
     return {
       events: document.getElementById("timeline").children.length,
       approvalVisible: !document.getElementById("approval-panel").hidden,
       status: document.getElementById("status-output").textContent,
+      eventSequence: latest.querySelector(".event-sequence").textContent,
+      eventKind: latest.querySelector(".event-topline span:first-child").textContent,
+      eventTitle: latest.querySelector("h3").textContent,
+      eventSummary: latest.querySelector("p").textContent,
       disabledPrimaryUsesSurface: getComputedStyle(document.getElementById("start-button")).backgroundColor
         === getComputedStyle(document.getElementById("task-input")).backgroundColor,
     };

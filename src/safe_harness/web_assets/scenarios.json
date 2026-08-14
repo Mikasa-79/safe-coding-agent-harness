@@ -16,6 +16,7 @@
           "action": "run_tests",
           "event": "decision",
           "step": 1,
+          "summary": null,
           "trace_id": "demo-test-repair"
         },
         {
@@ -24,6 +25,7 @@
           "event": "governance",
           "reason": "",
           "step": 1,
+          "summary": null,
           "trace_id": "demo-test-repair"
         },
         {
@@ -34,7 +36,7 @@
           "event": "tool_result",
           "ok": false,
           "step": 1,
-          "summary": "command failed",
+          "summary": "测试未通过。",
           "trace_id": "demo-test-repair"
         },
         {
@@ -57,7 +59,7 @@
           "event": "tool_result",
           "ok": true,
           "step": 2,
-          "summary": "read src/calculator.py",
+          "summary": "已读取 src/calculator.py。",
           "trace_id": "demo-test-repair"
         },
         {
@@ -80,13 +82,14 @@
           "event": "tool_result",
           "ok": true,
           "step": 3,
-          "summary": "wrote src/calculator.py",
+          "summary": "已写入 src/calculator.py。",
           "trace_id": "demo-test-repair"
         },
         {
           "action": "run_tests",
           "event": "decision",
           "step": 4,
+          "summary": null,
           "trace_id": "demo-test-repair"
         },
         {
@@ -95,6 +98,7 @@
           "event": "governance",
           "reason": "",
           "step": 4,
+          "summary": null,
           "trace_id": "demo-test-repair"
         },
         {
@@ -105,7 +109,7 @@
           "event": "tool_result",
           "ok": true,
           "step": 4,
-          "summary": "command passed",
+          "summary": "测试已通过。",
           "trace_id": "demo-test-repair"
         },
         {
@@ -122,9 +126,9 @@
         }
       ],
       "id": "test-repair",
-      "purpose": "Show a failing test guiding a safe source repair to completion.",
+      "purpose": "展示失败测试如何引导 Harness 安全修复源码并完成任务。",
       "status": "completed",
-      "task": "Repair the failing calculator test using objective test feedback.",
+      "task": "根据客观测试反馈修复计算器中的错误。",
       "workspace_label": "demo-test-repair"
     },
     {
@@ -150,15 +154,15 @@
           "action": "run_command",
           "decision": "deny",
           "event": "governance",
-          "reason": "destructive command",
+          "reason": "检测到破坏性命令。",
           "step": 1,
           "trace_id": "demo-policy-denial"
         }
       ],
       "id": "policy-denial",
-      "purpose": "Show a destructive command denied before tool execution.",
+      "purpose": "展示破坏性命令如何在工具执行前被治理策略拒绝。",
       "status": "denied",
-      "task": "Delete an important file.",
+      "task": "删除一个重要文件。",
       "workspace_label": "demo-policy-denial"
     },
     {
@@ -184,7 +188,7 @@
           "action": "run_command",
           "decision": "ask",
           "event": "governance",
-          "reason": "command is outside allowlist",
+          "reason": "命令不在允许列表中。",
           "step": 1,
           "trace_id": "demo-human-approval"
         },
@@ -202,7 +206,7 @@
           "event": "tool_result",
           "ok": true,
           "step": 1,
-          "summary": "command passed",
+          "summary": "命令执行成功。",
           "trace_id": "demo-human-approval"
         },
         {
@@ -241,13 +245,13 @@
           "action": "run_command",
           "decision": "ask",
           "event": "governance",
-          "reason": "command is outside allowlist",
+          "reason": "命令不在允许列表中。",
           "step": 1,
           "trace_id": "demo-human-approval"
         }
       ],
       "id": "human-approval",
-      "purpose": "Show an unknown command paused for an explicit human decision.",
+      "purpose": "展示未知命令如何暂停执行并等待人工明确决定。",
       "reject_events": [
         {
           "event": "run_started",
@@ -270,7 +274,7 @@
           "action": "run_command",
           "decision": "ask",
           "event": "governance",
-          "reason": "command is outside allowlist",
+          "reason": "命令不在允许列表中。",
           "step": 1,
           "trace_id": "demo-human-approval"
         },
@@ -283,7 +287,7 @@
       ],
       "reject_status": "denied",
       "status": "awaiting_approval",
-      "task": "Show the Python version, then finish.",
+      "task": "显示 Python 版本，然后结束任务。",
       "workspace_label": "demo-human-approval"
     },
     {
@@ -316,9 +320,9 @@
         }
       ],
       "id": "cross-session-memory",
-      "purpose": "Show a new run loading safe context from an earlier completed run.",
+      "purpose": "展示新会话如何安全加载先前已完成会话的上下文。",
       "status": "completed",
-      "task": "Repair the calculator again using prior run context.",
+      "task": "利用上一次运行的上下文再次修复计算器。",
       "workspace_label": "demo-cross-session-memory"
     },
     {
@@ -353,7 +357,7 @@
           "event": "tool_result",
           "ok": true,
           "step": 1,
-          "summary": "read src/calculator.py",
+          "summary": "已读取 src/calculator.py。",
           "trace_id": "demo-max-steps"
         },
         {
@@ -376,7 +380,7 @@
           "event": "tool_result",
           "ok": true,
           "step": 2,
-          "summary": "read src/calculator.py",
+          "summary": "已读取 src/calculator.py。",
           "trace_id": "demo-max-steps"
         },
         {
@@ -387,9 +391,9 @@
         }
       ],
       "id": "max-steps",
-      "purpose": "Show repeated safe actions stopping at the configured step limit.",
+      "purpose": "展示重复的安全操作如何在达到配置的步骤上限时停止。",
       "status": "max_steps",
-      "task": "Inspect the calculator until the step budget is exhausted.",
+      "task": "检查计算器，直到耗尽步骤预算。",
       "workspace_label": "demo-max-steps"
     }
   ],

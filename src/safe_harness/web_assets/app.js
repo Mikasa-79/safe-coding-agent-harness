@@ -16,6 +16,42 @@ const TERMINAL_STATUSES = new Set([
   "cancelled",
 ]);
 const MAX_EVENT_TEXT = 8000;
+const EVENT_LABELS = Object.freeze({
+  run_started: "运行开始",
+  memory_loaded: "记忆加载",
+  decision: "LLM 决策",
+  governance: "治理决策",
+  tool_result: "工具反馈",
+  approval_required: "需要审批",
+  approval_approved: "审批通过",
+  approval_rejected: "审批拒绝",
+  finished: "执行完成",
+  stopped: "执行停止",
+  memory_saved: "记忆保存",
+  cancelled: "执行取消",
+});
+const ACTION_LABELS = Object.freeze({
+  run_tests: "运行测试",
+  read_file: "读取文件",
+  write_file: "写入文件",
+  run_command: "运行命令",
+  finish: "结束任务",
+});
+const STATUS_LABELS = Object.freeze({
+  running: "运行中",
+  awaiting_approval: "等待审批",
+  completed: "已完成",
+  failed: "失败",
+  denied: "已拒绝",
+  max_steps: "达到步骤上限",
+  cancelled: "已取消",
+  idle: "空闲",
+});
+const DECISION_LABELS = Object.freeze({
+  allow: "允许执行",
+  ask: "需要人工审批",
+  deny: "拒绝执行",
+});
 
 const elements = {
   modeBadge: document.getElementById("mode-badge"),
@@ -84,6 +120,11 @@ const uiState = {
 function boundedText(value) {
   if (value === undefined || value === null) return "";
   return String(value).slice(0, MAX_EVENT_TEXT);
+}
+
+function localizedLabel(labels, value) {
+  const key = boundedText(value);
+  return labels[key] || key;
 }
 
 function safeEventProjection(event) {
@@ -381,7 +422,7 @@ function advanceDemo() {
         action: "run_command",
         target: "python --version",
       });
-      setStatus("DEMO · awaiting_approval · 需要人工决定");
+      setStatus("DEMO · 等待审批 · 需要人工决定");
       return;
     }
     finishDemo(uiState.activeScenario.status);
@@ -597,7 +638,7 @@ function showApproval(approval) {
     || TERMINAL_STATUSES.has(uiState.localStatus)
   )) return;
   uiState.pendingApproval = approval;
-  const action = boundedText(approval.action) || "未命名操作";
+  const action = localizedLabel(ACTION_LABELS, approval.action) || "未命名操作";
   const target = boundedText(approval.target) || "未提供目标";
   const consequence = uiState.mode === "demo"
     ? "仅更新内存演示并记录决定；不访问真实环境。"
@@ -729,23 +770,23 @@ async function cancelLocalSession() {
 
 function eventPresentation(event) {
   if (event.event === "governance") {
-    if (event.decision === "allow") return { className: "event-allow", label: "ALLOW ✓" };
-    if (event.decision === "ask") return { className: "event-ask", label: "ASK ?" };
-    if (event.decision === "deny") return { className: "event-deny", label: "DENY ×" };
+    if (event.decision === "allow") return { className: "event-allow", label: "允许 ✓" };
+    if (event.decision === "ask") return { className: "event-ask", label: "待审批 ?" };
+    if (event.decision === "deny") return { className: "event-deny", label: "拒绝 ×" };
   }
-  if (event.event === "approval_required") return { className: "event-ask", label: "ASK ?" };
-  if (event.event === "approval_approved") return { className: "event-allow", label: "ALLOW ✓" };
-  if (event.event === "approval_rejected") return { className: "event-deny", label: "DENY ×" };
+  if (event.event === "approval_required") return { className: "event-ask", label: "待审批 ?" };
+  if (event.event === "approval_approved") return { className: "event-allow", label: "允许 ✓" };
+  if (event.event === "approval_rejected") return { className: "event-deny", label: "拒绝 ×" };
   if (event.event === "tool_result") {
     return event.ok === true
-      ? { className: "event-pass", label: "PASS ✓" }
-      : { className: "event-fail", label: "FAIL ×" };
+      ? { className: "event-pass", label: "通过 ✓" }
+      : { className: "event-fail", label: "失败 ×" };
   }
-  if (event.status === "completed") return { className: "event-pass", label: "PASS ✓" };
+  if (event.status === "completed") return { className: "event-pass", label: "通过 ✓" };
   if (["failed", "denied", "cancelled", "max_steps"].includes(event.status)) {
-    return { className: "event-deny", label: `${boundedText(event.status).toUpperCase()} ×` };
+    return { className: "event-deny", label: `${localizedLabel(STATUS_LABELS, event.status)} ×` };
   }
-  return { className: "event-neutral", label: "EVENT ·" };
+  return { className: "event-neutral", label: "事件 ·" };
 }
 
 function renderEvent(rawEvent, sequence) {
@@ -762,7 +803,7 @@ function renderEvent(rawEvent, sequence) {
 
   const sequenceLabel = document.createElement("span");
   sequenceLabel.className = "event-sequence";
-  sequenceLabel.textContent = `EVENT ${String(sequence).padStart(2, "0")}`;
+  sequenceLabel.textContent = `事件 ${String(sequence).padStart(2, "0")}`;
   item.appendChild(sequenceLabel);
 
   const card = document.createElement("article");
@@ -770,7 +811,7 @@ function renderEvent(rawEvent, sequence) {
   const topline = document.createElement("div");
   topline.className = "event-topline";
   const kind = document.createElement("span");
-  kind.textContent = event.event || "unknown_event";
+  kind.textContent = localizedLabel(EVENT_LABELS, event.event) || "未知事件";
   const status = document.createElement("span");
   status.className = "event-status";
   status.textContent = presentation.label;
@@ -778,10 +819,15 @@ function renderEvent(rawEvent, sequence) {
   card.appendChild(topline);
 
   const title = document.createElement("h3");
-  title.textContent = event.action || event.status || event.event || "事件";
+  title.textContent = localizedLabel(ACTION_LABELS, event.action)
+    || localizedLabel(STATUS_LABELS, event.status)
+    || localizedLabel(EVENT_LABELS, event.event)
+    || "事件";
   card.appendChild(title);
   const summary = document.createElement("p");
-  summary.textContent = event.summary || event.decision || "已记录安全投影。";
+  summary.textContent = event.summary
+    || localizedLabel(DECISION_LABELS, event.decision)
+    || "已记录安全投影。";
   card.appendChild(summary);
 
   const details = document.createElement("details");
