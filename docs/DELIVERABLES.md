@@ -2,7 +2,7 @@
 
 > 更新日期：2026-08-14
 >
-> 当前边界：0.3.0 WebUI 与确定性场景中文化已完成本地验证、PR #5/#6 合并、GitHub `Tests`/`Pages` 远程验证和公网 Demo 发布；GitLab hosted job、正式包发布和操作系统安全凭据存储仍待后续
+> 当前边界：0.3.0 WebUI 与中文场景已部署；Windows Credential Manager 和 CI wheel artifact 已完成本地补强，等待最终分支 hosted CI/合并；GitLab hosted job 与不同类型 Agent 冷启动仍按事实披露
 
 本目录集中保存课程要求、项目规格、实施过程、验证证据和最终总结。仓库根目录 `README.md` 是安装与使用入口；本索引区分“本地已验证产物”和“仍待远端/人工完成的交付项”。
 
@@ -52,16 +52,18 @@
 | `../src/safe_harness/web_api.py` / `web_server.py` | token/Host/JSON/workspace 门禁、静态服务和 Web CLI | 已批准 |
 | `../demos/build_web_scenarios.py` | 开发期 canonical catalog 生成器 | 需要 `.[dev]` 与 PATH `python`；运行时只读已提交 JSON |
 | `../tests/test_web_*.py` | 取消、投影、场景、会话、runtime、API、server、assets、delivery、integration | 本地完整矩阵覆盖；fresh Task 11 结果见 PROJECT_STATUS |
+| `../src/safe_harness/credentials.py` / `credential_cli.py` | Windows Credential Manager、隐藏录入、状态与清除 | fake API TDD 与真实临时 target smoke 通过；不回显 Key |
+| `../submission.jsonc` | 课程提交元数据 | 已填写公开仓库、部署状态与 Pages URL |
 
 ## 5. 打包、CI 与部署配置
 
 | 路径/产物 | 作用 | 证据边界 |
 | --- | --- | --- |
-| `../pyproject.toml` | version 0.3.0、`safe-harness`/`safe-harness-web`、Web package data | Task 9 本地批准 |
-| `../.github/workflows/tests.yml` | pytest/demo/wheel 与四项 Web asset gate | 合并提交 `3917232d` 的 hosted run 已通过 |
+| `../pyproject.toml` | version 0.3.0、三个 CLI（含 credentials）与 Web package data | 凭据 console entry 已加入 |
+| `../.github/workflows/tests.yml` | pytest/demo/wheel、四项 Web asset gate 与命名 artifact 上传 | 既有 main hosted run 已通过；新增 artifact 步骤等待最终分支 hosted 验证 |
 | `../.github/workflows/pages.yml` | pytest/demo/catalog no-diff 后上传 shared assets 并部署 Pages | hosted run `31775157919` 已通过并完成部署 |
 | `../.gitlab-ci.yml` | `unit-test`，显式 Node/Chromium/sandbox，non-root pytest/demo | 本地配置已审查；GitLab hosted job 未执行 |
-| 无当前 `dist/` wheel | `dist/` ignored、不跟踪；用户必须从已审查 HEAD 构建 | Task 11 的 51,965-byte、SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841` wheel 是已清理的临时 clean-smoke 证据产物：installed 0.3.0、Web help exit 0、installed index asset true、cleanup true。它不是当前文件、提交交付物或正式发布物 |
+| `safe-coding-agent-harness-wheel` | 每次成功 Tests workflow 上传的可安装 wheel artifact | 内容门禁位于上传之前；README 给出 Actions 下载、解压和安装步骤；PyPI 发布为可选增强 |
 
 ## 6. 公网地址与远端状态
 
@@ -73,15 +75,15 @@
 ## 7. 已知交付缺口与 whole-branch review 输入
 
 - 不同类型 Agent 冷启动：Claude Code 2.1.92 未登录，未读规格、未提问、未产生 diff；user waiver 不等于 PASS。
-- 凭据：`.env.local` 是 Git-ignored 明文开发来源，不满足操作系统安全存储要求。
-- 分发：当前不交付 `dist/` artifact；从已审查 HEAD 本地构建后再安装。0.3.0 尚未发布到正式包索引。
+- 凭据：Windows Credential Manager 已完成；Linux Secret Service/macOS Keychain 未实现，环境变量和 `.env.local` Key 仅为明文兼容来源。
+- 分发：GitHub Tests wheel artifact 是当前渠道；最终补强提交尚需 hosted workflow 生成新 artifact。0.3.0 未发布到 PyPI。
 - Task 6：policy/settings once-load、invalid-step no-load、scripted double-close、simultaneous multi-handle 的直接回归覆盖待分级。
 - Task 7：唯一 token meta、HEAD `Content-Length` fidelity、`Content-Type` 参数严格解析待分级。
 - Task 8：真正 module scope、catalog Retry、陈旧 connection-error card、外部终态关闭审批/恢复焦点待分级。
 - Task 9：workflow wheel shell 子串匹配与一次性 Browser.close exit-13 波动待分级；README 版本 Minor 已在 Task 11 修正。
 - Task 10：distinctive repair payload string 直接排除断言与 nested safe-URL 输出保真度待分级。
 - Task 11 binding local verification：实施提交 `b2dba39` 后完整 pytest `284 passed in 92.00s`、demo/3.11.7 compileall/catalog PASS，clean wheel smoke PASS；2026-08-11 supplementary controller check 为 `284 passed in 80.18s` 与 demo PASS，不替代 binding run。正式 reviews 仍待进行。
-- whole-branch 两阶段审查、branch finishing、PR handoff 与 GitHub remote verification 已完成；GitLab hosted job、正式发布、操作系统安全凭据管理、被豁免的陌生 Agent 冷启动和学生最终 REFLECTION 仍未完成。
+- whole-branch 两阶段审查、branch finishing、历史 PR/Pages 与 Windows 安全凭据本地实现已完成；最终补强 PR/hosted wheel artifact、GitLab hosted job、被豁免的陌生 Agent 冷启动和学生本人最终 REFLECTION 仍需各自收口或披露。
 
 ## 8. 课程要求原文
 

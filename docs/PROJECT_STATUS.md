@@ -1,7 +1,7 @@
 # Safe Coding Agent Harness：项目进度与待办
 
 > 更新日期：2026-08-14
-> 当前阶段：0.3.0 WebUI 与确定性场景中文化均已完成；PR #5/#6 已合并，合并提交 `9111e0a7` 的 GitHub Tests/Pages 最终通过，公网 Demo 已直接验证中文内容
+> 当前阶段：0.3.0 WebUI、中文确定性场景与 Windows 安全凭据/CI wheel 分发补强已完成本地实现；最终合规分支等待 hosted CI 与合并
 
 ## 文档维护约定
 
@@ -43,7 +43,7 @@
 | Git/PR 历史 | 已完成 | PR #1（Trace/跨平台工具）、PR #2（过程文档）、PR #3（冷启动）均通过 CI 并合并 |
 | 0.2.0 过程文档 | 已完成 | 旧阶段的 `AGENT_LOG.md`、`SPEC_PROCESS.md`、`REFLECTION.md` 与 `PLAN.md` 已形成基线；新合规阶段需继续追加或重构 |
 | 0.2.0 安装冷启动 | 已完成 | 全新 clone 与 Python 3.14.3 虚拟环境中完成安装、23 项测试、机制演示和本地产物检查；这不等于课程要求的不同类型 Agent 规格冷启动 |
-| Superpowers 新阶段 | 进行中 | 已真实执行 WebUI brainstorming 并逐节批准；历史只做回溯映射，不伪造早期技能证据 |
+| Superpowers 新阶段 | 已完成（含披露的偏离） | WebUI brainstorming/plan/TDD/review/branch finishing 已留证；不同类型 Agent 冷启动保持 unsatisfied/waived |
 | WebUI | 已实现、合并并部署 | 原生 HTML/CSS/JS 双模式界面已消费批准设计；最终技术复审关闭 Important findings；PR #5 已合并，Pages 公网 Demo 可访问 |
 | WebUI 实施计划 | Task 1–11 与 whole-branch review 已完成 | 11 个 Task、120+ 个细步骤、最终 path fix、PR/merged-main CI 与 Pages 部署均已有证据；当前仅做交付后中文化增量 |
 | WebUI Task 2：协作式取消 | 已完成 | Harness 在 LLM 决策前的步骤边界检查取消回调，支持清除待审批动作的显式取消；不会中止正在执行的 LLM 调用或进程 |
@@ -57,9 +57,9 @@
 | WebUI Task 11：本地文档与交付准备 | 已完成并批准（local scoped review） | `b2dba39`；fixes `4479f8f`、`d7b0b9c`、`a3b3aa5`；7-doc audit `0/17 -> 17/17`，binding pytest `284 passed in 92.00s`，demo/3.11.7 compileall/catalog PASS，clean wheel smoke PASS；whole-branch/remote pending |
 | Open Design | 已完成并批准 | 0.17.0 已校验安装并生成原生 HTML/设计系统/截图；三轮 critique、正确性修订、响应式证据和人工批准已记录 |
 | 不同类型 Agent 冷启动 | 已豁免/未满足 | Claude Code 2.1.92 因未登录未读取规格或产生 diff；用户于 2026-08-07 决定跳过，仅解除实现阻塞 |
-| 安全凭据管理 | 未完成 | 当前 `.env.local` 是明文开发来源，不满足操作系统安全存储与隐藏录入要求 |
-| 正式分发 | 部分完成 | 0.3.0 wheel 已构建并通过隔离 no-index 安装，但尚未发布到正式包索引 |
-| 课程 CI 补充 | GitHub 已验证；GitLab 待托管验证 | GitHub Tests run `31775157883` 与 Pages run `31775157919` 已成功；`.gitlab-ci.yml` 的 `unit-test` 尚无 hosted 通过记录 |
+| 安全凭据管理 | 已完成（Windows） | Windows Credential Manager 后端、隐藏 set、非回显 status、覆盖更新/clear 与真实临时 target smoke 已通过；Linux/macOS 安全后端未实现 |
+| Wheel 分发 | 已完成本地配置；待 hosted artifact | Tests workflow 在内容门禁后上传命名 wheel artifact；README 提供下载/安装，正式 PyPI 发布为可选增强 |
+| 课程 CI 补充 | GitHub 已验证；最终分支/GitLab 待托管验证 | 当前 main Tests run `31780705175` 与 Pages run `31780705172` 已成功；`.gitlab-ci.yml` 的 `unit-test` 尚无 hosted 通过记录 |
 
 ## 3. 已完成的主要实现
 
@@ -312,8 +312,8 @@ finish -> completed
 
 ### P0：课程通用强制缺口
 
-- [ ] 单独设计并实现操作系统安全凭据存储、隐藏录入、状态、更新和清除。
-- [ ] 选择并完成正式包分发，验证从发布产物冷启动。
+- [x] 单独设计并实现 Windows Credential Manager 安全凭据存储、隐藏录入、状态、覆盖更新和清除。
+- [ ] 完成最终分支 hosted Tests，使命名 wheel artifact 可下载并按 README 冷启动。（workflow 与本地 wheel smoke 已完成，等待远端运行。）
 - [ ] 增加 `.gitlab-ci.yml`，包含名为 `unit-test` 的 job，并保留通过记录。（配置已增加；尚无 GitLab hosted 通过记录。）
 - [ ] 由学生本人完成 1500–2500 字 `REFLECTION.md`，AI 辅助范围须如实标注。
 
@@ -364,7 +364,7 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 审计文件不包含凭据、文件正文或原始工具 data
 ```
 
-历史证据、Task 1–11 approvals、最终技术复审、PR #5 合并以及 merged-main Tests/Pages 成功证明 Harness/WebUI 已形成并部署 0.3.0 基线。项目可以描述为“GitHub Pages 已部署”，但不能描述为“最终全部合规”：操作系统安全凭据、正式包索引分发、hosted GitLab `unit-test`、不同类型 Agent 冷启动和学生本人最终反思仍缺少完成证据。
+历史证据、Task 1–11 approvals、最终技术复审、PR #5/#6 合并以及 merged-main Tests/Pages 成功证明 Harness/WebUI 已形成并部署 0.3.0 基线。Windows 安全凭据和 CI wheel artifact 已完成本地补强；只有在最终分支 hosted Tests 生成可下载 artifact 并合并后，才可描述为本次工程收尾完成。GitLab hosted `unit-test`、被豁免的不同类型 Agent 冷启动和学生本人最终反思继续按事实披露，不能描述为通过。
 
 ## 9. WebUI Task 2 验证（2026-08-07）
 
@@ -633,3 +633,14 @@ safe-coding-agent-harness 0.2.0 wheel 构建成功
 - canonical catalog 连续两次重生成 SHA-256 均为 `D1E24EC8B67D6D22D7F2E785D029E622FCC0CEC35249D36DB02ACD1C65831D47`，证明本次中文输出可重复。
 - 中文化提交 `d2bb0c8` 与文档提交 `1a5f11a` 经 PR #6 合并为 `9111e0a7`。PR-event Tests run `31779687587` 首次通过；push run `31779632833` 与 merged-main Tests run `31780065996` 首次各因 Chrome DevTools 端点未在 30 秒内启动而得到 `1 failed, 304 passed`，同一 SHA 的一次有界 failed-job rerun均通过，未修改或弱化测试。
 - merged-main Pages run `31780065984` 的 test-and-build、canonical no-diff、artifact upload 与 deploy 全部通过。公网 `scenarios.json`/`app.js` 返回 HTTP 200，并直接确认中文任务、用途、事件序号、治理决策和动作标签已上线。
+
+## 2026-08-14 final common-requirements closeout
+
+- 收尾前基线重新验证：完整 pytest `305 passed in 85.80s`，确定性机制演示 PASS，Python 3.11.7 compileall、canonical catalog regenerate/no-diff 与 diff check 均通过；本地 Web 服务已停止，8765 端口释放。
+- 通用要求复核确认安全凭据存储与实际分发产物是必做项，拒绝把 `.env.local` 明文方案和仅能本地构建的 wheel 描述成最终完成。
+- TDD RED：新增凭据/设置/交付合同后，聚焦测试因 `safe_harness.credential_cli` 不存在而在收集阶段失败。GREEN：Windows Credential Manager 抽象、真实 Win32 generic credential API、隐藏 `set`、非回显 `status`、`clear`、默认配置安全回退、console entry 和 Actions artifact 上传实现后，聚焦矩阵为 `22 passed in 9.31s`。
+- 真实 Credential Manager smoke 使用唯一临时 target 完成 write/read/delete，输出 `WINDOWS_CREDENTIAL_MANAGER_SMOKE=PASS; CLEANUP=PASS`；没有写入或回显用户真实 Key。
+- `submission.jsonc` 已填写公开仓库地址、`is_deployed=true` 与 GitHub Pages URL；`通用要求.md` 是用户未跟踪原始要求文件，继续保留不动。
+- 完整 Git refs 高置信扫描只发现一个已知伪 OpenAI-style 测试 fixture；GitHub token、AWS access key、private key 与未知 OpenAI-style token 均为 0。`.env.local` 由 `.gitignore` 命中，不进入提交。
+- 最终变更树验证：完整 pytest `317 passed in 75.72s`；机制演示 PASS；Python 3.11.7 compileall、catalog no-diff、credential status 和 diff check 通过。clean wheel 为 56,558 bytes、SHA-256 `5C9FD64FE4D718ABA547C3184AB823792E309CD1075BC0DBA3B8311BBE14E14D`；全新 Python 3.11 venv 离线安装后版本 0.3.0、installed index asset `True`，Harness/Web/Credential 三个 console CLI 均通过，临时树 `TEMP_CLEANED=True`。
+- 当前剩余门禁：提交、push/PR hosted Tests artifact 与合并后 main 检查；GitLab hosted job、不同类型 Agent 冷启动和学生本人反思继续按事实披露。

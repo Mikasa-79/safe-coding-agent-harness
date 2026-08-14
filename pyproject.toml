@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 [project.scripts]
 safe-harness = "safe_harness.cli:main"
 safe-harness-web = "safe_harness.web_server:main"
+safe-harness-credentials = "safe_harness.credential_cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]

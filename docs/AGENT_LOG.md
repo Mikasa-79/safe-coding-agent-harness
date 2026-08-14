@@ -674,3 +674,16 @@ clean wheel install: safe_harness.cli --version -> 0.2.0
 - 在 `fix/chinese-demo-scenarios` 上以真实目录/Chromium 合同取得 `2 failed -> 2 passed`，将五个公开场景的 task/purpose/summary/reason 与可见时间线标签中文化，同时保持 machine-readable scenario/event/action/status/decision 和 audit JSON 合同不变；最终本地完整 pytest 为 `305 passed in 75.13s`。
 - 实现提交 `d2bb0c8`、文档提交 `1a5f11a` 经 PR #6 合并为 `9111e0a7`。PR-event Tests 首次通过；branch push 与 merged-main Tests 各有一次 Chrome DevTools 30 秒启动瞬态，均为 `1 failed, 304 passed`，一次有界 failed-job rerun在同一 SHA 上通过，未发生代码变更或门禁放宽。
 - Pages run `31780065984` 的 test-and-build/deploy 成功；公网 `scenarios.json` 与 `app.js` 返回 HTTP 200，并确认中文任务、用途、事件序号、治理决策和动作标签已发布。GitHub App 写操作因 integration 403 回退到已认证 `gh` CLI，未扩大凭据或权限范围。
+
+## 27. 最终通用要求收尾（2026-08-14 17:41 +08:00）
+
+- **触发与人工决定**：用户要求“开始最终收尾”。控制端先停止本地 Web 服务并核对未跟踪文件；用户的 `通用要求.md` 保留不动，学生所有的 `docs/REFLECTION.md` 不由 AI 改写。
+- **规格/上下文修正**：重新阅读通用要求后发现 Windows 安全凭据存储和可获取的分发产物均为必做，推翻“只是可选增强”的旧判断。先更新失败合同，再写实现；没有把明文 `.env.local` 或仅本地 wheel 伪装成完成。
+- **技能与偏离**：沿用 Superpowers 的 TDD、验证后声明和分支收尾纪律；当前 Codex 工具清单没有暴露可直接调用的命名 `test-driven-development` skill，因此本轮没有伪造技能 invocation，偏离已记录在 PLAN。
+- **RED**：新增 `tests/test_credentials.py`、安全 settings fallback 和 CI artifact 合同后，聚焦 pytest 在收集阶段以 `ModuleNotFoundError: safe_harness.credential_cli` 失败。失败发生在任何生产文件新增前。
+- **GREEN**：实现 Windows Credential Manager generic credential 后端、隐藏 set、非回显 status、clear、默认真实配置安全回退、console script 与 Tests workflow wheel artifact 上传。聚焦矩阵 `22 passed in 9.31s`；真实唯一临时 target smoke 为 `WINDOWS_CREDENTIAL_MANAGER_SMOKE=PASS; CLEANUP=PASS`。
+- **安全证据**：完整 Git refs 只含一个已知伪 OpenAI-style fixture，未知 OpenAI-style、GitHub、AWS 与 private-key pattern 均为 0；任何诊断都未输出用户真实 Key。`.env.local` 继续被忽略。
+- **基线证据**：变更前 fresh full pytest `305 passed in 85.80s`，机制演示、Python 3.11.7 compileall、catalog no-diff 与 diff check PASS。最终变更树的完整门禁、clean wheel、commit、hosted artifact 和合并证据在本条后续补记。
+- **最终本地门禁**：完整 pytest `317 passed in 75.72s`；机制演示 PASS；Python 3.11.7 compileall、catalog no-diff、凭据 status 与 diff check 通过。clean wheel 56,558 bytes、SHA-256 `5C9FD64FE4D718ABA547C3184AB823792E309CD1075BC0DBA3B8311BBE14E14D`；全新 Python 3.11 venv 离线安装后版本 0.3.0、installed index asset `True`，`safe-harness`/`safe-harness-web`/`safe-harness-credentials` 三个入口均通过，临时目录已清理。
+- **验证脚本偏差**：第一次组合构建/递归清理命令在执行前被环境策略拒绝；第二次已成功构建 wheel，但使用了不存在的 PowerShell `Select-Object -Single`；续跑时资源检查又因引号剥离产生 `NameError`，所以该资源结果不计。随后使用显式退出码独立重跑得到 asset `True`。PowerShell 拒绝递归清理后，使用固定目录名和父目录相等断言的 Python 清理器完成 `TEMP_CLEANED=True`。这些失败不归因于产品，也未被隐藏。
+- **Python 3.11 边界**：额外的 `py -3.11 -m pytest -q` 在 0.5 秒内以 `No module named pytest` 退出，属于全局 3.11 环境未安装开发依赖，不是测试断言失败，故不计为通过或产品失败。3.11 compileall 与全新 wheel 安装均已通过；完整 Python 3.11 测试留给安装 `.[dev]` 的 hosted CI。
