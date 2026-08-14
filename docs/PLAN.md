@@ -1,8 +1,8 @@
 # PLAN：Safe Coding Agent Harness 实施计划
 
-> 最近更新：2026-08-11
+> 最近更新：2026-08-14
 >
-> 当前状态：0.3.0 WebUI Task 1–11 已在本地完成并批准；Task 11 七份本地文档合同通过 17/17 audit，binding 本地验证完成且 scoped re-review APPROVED。whole-branch stage 1 acceptance evidence 已修复；stage 2/final review、branch finishing、PR、hosted CI、Pages 部署与公网 URL 仍待后续
+> 当前状态：0.3.0 WebUI 已完成最终技术修复、PR #5 合并和 GitHub `Tests`/`Pages` 远程验证；公网 Demo 已通过 HTTPS 发布。当前增量为确定性场景中文化，位于 `fix/chinese-demo-scenarios`，尚未推送或部署
 
 ## 1. 计划入口
 
@@ -50,7 +50,7 @@
 | 6 | 已完成：`24c77df`、`12e65f9`；bookkeeping `decbc59` | 真实/Mock 运行时工厂与工作区隔离；review round 1 修复 credentialed-process 测试隔离 | web_runtime.py | test_web_runtime.py | Task 4、5 |
 | 7 | 已完成：`223dda0`、`4ec7d67`、`b9e34cb`、`b13d2ec`；bookkeeping `9fce6fa` | 回环 HTTP API、进程能力令牌和静态服务；最终控制端完整 pytest 241 passed | web_api.py、web_server.py | test_web_api.py、test_web_server.py | Task 5、6 |
 | 8 | 已完成并批准：`26b8892`、`cc9ce63`、`ebe9588`；bookkeeping `498ad12` | 原生双模式前端；fix round 1 六项 Important 与 rereview N1 均按 RED/GREEN 修复，第二轮 scoped re-review 批准，控制端 251 项完整 pytest 通过 | web_assets/index.html、styles.css、app.js | test_web_assets.py、webui_fix_round_1_browser_check.mjs | Task 1、4、7 |
-| 9 | 已完成并批准（本地配置）：`36ef1b9`、`4f06134`、`e21687a`；bookkeeping `88f08bc` | 0.3.0 wheel、Pages 和 GitLab unit-test；两轮复审修复 Node/Chromium/sandbox runtime，控制端完整 pytest 257 passed；远端部署证据待推送后验证 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
+| 9 | 已完成并批准：`36ef1b9`、`4f06134`、`e21687a`；bookkeeping `88f08bc`；远程 `main` 为 `3917232d` | 0.3.0 wheel、Pages 和 GitLab unit-test 配置；GitHub Tests/Pages 已远程通过并发布，GitLab hosted job 仍待执行 | pyproject、workflows、.gitlab-ci.yml | test_delivery_config.py | Task 7、8 |
 | 10 | 已完成并批准：`aa37909`、`0b60bb7`、`5678132`、`e9a7a16`；bookkeeping `09d3777` | API 驱动闭环、URL 内 clear local-path 投影、专用 stdout/stderr scanner 与 worker cleanup join；第三次 scoped re-review 批准，控制端完整 pytest 284 passed | test_web_integration.py、test_web_events.py、web_events.py | 初始 characterization；I2 已接受；I1 三轮 genuine RED/GREEN | Task 8、9 |
 | 11 | 已完成并批准（local scoped review）：`b2dba39`；fixes `4479f8f`、`d7b0b9c`、`a3b3aa5` | 7-doc contract `17/17`；binding pytest `284 passed in 92.00s`，demo/Python 3.11.7 compileall/catalog PASS，clean wheel smoke PASS；scoped re-review 3 Important 全部 ADDRESSED、无新 Critical/Important；whole-branch/PR/远端证据仍待后续 | README、六份 docs | 文档合同审计 + binding 全验证矩阵；不伪造 TDD RED 或未完成 GREEN | Task 10 |
 

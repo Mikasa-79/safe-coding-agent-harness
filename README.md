@@ -21,11 +21,11 @@ python -m venv .venv
 
 所有课程交付文档统一收录在 [交付物索引](docs/DELIVERABLES.md)。当前阶段的完整范围与实现决策见 [SPEC](docs/SPEC.md) 和 [PLAN](docs/PLAN.md)；0.2.0 的增强内容、验证证据和剩余边界见 [工程增强总结](docs/HARDENING_SUMMARY.md)。
 
-## Public Demo（预期地址，待部署）
+## Public Demo
 
-预期 GitHub Pages 地址：<https://mikasa-79.github.io/safe-coding-agent-harness/>。
+已部署并验证的 GitHub Pages 地址：<https://mikasa-79.github.io/safe-coding-agent-harness/>。
 
-当前状态是**待部署、待验证**：仓库已在本地配置 Pages workflow，但本分支尚未推送或合并，没有运行本次 hosted CI/Pages deployment，也没有访问该公网地址进行验证。只有在人工授权推送/合并且 Pages 部署成功后，才能把该地址标记为可用。
+PR #5 已合并到 `main`；对应的 GitHub `Tests` 与 `Pages` workflow 均已通过，公网入口返回 HTTP 200 且启用 HTTPS。当前 `fix/chinese-demo-scenarios` 分支正在把确定性场景的用户可见任务、用途、事件说明和时间线标签改为中文；该增量只有在合并并再次通过 Pages workflow 后才会出现在公网版本。
 
 公网页面只发布 `src/safe_harness/web_assets/` 中的静态文件并进入 DEMO MODE。它不运行后端、不接收 API Key、不调用 LLM、不执行工具，也不读取用户文件；五个预设场景来自已提交的确定性 `scenarios.json`。
 
@@ -216,13 +216,13 @@ GitHub Pages 和本地服务复用同一套原生 HTML/CSS/JavaScript 资源，�
 → 运行确定性机制演示
 ```
 
-CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付费接口。当前分支的完整 WebUI CI/Pages 结果仍等待人工授权的 push/PR/merge 后验证。
+CI 不加载 `.env.local`，不需要 API Key，也不会调用真实 LLM 或付费接口。合并提交 `3917232d` 的 GitHub `Tests` 和 `Pages` 已通过；GitLab hosted `unit-test` 仍无远程运行证据。
 
 ## 已知限制
 
 - Task 11 文档合同 audit 已从 `0/17` 修正为 `17/17`，实施提交为 `b2dba39`。控制端 binding 验证为完整 pytest `284 passed in 92.00s`、确定性机制演示 PASS、显式 Python 3.11.7 compileall PASS、canonical catalog regenerate/no-diff PASS；51,965-byte、SHA-256 `FDB3F30F02C884AED76BEBB387AB4DE824DC8287A3B41889B4CBFC8E20CFE841` 的 clean wheel smoke 是已清理的临时证据（安装版本 0.3.0，`safe-harness-web --help` exit 0，installed index asset true，cleanup true），并非当前 `dist/` 文件。whole-branch stage 1 evidence fix 已完成；stage 2/final review 仍待进行。
 - 不同类型 Agent 规格冷启动未通过：Claude Code 2.1.92 因未登录而没有读取规格、提问或产生 diff；用户明确豁免了门禁，但课程过程项仍未满足。
-- 预期 Pages URL、GitHub hosted workflow、GitLab hosted `unit-test`、PR 与 merged-main CI 均未在本分支验证；不得把本地配置描述为已部署。
+- Pages URL、GitHub hosted workflow、PR 与 merged-main CI 已验证；GitLab hosted `unit-test`、正式包索引发布、操作系统安全凭据存储和不同类型 Agent 冷启动仍未完成。
 - `.env.local` 是 Git-ignored 的明文本地配置，不是操作系统安全凭据存储；0.3.0 wheel 也尚未发布到正式包索引。
 - 取消只在 Harness 步骤边界协作式生效，不强杀正在进行的 LLM 请求或工具进程；同一服务进程只允许一个活动会话。
 - `scenarios.json` 的开发期重生成需要安装 `.[dev]`，并要求 `PATH` 中存在场景使用的 `python` 命令；运行时和公网交付只消费已提交 JSON。
